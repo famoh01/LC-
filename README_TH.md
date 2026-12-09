@@ -1,0 +1,93 @@
+# FamHawaii — LastChaos TH2018 บน GitHub Actions (3 งานในรอบเดียว)
+
+repo นี้เก็บ **ชุดควบคุมการ build** (แพตช์ + สคริปต์ + workflow + เครื่องมือสร้าง ItemAll.lod)
+ไม่ได้เก็บซอร์สทั้งก้อน เพราะซอร์สอัปสตรีมมีขนาดใหญ่ (เซิร์ฟเวอร์ ~55 MB, ไคลเอนต์ ~486 MB)
+workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส่แพตช์/แก้ค่าให้เองทุกครั้งที่รัน
+
+| งาน | workflow | artifact |
+|---|---|---|
+| 1. เซิร์ฟเวอร์ Linux x64 | `.github/workflows/build-server.yml` | `server-bin-linux-x64` |
+| 2. ไคลเอนต์ Win32 ภาษาไทย (G_THAI) | `.github/workflows/build-client.yml` | `client-win32-thai` |
+| 3. ItemAll.lod (ไอเท็มครบ) | `.github/workflows/build-itemall.yml` | `client-itemAll-lod` |
+
+---
+
+## งานที่ 1 — เซิร์ฟเวอร์ (Linux)
+
+* ซอร์ส: `openlastchaos/lastchaos-source-server` สาขา `november-2018` (commit `935b770`)
+* แพตช์: `server/patches/0001..0014-*.patch` ใส่ตามลำดับด้วย `patch -p1` ที่ root
+  (0001 botan2/boost strand, 0002 asio nonblocking, 0003 LP64 seed/md5, 0004 helper stash,
+  0005 bnf singleton, 0006 gameserver portability, 0007 feature guards/null types,
+  0008 boost::format includes, 0009 map loader ownership, 0010 ปิด time bomb,
+  0011 ปฏิเสธ backslash, 0012 helper initTime UB, 0013 TLD รับ nation 9,
+  0014 TLD เปิด guildmark/premiumchar)
+* build: `server/build_server.py` (คัดลอกเข้า root ของซอร์สแล้วรัน
+  `python3 build_server.py --source . --output out`) — คอมไพล์ `g++ -std=gnu++11 -O1 -DLC_TLD=4`
+  ทุก translation unit แบบขนาน แล้ว link เป็น 6 ไบนารี
+* ผลลัพธ์: `out/bin/{LoginServer,Messenger,Connector,Helper,SubHelper,GameServer}`
+  + `out/build_manifest.json` (ขนาด + sha256 ของแต่ละไฟล์)
+* หมายเหตุ: ข้าม `ShareLib/LCHttps.cpp` เพราะใช้ API ของ OpenSSL 0.9.8 (`cert->valid`)
+  ซึ่งคอมไพล์กับ OpenSSL 3 ไม่ได้ และไม่มีไฟล์ไหนเรียกใช้คลาสนี้จริง
+
+## งานที่ 2 — ไคลเอนต์ (Windows 32-bit, G_THAI)
+
+* ซอร์ส: `tx00100xt/LCSources-D3D9` เฉพาะ `VSProjects/LC2018/Client`
+  (sparse checkout `Sources.VS2019.DX9`, `Tools.Win32`, `Classes`, `Shaders`)
+* แก้ค่า: `G_USA` → `G_THAI` ใน `Engine`, `EntitiesMP`, `GameMP`, `Nksp`, `Shaders` (.vcxproj)
+  และเอา `_AFXDLL` ออกจาก `Nksp` (ปัญหา MFC กับ toolset ใหม่)
+* d3dx9: ดึง `Microsoft.DXSDK.D3DX` 9.29.952.8 จาก NuGet →
+  `Tools.Win32\Libraries\DX9SDK\Lib\x86` (`d3dx9.lib`) และ `Bin` (`d3dx9_43.dll`)
+* ecc: สร้าง `Parser.cpp`/`Scanner.cpp` ใหม่จาก `ecc_fixed/Parser.y` + `Scanner.l` ฉบับแก้แล้ว
+  ด้วย winflexbison3 (`Parser.y` บรรทัด 1167 `$7}`→`$7;}`, `Scanner.l` ใช้ `[ \t\r]+` รองรับ .es แบบ CRLF)
+  แล้วคอมไพล์ด้วย `cl /DYYMAXDEPTH=1000000` เป็น `ecc.exe` ใส่ PATH
+  (EntitiesMP มี CustomBuild `ecc %(Filename).es` — ไฟล์ `.es` 103 ไฟล์ ไม่มี `.cpp` แนบมา)
+* build: `msbuild LCClient.sln /p:Configuration=LCRelease /p:Platform=Win32`
+  แยกเป็นรอบไลบรารีก่อน (`lua;tinyxml;OpenAES;zlib;libPng;libogg;libvorbis;libvorbisfile;LCCrypt;SharedMemory`)
+  แล้วค่อย 5 โปรเจกต์หลัก (`Engine;EntitiesMP;GameMP;Shaders;Nksp`)
+  ถ้า toolset `v142` มีปัญหาจะลอง `v143` ให้อัตโนมัติ
+* ผลลัพธ์: `Nksp.exe`, `Engine.dll`, `EntitiesMP.dll`, `GameMP.dll`, `Shaders.dll`,
+  `ogg.dll`, `vorbis.dll`, `vorbisfile.dll`, `d3dx9_43.dll`
+
+## งานที่ 3 — ItemAll.lod ที่มีไอเท็ม Night Shadow ครบ
+
+* เครื่องมือ: `tools/make_itemall_lod.py` อ่าน `t_item` จาก `server_sql/01_data.sql.xz`
+  (ตัวคั่น SQL ที่รองรับ `\\'`, `''`, `NULL`), กรอง `a_enable=1`, เรียงตาม `a_index`
+  แล้วเขียนไฟล์ไบนารี `int32 count` + `stItem[count]`
+* `stItem` (จาก `Common/header/def_item.h`, `#pragma pack(push,1)`) มีขนาด **449 ไบต์**
+  offset ทุกฟิลด์ถูกตรวจซ้ำใน CI ด้วย `tools/check_itemstruct.cpp` ที่คอมไพล์จากเฮดเดอร์จริง
+  ของไคลเอนต์ (ถ้า layout ไม่ตรง job จะหยุดทันที)
+* การจับคู่คอลัมน์ → ฟิลด์ ตามที่เซิร์ฟเวอร์โหลด (`GameServer/Item.cpp :: CItemList::Load`)
+  และ getter ฝั่งไคลเอนต์ (`Engine/Entities/ItemData.h`)
+* ผลลัพธ์: `ItemAll.lod` และ `ItemAll_th.lod` (ไคลเอนต์เลือก `data\ItemAll_th.lod`
+  เมื่อ `g_iCountry == THAILAND`) — จำนวนไอเท็มทั้งหมดตามฐานข้อมูล และ
+  ไอเท็มคลาส Night Shadow (`a_job_flag & 0x40`) ครบทุกชิ้น
+* ตรวจซ้ำด้วย `tools/verify_itemall_lod.py` (ขนาดไฟล์, index ซ้ำ, เทียบฟิลด์กับ SQL, สรุปจำนวนตามคลาส)
+
+## วิธีรันเอง
+
+```bash
+gh workflow run build-server.yml  --ref arena/e310ee96-lc
+gh workflow run build-client.yml  --ref arena/e310ee96-lc
+gh workflow run build-itemall.yml --ref arena/e310ee96-lc
+
+# ดาวน์โหลด artifact
+gh run download <run-id> -n server-bin-linux-x64
+gh run download <run-id> -n client-win32-thai
+gh run download <run-id> -n client-itemAll-lod
+```
+
+## โครงสร้าง repo
+
+```
+.github/workflows/build-server.yml   งานที่ 1
+.github/workflows/build-client.yml   งานที่ 2
+.github/workflows/build-itemall.yml  งานที่ 3
+server/build_server.py               สคริปต์ build เซิร์ฟเวอร์
+server/patches/0001..0014            แพตช์เซิร์ฟเวอร์
+client/build_client.ps1              สคริปต์เตรียม + build ไคลเอนต์
+ecc_fixed/                           ซอร์ส Ecc ฉบับแก้ (ใช้สร้าง ecc.exe)
+tools/make_itemall_lod.py            ตัวสร้าง ItemAll.lod
+tools/verify_itemall_lod.py          ตัวตรวจ ItemAll.lod
+tools/check_itemstruct.cpp           ตรวจ ABI ของ stItem
+server_sql/01_data.sql.xz            ข้อมูลฐานข้อมูล (ใช้สร้าง ItemAll.lod)
+```

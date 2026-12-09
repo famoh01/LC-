@@ -87,6 +87,17 @@ function Invoke-Build {
         Write-Host ("   {0,-12} G_USA -> G_THAI : {1} จุด" -f $p, $before)
     }
 
+    # 1.5) ใส่แพตช์แก้คอมไพล์ของซอร์สอัปสตรีม (G_THAI)
+    $patchDir = Join-Path $repoRoot "client\patches"
+    if (Test-Path $patchDir) {
+        foreach ($pf in (Get-ChildItem $patchDir -Filter *.patch | Sort-Object Name)) {
+            Write-Host "== git apply $($pf.Name)"
+            & git -C (Join-Path $repoRoot "cs") apply --whitespace=nowarn $pf.FullName 2>&1 |
+                Tee-Object -FilePath (Join-Path $logDir ("patch-" + $pf.BaseName + ".log")) | Show-Logged
+            if ($LASTEXITCODE -ne 0) { throw "ใส่แพตช์ $($pf.Name) ไม่สำเร็จ" }
+        }
+    }
+
     # 2) d3dx9.lib / d3dx9_43.dll จาก NuGet
     $dxLib = Join-Path $clientRoot "Tools.Win32\Libraries\DX9SDK\Lib\x86"
     New-Item -ItemType Directory -Force $dxLib | Out-Null
@@ -177,12 +188,23 @@ function Invoke-Build {
     $mainTargets = "Engine;EntitiesMP;GameMP;Shaders;Nksp"
 
     $built = $false
-    foreach ($toolset in @("v142", "v143")) {
-        Write-Host "`n########## ลอง toolset $toolset ##########"
-        $rc1 = Invoke-MsBuild -Targets $libTargets -Toolset $toolset -Label "libs-$toolset"
-        if ($rc1 -ne 0) { Write-Warning "build ไลบรารีพื้นฐานไม่ผ่านด้วย $toolset"; continue }
-        $rc2 = Invoke-MsBuild -Targets $mainTargets -Toolset $toolset -Label "main-$toolset"
-        if ($rc2 -eq 0) { $built = $true; break }
+    $toolset = "v142"
+    $rc1 = Invoke-MsBuild -Targets $libTargets -Toolset $toolset -Label "libs-$toolset"
+    if ($rc1 -ne 0) { throw "build ไลบรารีพื้นฐานไม่ผ่าน (toolset $toolset)" }
+    $rc2 = Invoke-MsBuild -Targets $mainTargets -Toolset $toolset -Label "main-$toolset"
+    if ($rc2 -eq 0) {
+        $built = $true
+    } else {
+        # ถ้าล้มเหลวเพราะ "ไม่มี toolset v142" เท่านั้น จึงลอง v143
+        $mainLog = Get-Content (Join-Path $logDir "main-$toolset.log") -Raw -ErrorAction SilentlyContinue
+        if ($mainLog -and ($mainLog -match 'MSB8020|MSB8036|platform toolset[^\r\n]*not')) {
+            Write-Warning "ไม่พบ toolset v142 — ลองใหม่ด้วย v143"
+            $toolset = "v143"
+            $rc1 = Invoke-MsBuild -Targets $libTargets -Toolset $toolset -Label "libs-$toolset"
+            if ($rc1 -ne 0) { throw "build ไลบรารีพื้นฐานไม่ผ่าน (toolset $toolset)" }
+            $rc2 = Invoke-MsBuild -Targets $mainTargets -Toolset $toolset -Label "main-$toolset"
+            if ($rc2 -eq 0) { $built = $true }
+        }
     }
 
     Write-Host "`n== ไฟล์ใน Bin =="
