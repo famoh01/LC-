@@ -127,11 +127,16 @@ function Invoke-Build {
         } finally { Pop-Location }
     }
 
+    # Parser.cpp / Scanner.cpp อ้าง #include "Ecc/xxx.h" -> ทำ include root ที่มีโฟลเดอร์ Ecc
+    $eccInc = Join-Path $repoRoot "eccinc"
+    New-Item -ItemType Directory -Force (Join-Path $eccInc "Ecc") | Out-Null
+    Copy-Item (Join-Path $eccDir "*.h") (Join-Path $eccInc "Ecc") -Force
+
     # คอมไพล์ในโฟลเดอร์ปลายทาง (ให้ cl วาง .obj ไว้ที่นั่นเอง เลี่ยงปัญหา /Fo กับหลายไฟล์)
     Push-Location $eccOut
     try {
         Write-Host "== คอมไพล์ ecc.exe"
-        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/I$eccDir" /Fe:ecc.exe `
+        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/I$eccDir" "/I$eccInc" /Fe:ecc.exe `
             "$eccDir\Main.cpp" "$eccDir\Parser.cpp" "$eccDir\Scanner.cpp" 2>&1 |
             Tee-Object -FilePath (Join-Path $logDir "ecc-cl.log") | Show-Logged
         if ($LASTEXITCODE -ne 0) { throw "คอมไพล์ ecc.exe ไม่สำเร็จ (exit $LASTEXITCODE)" }
