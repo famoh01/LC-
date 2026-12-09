@@ -1,0 +1,38 @@
+diff --git a/VSProjects/LC2018/Client/Sources.VS2019.DX9/Engine/Interface/UIManager.cpp b/VSProjects/LC2018/Client/Sources.VS2019.DX9/Engine/Interface/UIManager.cpp
+index 5be0bafa..6fc61dfb 100644
+--- a/VSProjects/LC2018/Client/Sources.VS2019.DX9/Engine/Interface/UIManager.cpp
++++ b/VSProjects/LC2018/Client/Sources.VS2019.DX9/Engine/Interface/UIManager.cpp
+@@ -2347,6 +2347,7 @@ void CUIManager::RenderObjectNamePopup( CProjection3D* pprProjection )
+ 
+ 	case CHARACTER:
+ 		{
++			int nPKState = pInfo->GetTargetPKState(eTARGET_REAL);
+ #ifdef NEW_CHAO_SYS
+ 			//마우스 오버			
+ 			BOOL buseblindchao = TRUE;
+@@ -2364,8 +2365,6 @@ void CUIManager::RenderObjectNamePopup( CProjection3D* pprProjection )
+ 				}
+ 			}
+ 
+-			int nPKState = pInfo->GetTargetPKState(eTARGET_REAL);
+-
+ 			if (nPKState > 19000 && nPKState <= 32000 && buseblindchao)
+ 				nColIndex = 14;
+ 			else if(nPKState > 6000 && nPKState <= 19000 && buseblindchao)
+@@ -2987,6 +2986,7 @@ void CUIManager::RenderObjectIndexPopup( CProjection3D* pprProjection )
+ 
+ 	case CHARACTER:
+ 		{
++			int nPKState = pInfo->GetTargetPKState(eTARGET_REAL);
+ #ifdef NEW_CHAO_SYS
+ 
+ 			BOOL buseblindchao = TRUE;
+@@ -3004,8 +3004,6 @@ void CUIManager::RenderObjectIndexPopup( CProjection3D* pprProjection )
+ 				}
+ 			}
+ 
+-			int nPKState = pInfo->GetTargetPKState(eTARGET_REAL);
+-
+ 			if (nPKState > 19000 && nPKState <= 32000 && buseblindchao)
+ 				nColIndex = 14;
+ 			else if(nPKState > 6000 && nPKState <= 19000 && buseblindchao)
