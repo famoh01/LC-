@@ -107,37 +107,61 @@ function Invoke-Build {
     }
     Get-ChildItem $dxLib | ForEach-Object { Write-Host "   dx9 lib: $($_.Name) $($_.Length)" }
 
-    # 3) คอมไพล์ ecc จาก ecc_fixed
+    # 3) คอมไพล์ ecc (ตัวแปลง .es -> .cpp) จาก ecc_fixed
     $eccDir = Join-Path $repoRoot "ecc_fixed"
     $eccOut = Join-Path $repoRoot "tools\ecc"
+    $eccWork = Join-Path $repoRoot "eccwork"
     New-Item -ItemType Directory -Force $eccOut | Out-Null
+    if (Test-Path $eccWork) { Remove-Item $eccWork -Recurse -Force }
+    New-Item -ItemType Directory -Force $eccWork | Out-Null
+    Copy-Item (Join-Path $eccDir "*") $eccWork -Recurse -Force
 
-    if ($RegenerateEcc) {
+    # 3.1) สร้าง Parser.cpp / Scanner.cpp ใหม่ด้วย winflexbison3 (ถ้าติดตั้งได้)
+    $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
+    if (-not (Get-Command win_bison -ErrorAction SilentlyContinue)) {
+        Write-Host "== ติดตั้ง winflexbison3"
+        choco install winflexbison3 -y --no-progress 2>&1 |
+            Tee-Object -FilePath (Join-Path $logDir "choco.log") | Show-Logged
         $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
-        if (-not (Get-Command win_bison -ErrorAction SilentlyContinue)) {
-            choco install winflexbison3 -y --no-progress | Out-Null
-            $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
-        }
-        Push-Location $eccDir
-        try {
+    }
+    Push-Location $eccWork
+    try {
+        if ((Get-Command win_bison -ErrorAction SilentlyContinue) -and (Get-Command win_flex -ErrorAction SilentlyContinue)) {
+            Write-Host "== win_bison / win_flex: สร้าง Parser.cpp + Scanner.cpp ใหม่"
             & win_bison -d -o Parser.cpp Parser.y 2>&1 |
                 Tee-Object -FilePath (Join-Path $logDir "ecc-bison.log") | Show-Logged
+            if (Test-Path "Parser.hpp") { Move-Item "Parser.hpp" "Parser.h" -Force }
             & win_flex -o Scanner.cpp Scanner.l 2>&1 |
                 Tee-Object -FilePath (Join-Path $logDir "ecc-flex.log") | Show-Logged
-        } finally { Pop-Location }
-    }
+        } else {
+            Write-Warning "ไม่พบ win_bison/win_flex — ใช้ Parser.cpp / Scanner.cpp ที่แนบมา"
+        }
+    } finally { Pop-Location }
 
-    # Parser.cpp / Scanner.cpp อ้าง #include "Ecc/xxx.h" -> ทำ include root ที่มีโฟลเดอร์ Ecc
+    # 3.2) แก้ความต่างของไฟล์ที่ generate บน Windows/Linux
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $parserCpp = Join-Path $eccWork "Parser.cpp"
+    $t = [System.IO.File]::ReadAllText($parserCpp)
+    $t = $t -replace "Parser\.hpp", "Parser.h"
+    [System.IO.File]::WriteAllText($parserCpp, $t, $utf8)
+
+    $scannerCpp = Join-Path $eccWork "Scanner.cpp"
+    $t = [System.IO.File]::ReadAllText($scannerCpp)
+    $t = $t -replace "#include <unistd\.h>\s*\r?\n", "#include <io.h>`r`n"
+    [System.IO.File]::WriteAllText($scannerCpp, $t, $utf8)
+
+    # 3.3) include root ให้ #include "Ecc/xxx.h" ทำงาน
     $eccInc = Join-Path $repoRoot "eccinc"
+    if (Test-Path $eccInc) { Remove-Item $eccInc -Recurse -Force }
     New-Item -ItemType Directory -Force (Join-Path $eccInc "Ecc") | Out-Null
-    Copy-Item (Join-Path $eccDir "*.h") (Join-Path $eccInc "Ecc") -Force
+    Copy-Item (Join-Path $eccWork "*.h") (Join-Path $eccInc "Ecc") -Force
 
-    # คอมไพล์ในโฟลเดอร์ปลายทาง (ให้ cl วาง .obj ไว้ที่นั่นเอง เลี่ยงปัญหา /Fo กับหลายไฟล์)
+    # 3.4) คอมไพล์ในโฟลเดอร์ปลายทาง (cl วาง .obj ที่นั่นเอง เลี่ยงปัญหา /Fo กับหลายไฟล์)
     Push-Location $eccOut
     try {
         Write-Host "== คอมไพล์ ecc.exe"
-        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/I$eccDir" "/I$eccInc" /Fe:ecc.exe `
-            "$eccDir\Main.cpp" "$eccDir\Parser.cpp" "$eccDir\Scanner.cpp" 2>&1 |
+        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/I$eccWork" "/I$eccInc" /Fe:ecc.exe `
+            "$eccWork\Main.cpp" "$eccWork\Parser.cpp" "$eccWork\Scanner.cpp" 2>&1 |
             Tee-Object -FilePath (Join-Path $logDir "ecc-cl.log") | Show-Logged
         if ($LASTEXITCODE -ne 0) { throw "คอมไพล์ ecc.exe ไม่สำเร็จ (exit $LASTEXITCODE)" }
     } finally { Pop-Location }
