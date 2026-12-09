@@ -1,0 +1,105 @@
+diff -ru a/GameServer/Descriptor.cpp b/GameServer/Descriptor.cpp
+--- a/GameServer/Descriptor.cpp	2026-12-06 14:00:14.743398003 +0000
++++ b/GameServer/Descriptor.cpp	2026-12-06 14:00:14.779398003 +0000
+@@ -286,7 +286,7 @@
+ 		else
+ 			this->m_playmode = MSG_LOGIN_RE;
+ 
+-		if (strinc(packet->id, "'"))
++		if ((strinc(packet->id, "'") || strinc(packet->id, "\\")))
+ 			throw MSG_FAIL_WRONG_CHAR;			// 아이디에 ' 들어감
+ 
+ 		int len = strlen(packet->id);
+@@ -295,7 +295,7 @@
+ 
+ 		m_idname = packet->id;
+ 
+-		if (strinc(packet->pw, "'"))
++		if ((strinc(packet->pw, "'") || strinc(packet->pw, "\\")))
+ 			throw MSG_FAIL_WRONG_PASSWORD;		// 암호에 ' 들어감
+ 
+ 		len = strlen(packet->pw);
+@@ -436,7 +436,7 @@
+ 		return false;
+ 	}
+ 	// 이름에 ' 가 들어 있으면 안된다.
+-	if (strinc(name, "'") || strinc(name, " "))
++	if ((strinc(name, "'") || strinc(name, "\\")) || strinc(name, " "))
+ 	{
+ 		CNetMsg::SP rmsg(new CNetMsg);
+ 		FailMsg(rmsg, MSG_FAIL_WRONG_CHAR);
+diff -ru a/GameServer/Friend.cpp b/GameServer/Friend.cpp
+--- a/GameServer/Friend.cpp	2026-12-06 14:00:14.747398003 +0000
++++ b/GameServer/Friend.cpp	2026-12-06 14:00:14.779398003 +0000
+@@ -192,7 +192,7 @@
+ int CFriend::addGroup(const char* gName, int gIndex)
+ {
+ 	// 문자열 검사
+-	if (strinc(gName, "'") || strinc(gName, "%") || strinc(gName, " "))
++	if ((strinc(gName, "'") || strinc(gName, "\\")) || strinc(gName, "%") || strinc(gName, " "))
+ 	{
+ 		return -1;
+ 	}
+@@ -257,7 +257,7 @@
+ 
+ int CFriend::changeGroupName(int gIndex, const char* newName)
+ {
+-	if( strinc(newName, "'") || strinc(newName, "%") || strinc(newName, " ") )
++	if( (strinc(newName, "'") || strinc(newName, "\\")) || strinc(newName, "%") || strinc(newName, " ") )
+ 	{
+ 		return -1;
+ 	}
+diff -ru a/GameServer/doFuncEtc.cpp b/GameServer/doFuncEtc.cpp
+--- a/GameServer/doFuncEtc.cpp	2026-12-06 14:00:14.735398003 +0000
++++ b/GameServer/doFuncEtc.cpp	2026-12-06 14:00:14.779398003 +0000
+@@ -369,7 +369,7 @@
+ 		return;
+ 	}
+ 	// 이름에 ' 가 들어 있으면 안된다.
+-	if (strinc(name, "'") || strinc(name, " "))
++	if ((strinc(name, "'") || strinc(name, "\\")) || strinc(name, " "))
+ 	{
+ 		CNetMsg::SP rmsg(new CNetMsg);
+ 		FailMsg(rmsg, MSG_FAIL_WRONG_CHAR);
+@@ -767,7 +767,7 @@
+ 			CLCString name(MAX_CHAR_NAME_LENGTH + 1);
+ 			RefMsg(msg) >> name;
+ 
+-			if( strinc(name, "'") || strinc(name, "%") || strinc(name, " ") )
++			if( (strinc(name, "'") || strinc(name, "\\")) || strinc(name, "%") || strinc(name, " ") )
+ 			{
+ 				CNetMsg::SP rmsg(new CNetMsg);
+ 				BlockPCRepMsg(rmsg, MSG_EX_MESSENGER_BLOCK_INVALIDNAME, -1, name);
+diff -ru a/GameServer/doFuncExPet.cpp b/GameServer/doFuncExPet.cpp
+--- a/GameServer/doFuncExPet.cpp	2026-12-06 14:00:14.751398003 +0000
++++ b/GameServer/doFuncExPet.cpp	2026-12-06 14:00:14.779398003 +0000
+@@ -777,7 +777,7 @@
+ 		return;
+ 	}
+ 
+-	if( strinc( strPetName, "'" ) || strinc( strPetName, " " ) )
++	if( (strinc(strPetName, "'") || strinc(strPetName, "\\")) || strinc( strPetName, " " ) )
+ 	{
+ 		CNetMsg::SP rmsg(new CNetMsg);
+ 		PetNameChange( rmsg, MSG_EX_PET_CHANGE_NAME_ERROR_FAIL, nPetIndex, strPetName );
+diff -ru a/LoginServer/Descriptor.cpp b/LoginServer/Descriptor.cpp
+--- a/LoginServer/Descriptor.cpp	2026-12-06 14:00:14.755398003 +0000
++++ b/LoginServer/Descriptor.cpp	2026-12-06 14:00:14.779398003 +0000
+@@ -195,7 +195,7 @@
+ 		//if (mode != MSG_LOGIN_NEW)
+ 		//	throw MSG_FAIL_LOGIN_NEW;
+ 
+-		if (strinc(packet->id, "'"))
++		if ((strinc(packet->id, "'") || strinc(packet->id, "\\")))
+ 		{
+ 			throw MSG_FAIL_LOGINSERV_WRONG_CHAR;			// 아이디에 ' 들어감
+ 		}
+@@ -254,7 +254,7 @@
+ 		}
+ #endif // BRZ_FAIL_PASSWORD
+ 
+-		if (strinc(packet->pw, "'"))
++		if ((strinc(packet->pw, "'") || strinc(packet->pw, "\\")))
+ 		{
+ 			throw MSG_FAIL_LOGINSERV_WRONG_PASSWORD;		// 암호에 ' 들어감
+ 		}

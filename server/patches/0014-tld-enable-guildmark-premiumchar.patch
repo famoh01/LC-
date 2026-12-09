@@ -1,0 +1,10 @@
+--- a/ShareLib/Config_Localize_TLD.h
++++ b/ShareLib/Config_Localize_TLD.h
+@@ -247,4 +247,7 @@
+ #define SYSTEM_TREASURE_MAP_GAMIGO// 보물 찾기 시스템
+ 
+ #define ENABLE_TUTORIAL
++#define DEV_GUILD_MARK
++#define PREMIUM_CHAR
+ #endif // LC_TLD
++

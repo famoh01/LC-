@@ -1,0 +1,122 @@
+--- a/ShareLib/bnf.cpp
++++ b/ShareLib/bnf.cpp
+@@ -464,7 +464,7 @@
+ 	pSession->SetType(SessionBase::CONNECT_SESSION);
+ 	pSession->_getIp();
+ 
+-	LOG_INFO( "bnf [%s] CreateConnect - connected. fd: %d, handle: %d", pSession->ip().c_str(), pSession->Socket().native(), pSession->GetHandle() );
++	LOG_INFO( "bnf [%s] CreateConnect - connected. fd: %d, handle: %d", pSession->ip().c_str(), pSession->Socket().native_handle(), pSession->GetHandle() );
+ 
+ 	pSession->Run();
+ 
+--- a/ShareLib/listen_sessionTcp.cpp
++++ b/ShareLib/listen_sessionTcp.cpp
+@@ -80,7 +80,7 @@
+ 	acceptor_.async_accept( pSession->Socket(),
+ 							boost::bind( &ListenSessionTcp::HandleAccept, this, pSession, boost::asio::placeholders::error ) );
+ 
+-	LOG_INFO( "bnf - open listen socket. ip: %s, port: %d, fd: %d, handle: %X", host.c_str(), port, acceptor_.native(), GetHandle() );
++	LOG_INFO( "bnf - open listen socket. ip: %s, port: %d, fd: %d, handle: %X", host.c_str(), port, acceptor_.native_handle(), GetHandle() );
+ 	return true;
+ }
+ 
+@@ -118,7 +118,7 @@
+ 			if( ((rnSocketIOServiceTcp*)pSession)->Socket().is_open() == false )
+ 				break;
+ 
+-			LOG_INFO( "bnf - skip rnSocketIOService. handle: %X, fd: %d", pSession->GetHandle(), pSession->Socket().native() );
++			LOG_INFO( "bnf - skip rnSocketIOService. handle: %X, fd: %d", pSession->GetHandle(), pSession->Socket().native_handle() );
+ 		}
+ 
+ 		pSession->Open( shandle, handle_, read_wait_time_sec_, write_wait_time_sec_ );
+@@ -127,7 +127,7 @@
+ 	}
+ 	else
+ 	{
+-		LOG_ERROR( "bnf - HandleAccept error. error[%s] / fd[%d], handle[%X]", error.message().c_str(), acceptor_.native(), GetHandle());
++		LOG_ERROR( "bnf - HandleAccept error. error[%s] / fd[%d], handle[%X]", error.message().c_str(), acceptor_.native_handle(), GetHandle());
+ 	}
+ }
+ 
+@@ -140,10 +140,10 @@
+ void ListenSessionTcp::closeOnExecOn()
+ {
+ #ifndef WIN32
+-	int oldflags = fcntl (acceptor_.native(), F_GETFD, 0);
++	int oldflags = fcntl (acceptor_.native_handle(), F_GETFD, 0);
+ 	if ( oldflags >= 0 )
+ 	{
+-		fcntl( acceptor_.native(), F_SETFD, oldflags | FD_CLOEXEC );
++		fcntl( acceptor_.native_handle(), F_SETFD, oldflags | FD_CLOEXEC );
+ 	}
+ #endif
+ }
+@@ -151,10 +151,10 @@
+ void ListenSessionTcp::closeOnExecOff()
+ {
+ #ifndef WIN32
+-	int oldflags = fcntl (acceptor_.native(), F_GETFD, 0);
++	int oldflags = fcntl (acceptor_.native_handle(), F_GETFD, 0);
+ 	if ( oldflags >= 0 )
+ 	{
+-		fcntl( acceptor_.native(), F_SETFD, oldflags & ~FD_CLOEXEC );
++		fcntl( acceptor_.native_handle(), F_SETFD, oldflags & ~FD_CLOEXEC );
+ 	}
+ #endif
+ }
+--- a/ShareLib/rnsocketioserviceTcp.cpp
++++ b/ShareLib/rnsocketioserviceTcp.cpp
+@@ -331,27 +331,23 @@
+ 
+ void rnSocketIOServiceTcp::NonBlockingIoOn()
+ {
+-	boost::asio::socket_base::non_blocking_io command(true);
+-
+ 	boost::system::error_code error;
+-	socket_.io_control(command, error);
++	socket_.non_blocking(true, error);
+ }
+ 
+ void rnSocketIOServiceTcp::NonBlockingIoOff()
+ {
+-	boost::asio::socket_base::non_blocking_io command(false);
+-
+ 	boost::system::error_code error;
+-	socket_.io_control(command, error);
++	socket_.non_blocking(false, error);
+ }
+ 
+ void rnSocketIOServiceTcp::closeOnExecOn()
+ {
+ #ifndef WIN32
+-	int oldflags = fcntl (socket_.native(), F_GETFD, 0);
++	int oldflags = fcntl (socket_.native_handle(), F_GETFD, 0);
+ 	if ( oldflags >= 0 )
+ 	{
+-		fcntl( socket_.native(), F_SETFD, oldflags | FD_CLOEXEC );
++		fcntl( socket_.native_handle(), F_SETFD, oldflags | FD_CLOEXEC );
+ 	}
+ #endif
+ }
+@@ -359,10 +355,10 @@
+ void rnSocketIOServiceTcp::closeOnExecOff()
+ {
+ #ifndef WIN32
+-	int oldflags = fcntl (socket_.native(), F_GETFD, 0);
++	int oldflags = fcntl (socket_.native_handle(), F_GETFD, 0);
+ 	if ( oldflags >= 0 )
+ 	{
+-		fcntl( socket_.native(), F_SETFD, oldflags & ~FD_CLOEXEC );
++		fcntl( socket_.native_handle(), F_SETFD, oldflags & ~FD_CLOEXEC );
+ 	}
+ #endif
+ }
+@@ -375,7 +371,7 @@
+ 	if(error)
+ 	{
+ 		LOG_ERROR( "bnf - socket_.remote_endpoint error. error[%s] / fd[%d] / handle[%X]",
+-				   error.message().c_str(), socket_.native(), GetHandle());
++				   error.message().c_str(), socket_.native_handle(), GetHandle());
+ 		return;
+ 	}
+ 

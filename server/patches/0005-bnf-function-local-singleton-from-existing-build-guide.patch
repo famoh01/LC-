@@ -1,0 +1,13 @@
+--- a/ShareLib/bnf.cpp
++++ b/ShareLib/bnf.cpp
+@@ -42,9 +42,9 @@
+ {
+ }
+ 
+-static bnf __instance;
+ bnf* bnf::instance()
+ {
++	static bnf __instance;
+ 	return &__instance;
+ }
+ 

@@ -1,0 +1,9 @@
+# ผลลัพธ์จากการ build (ไม่เก็บใน git)
+out/
+dist/
+buildlogs/
+cs/
+nugetpkgs/
+nuget.exe
+*.lod
+!server_sql/*.xz

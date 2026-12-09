@@ -1,0 +1,41 @@
+--- a/Helper/Server.h
++++ b/Helper/Server.h
+@@ -19,9 +19,8 @@
+ #include "Syndicate.h"
+ #include "../ShareLib/DBCmd.h"
+ 
+-#ifdef DEV_GUILD_STASH
++// Internal guild-battle accounting also requires the existing stash backend.
+ #include "GuildStash.h"
+-#endif // DEV_GUILD_STASH
+ 
+ class timerPerSecond : public rnSocketIOHandler
+ {
+@@ -117,9 +116,7 @@
+ 	map_partymatchmember_t		m_listPartyMatchMember;
+ 	map_partymatchparty_t		m_listPartyMatchParty;
+ 
+-#ifdef DEV_GUILD_STASH
+ 	std::map<int,CGuildStash*>		m_guildstash;
+-#endif // DEV_GUILD_STASH
+ 
+ 	Syndicate					m_syndicate;
+ 
+--- a/Helper/Server.cpp
++++ b/Helper/Server.cpp
+@@ -83,7 +83,6 @@
+ 		}
+ 		m_listPartyMatchParty.clear();
+ 	}
+-#ifdef DEV_GUILD_STASH
+ 	std::map<int,CGuildStash*>::iterator itr = m_guildstash.begin();
+ 	std::map<int, CGuildStash*>::iterator itrEnd = m_guildstash.end();
+ 	for( ; itr != itrEnd ; ++itr )
+@@ -96,7 +95,6 @@
+ 		}
+ 	}
+ 	m_guildstash.clear();
+-#endif //DEV_GUILD_STASH
+ }
+ 
+ char* CServer::GetServerPath()

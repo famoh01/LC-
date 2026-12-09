@@ -1,0 +1,78 @@
+name: build-client
+
+# งานที่ 2 — คอมไพล์ไคลเอนต์ LastChaos ภาษาไทย (Windows 32-bit, G_THAI) เป็น artifact
+#   ซอร์ส : tx00100xt/LCSources-D3D9 -> VSProjects/LC2018/Client (Sources.VS2019.DX9, Tools.Win32, Classes, Shaders)
+#   แก้   : G_USA -> G_THAI ใน Engine, EntitiesMP, GameMP, Nksp, Shaders (.vcxproj)
+#   build : msbuild LCClient.sln /p:Configuration=LCRelease /p:Platform=Win32
+on:
+  push:
+    paths:
+      - 'client/**'
+      - 'ecc_fixed/**'
+      - '.github/workflows/build-client.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-client-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  client:
+    name: windows-2022 Win32 (G_THAI)
+    runs-on: windows-2022
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ดึงซอร์สไคลเอนต์ (เฉพาะ VSProjects/LC2018/Client)
+        shell: pwsh
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/tx00100xt/LCSources-D3D9.git cs
+          cd cs
+          git sparse-checkout set VSProjects/LC2018/Client
+          git log -1 --format='commit %H  %ad'
+          Get-ChildItem VSProjects/LC2018/Client | Select-Object -ExpandProperty Name
+
+      - name: setup-msbuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: msvc dev shell (x86)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: build (ecc + msbuild LCRelease|Win32)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File client/build_client.ps1
+
+      - name: รวมไฟล์ผลลัพธ์ลง dist/client-win32-thai
+        if: always()
+        shell: pwsh
+        run: |
+          $out = "dist/client-win32-thai"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $bin = "cs/VSProjects/LC2018/Client/Bin"
+          if (Test-Path $bin) {
+            Copy-Item "$bin\*.exe" $out -Force -ErrorAction SilentlyContinue
+            Copy-Item "$bin\*.dll" $out -Force -ErrorAction SilentlyContinue
+          }
+          Get-ChildItem $out -File | ForEach-Object { "{0,-28} {1,12}" -f $_.Name, $_.Length }
+
+      - name: อัปโหลด artifact client-win32-thai
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dist/client-win32-thai/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: อัปโหลด log การ build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-build-logs
+          path: buildlogs/
+          if-no-files-found: warn
+          retention-days: 30
