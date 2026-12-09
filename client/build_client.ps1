@@ -127,13 +127,12 @@ function Invoke-Build {
         } finally { Pop-Location }
     }
 
-    Push-Location $eccDir
+    # คอมไพล์ในโฟลเดอร์ปลายทาง (ให้ cl วาง .obj ไว้ที่นั่นเอง เลี่ยงปัญหา /Fo กับหลายไฟล์)
+    Push-Location $eccOut
     try {
         Write-Host "== คอมไพล์ ecc.exe"
-        $foArg = "/Fo:" + '"' + $eccOut + '\\"'
-        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" /I. `
-            /Fe:"$eccOut\ecc.exe" $foArg `
-            Main.cpp Parser.cpp Scanner.cpp 2>&1 |
+        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/I$eccDir" /Fe:ecc.exe `
+            "$eccDir\Main.cpp" "$eccDir\Parser.cpp" "$eccDir\Scanner.cpp" 2>&1 |
             Tee-Object -FilePath (Join-Path $logDir "ecc-cl.log") | Show-Logged
         if ($LASTEXITCODE -ne 0) { throw "คอมไพล์ ecc.exe ไม่สำเร็จ (exit $LASTEXITCODE)" }
     } finally { Pop-Location }
