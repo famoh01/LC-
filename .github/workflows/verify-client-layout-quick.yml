@@ -1,0 +1,102 @@
+name: verify-client-layout-quick
+# So sánh hai cách đặt Nksp.exe บนชุดข้อมูลเดียวกัน:
+#   A) ไว้ที่ root ของเกม (ระดับเดียวกับ Data\, Local\, Fonts\)
+#   B) ไว้ใน Bin\  (แบบที่แพ็กเก่ากว่าใช้)
+# Engine หาไฟล์ข้อมูลจากโฟลเดอร์ของ exe (_fnmApplicationPath) จึงคาดว่า A ผ่าน และ B แสดง "Error!"
+# ไม่ใช้ Process Monitor (ช้าเกินไป) — ตัดสินจากหน้าต่าง/ไดอะล็อกและภาพหน้าจอ
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/verify-client-layout-quick.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare both layouts
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          $binDir = (Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1).Directory.FullName
+          $game = Split-Path $binDir -Parent
+          Write-Output ("::notice::game=" + $game + " bin=" + $binDir)
+          $rootLayout = Join-Path (Resolve-Path .).Path 'work/layout-root'
+          Copy-Item $game $rootLayout -Recurse -Force
+          Copy-Item (Join-Path $binDir '*') $rootLayout -Recurse -Force
+          Write-Output ("::notice::root layout exe exists=" + (Test-Path (Join-Path $rootLayout 'Nksp.exe')))
+          Write-Output ("::notice::bin layout exe exists=" + (Test-Path (Join-Path $game 'Bin/Nksp.exe')))
+          foreach ($f in @('npchelp.lod','npchelp_th.lod','mobhelp.lod','mobhelp_th.lod','ItemAll.lod')) {
+            $p = Join-Path $game "Data/$f"
+            if (Test-Path $p) { Write-Output ("::notice::data/$f bytes=" + (Get-Item $p).Length) }
+            else { Write-Output ("::notice::data/$f ABSENT") }
+          }
+      - name: Run both layouts and compare dialogs
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Invoke-Layout([string]$Label, [string]$Exe) {
+            $p = Start-Process $Exe -WorkingDirectory (Split-Path $Exe) -PassThru
+            $dialog = ''
+            for ($i = 0; $i -lt 25; $i++) {
+              Start-Sleep -Seconds 3
+              if ($p.HasExited) { break }
+              $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+              $joined = ($texts -join ' ')
+              if ($joined -match '#32770') { $dialog = $texts -join ' || '; break }
+            }
+            $alive = -not $p.HasExited
+            if ($alive) {
+              try {
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $graphics = [Drawing.Graphics]::FromImage($bitmap)
+                $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bitmap.Save((Join-Path (Resolve-Path report).Path "$Label.png"), [Drawing.Imaging.ImageFormat]::Png)
+                $graphics.Dispose(); $bitmap.Dispose()
+              } catch { }
+              $p.Refresh()
+              $title = $p.MainWindowTitle
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            } else { $title = '(exited code ' + $p.ExitCode + ')' }
+            $result = "$Label | alive=$alive | window='$title' | dialog=" + $(if ($dialog) { $dialog } else { 'NONE' })
+            $result.Replace('%', '%25') | Out-File report/$Label.txt -Encoding utf8
+            return $result
+          }
+          $rootExe = Join-Path (Resolve-Path work/layout-root).Path 'Nksp.exe'
+          $binExe = Join-Path (Resolve-Path work/client).Path 'Bin/Nksp.exe'
+          $a = Invoke-Layout 'A_ROOT' $rootExe
+          $b = Invoke-Layout 'B_BIN' $binExe
+          foreach ($r in @($a, $b)) {
+            $safe = $r -replace "`r", ' ' -replace "`n", ' | '
+            if ($safe.Length -gt 3500) { $safe = $safe.Substring(0, 3500) }
+            Write-Output ('::notice::' + $safe)
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-layout-comparison
+          path: report
+          if-no-files-found: ignore
+          retention-days: 3
