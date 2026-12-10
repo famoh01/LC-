@@ -47,10 +47,15 @@ jobs:
           7z x $zip.FullName -owork/client -y | Out-Null
           if ($LASTEXITCODE) { throw 'extract failed' }
           $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          $binaries = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' |
+            Where-Object { $_.FullName -notlike '*\Data\*' -and $_.FullName -notlike '*\flat\*' })
+          $itemLods = @(Get-ChildItem payload -Recurse -File -Filter 'ItemAll*.lod' |
+            Where-Object { $_.FullName -notlike '*\flat\*' })
+          if (!$binaries.Count -or !$itemLods.Count) { throw "payload incomplete: binaries=$($binaries.Count) lods=$($itemLods.Count)" }
           New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
-          Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' |
-            Where-Object { $_.FullName -notlike '*\Data\*' } | ForEach-Object { Copy-Item $_.FullName $flat -Force }
-          Get-ChildItem payload -Recurse -File -Filter 'ItemAll*.lod' | ForEach-Object { Copy-Item $_.FullName (Join-Path $flat 'Data') -Force }
+          foreach ($file in $binaries) { Copy-Item $file.FullName $flat -Force }
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          Write-Output ("::notice::payload binaries=" + $binaries.Count + " lods=" + $itemLods.Count)
           python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
           $installOut = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir work/client -PayloadDir $flat -ServerIp 127.0.0.1 2>&1
           $installCode = $LASTEXITCODE
