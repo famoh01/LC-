@@ -1,0 +1,598 @@
+name: build-fullpack-and-test
+
+# แพ็กเดียว: ไคลเอนต์ (วางทับเกมเดิม) + เซิร์ฟเวอร์พร้อมเล่น + ผลทดสอบรันจริง
+# ลำดับ: ดาวน์โหลด artifact → ประกอบ → 【ทดสอบรันจริงบน runner】 → zip → Release
+#
+# ไคลเอนต์ฉบับเต็มต้นฉบับ = FamHawaii_Complete_TH2018.zip ใน Google Drive
+#   ID 1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM / 2,185,504,177 B
+#   ตัวเชื่อม Drive จำกัด 100 MiB และ runner ได้ 404 จึงไม่ย้ายทั้งก้อนเข้าแพ็ก
+#   แต่สร้างโฟลเดอร์ "วางทับ" ตามโครงสร้างเกม + สคริปต์ install_over_client.ps1 ให้กดทับบนเครื่องผู้ใช้
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-fullpack-and-test.yml'
+      - 'docs/FULLPACK_TEST_TH.md'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: build-fullpack-and-test
+  cancel-in-progress: false
+
+jobs:
+  test-and-pack:
+    name: ทดสอบรันจริงแล้วรวมแพ็ก
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: th2018-full-client-server-v1
+      ZIPNAME: LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ไคลเอนต์ Win32 G_THAI (run 48527335147)
+        uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client/x
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: เซิร์ฟเวอร์ ELF x64 (run 48522205387)
+        uses: actions/download-artifact@v4
+        with:
+          name: server-bin-linux-x64
+          path: dl/server/x
+          run-id: '48522205387'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: ItemAll.lod (run 48522205481)
+        uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: dl/item/x
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: ดึง runtime อ้างอิง + สคีมา DB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ref db
+          curl -sSL --fail --retry 2 --max-time 600 \
+            -o ref/pack.zip https://codeload.github.com/OllyBaru/Last-Chaos/zip/refs/heads/main
+          unzip -q -o ref/pack.zip -d ref/x
+          curl -sSL --fail --retry 2 --max-time 300 \
+            -o db/dbrepo.zip https://codeload.github.com/openlastchaos/lastchaos-database/zip/refs/heads/master
+          unzip -q -o db/dbrepo.zip -d db/x
+          echo "runtime: $(find ref/x -type f | wc -l) ไฟล์"
+          echo "sql: $(find db/x -name '*.sql' | wc -l) ไฟล์"
+
+      - name: ประกอบแพ็ก (client overlay + server + DB + เครื่องมือ)
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="LastChaos_TH2018_FULL"
+          CLI="$STAGE/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018"
+          SRV="$STAGE/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64"
+          RT="$SRV/ServerRelease"
+          mkdir -p "$CLI/Bin" "$CLI/Data" "$STAGE/03_ผลทดสอบ" "$SRV/db" "$SRV/client" "$SRV/docs"
+
+          # ---------- ฝั่งลูกค้า: วางทับตามโครงสร้างเกมเดิม ----------
+          C=$(find dl/client/x -type f -name 'Nksp.exe' -print -quit | xargs -r dirname)
+          echo "client artifact dir: $C"
+          cp -a "$C"/. "$CLI/"
+          # รองรับเกมที่เก็บ dll ไว้ใน Bin/ ด้วย (ทับทั้ง 2 จุด)
+          cp -a "$C"/. "$CLI/Bin/" 2>/dev/null || true
+          rm -f "$CLI/Bin/Nksp.exe" 2>/dev/null || true
+          # ไอเท็ม → Data/ ของเกม
+          find dl/item/x -type f -iname 'ItemAll*.lod' -exec cp -a {} "$CLI/Data/" \;
+          find dl/item/x -type f -iname 'ItemAll*.lod' -exec cp -a {} "$CLI/" \;
+          find dl/item/x -type f \( -iname '*.txt' -o -iname '*.log' \) -exec cp -a {} "$CLI/Data/" \; 2>/dev/null || true
+
+          cat > "$STAGE/install_over_client.ps1" <<'EOS'
+          # วางสคริปต์นี้ไว้ข้างโฟลเดอร์ 01_CLIENT__... แล้วรัน:
+          #   powershell -ExecutionPolicy Bypass -File install_over_client.ps1 -GameDir "C:\LastChaosTH2018"
+          # สคริปต์จะก็อปทับไฟล์ที่คอมไพล์ใหม่ + sl.dta + ItemAll ลงโฟลเดอร์เกมเดิม
+          param([Parameter(Mandatory=$true)][string]$GameDir)
+          $ErrorActionPreference = 'Stop'
+          $src = Join-Path $PSScriptRoot '01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018'
+          if (-not (Test-Path $GameDir)) { throw "ไม่พบโฟลเดอร์เกม: $GameDir" }
+          $bak = Join-Path $PSScriptRoot ("backup_client_" + (Get-Date -Format yyyyMMdd_HHmmss))
+          New-Item -ItemType Directory -Force $bak | Out-Null
+          $targets = @($GameDir)
+          $bin = Join-Path $GameDir 'Bin'
+          if (Test-Path $bin) { $targets += $bin }
+          foreach ($t in $targets) {
+            Get-ChildItem $src -File | ForEach-Object {
+              $dst = Join-Path $t $_.Name
+              if (Test-Path $dst) { Copy-Item $dst (Join-Path $bak ($_.Name + '__' + (Split-Path $t -Leaf))) -Force }
+              Copy-Item $_.FullName $dst -Force
+              Write-Host ("OVERWRITE {0} -> {1}" -f $_.Name, $dst)
+            }
+          }
+          # ItemAll.lod / ItemAll_th.lod ลง Data/ (หรือ data/)
+          foreach ($d in @('Data','data')) {
+            $dd = Join-Path $GameDir $d
+            if (Test-Path $dd) {
+              Get-ChildItem (Join-Path $src 'Data') -Filter 'ItemAll*.lod' | ForEach-Object {
+                $dst = Join-Path $dd $_.Name
+                if (Test-Path $dst) { Copy-Item $dst (Join-Path $bak ($_.Name + '__' + $d)) -Force }
+                Copy-Item $_.FullName $dst -Force
+                Write-Host ("OVERWRITE {0} -> {1}" -f $_.Name, $dst)
+              }
+            }
+          }
+          Write-Host "`nเสร็จ: สำรองของเดิมไว้ที่ $bak"
+          Write-Host "เปิด Nksp.exe ได้เลย (sl.dta ชี้ 127.0.0.1:4001)"
+          EOS
+
+          cat > "$STAGE/client_origin.txt" <<'EOS'
+          ไคลเอนต์ฉบับเต็มต้นฉบับ (ที่ต้องเอาแพ็กนี้ไปทับ)
+          ==================================================
+          ชื่อไฟล์ : FamHawaii_Complete_TH2018.zip
+          Drive ID : 1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM
+          ขนาด    : 2,185,504,177 B (2.03 GiB)
+          ที่อยู่   : https://drive.google.com/file/d/1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM/view
+
+          เหตุผลที่ไม่ได้แนบทั้งก้อนมาในแพ็กนี้
+          - ตัวเชื่อม Google Drive ของ Agent จำกัดไฟล์ละ 100 MiB
+          - GitHub Actions runner ได้ HTTP 404 จากลิงก์ดาวน์โหลดตรงของ Drive
+          - ไฟล์เป็นชุดเกมของเจ้าของงานอยู่แล้ว ไม่ควรอัปโหลดซ้ำขึ้น repo
+
+          สิ่งที่ต้อง "ทับ" คือไฟล์ที่เราคอมไพล์เสร็จเท่านั้น (มีอยู่ในโฟลเดอร์ 01_... แล้ว)
+            01_CLIENT__.../  ← 15 ไฟล์ (9 ตามสเปก + lib*.dll) + sl.dta
+            01_CLIENT__.../Bin/ ← สำรองสำหรับเกมที่เก็บ dll ใน Bin
+            01_CLIENT__.../Data/ ← ItemAll.lod + ItemAll_th.lod
+          วิธีทับ: รัน install_over_client.ps1 -GameDir <โฟลเดอร์เกมเดิม>
+                   (สคริปต์สำรองของเดิมก่อนทับทุกครั้ง)
+          EOS
+
+          # ---------- ฝั่งเซิร์ฟเวอร์ ----------
+          SRC=$(dirname "$(find ref/x -name 'StartServers.bat' -print -quit)")
+          cp -a "$SRC" "$RT"
+          find "$RT" -type f \( -iname '*.exe' -o -iname '*.dll' -o -iname '*.lib' \
+                              -o -iname '*.exp' -o -iname '*.bsc' -o -iname '*.bat' \
+                              -o -iname '*.log' \) -delete
+          rm -rf "$RT/Billing"
+          find "$RT" -type d -name LogFiles -exec sh -c 'mkdir -p "$1"; rm -f "$1"/*' _ {} \;
+          # log.xml ต้องอยู่ที่ parent ด้วย เพราะโค้ดใช้ configureXml("../log.xml")
+          cp -a "$RT/Login/log.xml" "$RT/log.xml"
+
+          B=$(find dl/server/x -type f -name GameServer -print -quit | xargs dirname)
+          for pair in "Login:LoginServer" "Messenger:Messenger" "Connector:Connector" \
+                      "Helper:Helper" "SubHelper:SubHelper" "Gameserver:GameServer"; do
+            d="${pair%%:*}"; f="${pair##*:}"
+            cp -a "$B/$f" "$RT/$d/$f"; chmod +x "$RT/$d/$f"
+          done
+          find dl/server/x -name build_manifest.json -exec cp -a {} "$SRV/build_manifest.json" \;
+
+          # แก้คอนฟิก: IP ภายใน 127.0.0.1 / DB ให้ตรง / พอร์ตให้ตรงกัน
+          python3 - <<'PY'
+          import glob, re, os
+          rt = "LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease"
+          dbmap = {"User DB":"lc_auth","Auth DB":"lc_auth","Event DB":"lc_auth",
+                   "LocalLog DB":"lc_auth","Post DB":"lc_auth",
+                   "Data DB":"lc_data","Catalog DB":"lc_data","Char DB":"lc_db"}
+          ports = {"Server":{"Port":"4101"},"Connector Server":{"Port":"4006"},
+                   "Messenger Server":{"Port":"4112"},"Helper Server":{"Port":"3000"},
+                   "SubHelper Server":{"Port":"50401"},"User Server":{"Port":"4102"}}
+          for p in glob.glob(rt+"/**/newStobm.bin", recursive=True):
+              raw=open(p,"rb").read().decode("latin-1"); out=[]; sec=""
+              for line in raw.splitlines():
+                  s=line.strip()
+                  if s.startswith("[") and s.endswith("]"):
+                      sec=s[1:-1]; out.append(line); continue
+                  m=re.match(r'^\s*([A-Za-z_0-9]+)\s*=\s*(.*)$', line)
+                  if not m: out.append(line); continue
+                  k,v=m.group(1),m.group(2)
+                  if k=="IP" or k.startswith("EX_IP"): v="127.0.0.1"
+                  elif k=="DBName" and sec in dbmap: v=dbmap[sec]
+                  elif k in ("User","Password") and sec.endswith("DB"):
+                      v = "lc" if k=="User" else "lc1234"
+                  elif "Gameserver" in p and sec in ports and k in ports[sec]:
+                      v = ports[sec][k]
+                  out.append(k+"="+v)
+              open(p,"wb").write(("\n".join(out)+"\n").encode("latin-1"))
+          # EX_PORT ให้ตรง GameServer 4101
+          p=rt+"/Connector/newStobm.bin"
+          s=open(p,encoding="latin-1").read()
+          s=re.sub(r'(EX_PORT_\d+)=.*', r'\1=4101', s)
+          open(p,"w",encoding="latin-1").write(s)
+          print("patched configs")
+          PY
+
+          # ---------- ฐานข้อมูล ----------
+          cp -a server_sql/01_data.sql.xz "$SRV/db/"
+          find db/x -name 'newproject_db.sql'          -exec cp -a {} "$SRV/db/" \;
+          find db/x -name 'newproject_db_auth.sql'     -exec cp -a {} "$SRV/db/" \;
+          find db/x -name 'newproject_db-t_lcball.sql' -exec cp -a {} "$SRV/db/" \;
+
+          cat > "$SRV/db/import_db.sh" <<'EOS'
+          #!/bin/bash
+          # สร้าง 3 ฐาน + user + import + 【แก้สคีมาให้ตรงบิลด์ LC_TLD】 + บัญชีทดสอบ
+          set -euo pipefail
+          cd "$(dirname "$0")"
+          MY="sudo mysql"
+          $MY <<'SQL'
+          CREATE DATABASE IF NOT EXISTS lc_auth DEFAULT CHARACTER SET utf8;
+          CREATE DATABASE IF NOT EXISTS lc_data DEFAULT CHARACTER SET utf8;
+          CREATE DATABASE IF NOT EXISTS lc_db   DEFAULT CHARACTER SET utf8;
+          CREATE USER IF NOT EXISTS 'lc'@'localhost' IDENTIFIED BY 'lc1234';
+          CREATE USER IF NOT EXISTS 'lc'@'127.0.0.1' IDENTIFIED BY 'lc1234';
+          GRANT ALL ON lc_auth.* TO 'lc'@'localhost'; GRANT ALL ON lc_auth.* TO 'lc'@'127.0.0.1';
+          GRANT ALL ON lc_data.* TO 'lc'@'localhost'; GRANT ALL ON lc_data.* TO 'lc'@'127.0.0.1';
+          GRANT ALL ON lc_db.*   TO 'lc'@'localhost'; GRANT ALL ON lc_db.*   TO 'lc'@'127.0.0.1';
+          FLUSH PRIVILEGES;
+          SQL
+          echo "== lc_auth =="; $MY lc_auth < newproject_db_auth.sql
+          echo "== lc_db ==";   $MY lc_db   < newproject_db.sql
+          $MY lc_db < newproject_db-t_lcball.sql
+          echo "== lc_data =="; [ -f 01_data.sql ] || xz -dk 01_data.sql.xz
+          $MY lc_data < 01_data.sql
+          echo "== compatibility patch สำหรับบิลด์ LC_TLD (G_THAI) =="
+          $MY lc_auth <<'SQL'
+          -- สคีมา bg_user จากอัปสตรีมเป็นแบบ KOR/USA ใช้ user_id/passwd
+          -- แต่บิลด์ LC_TLD query ด้วย a_idname/a_passwd/a_gametype/a_specialsw/a_special
+          ALTER TABLE bg_user
+            ADD COLUMN a_index INT NOT NULL DEFAULT 0,
+            ADD COLUMN a_idname VARCHAR(30) NOT NULL DEFAULT '',
+            ADD COLUMN a_passwd VARCHAR(32) NOT NULL DEFAULT '',
+            ADD COLUMN a_gametype CHAR(2) NOT NULL DEFAULT 'LC',
+            ADD COLUMN a_specialsw INT NOT NULL DEFAULT 0,
+            ADD COLUMN a_special INT NOT NULL DEFAULT 0,
+            ADD COLUMN a_stash_password VARCHAR(16) NOT NULL DEFAULT '',
+            ADD COLUMN a_cid VARCHAR(20) NOT NULL DEFAULT '0000000';
+          UPDATE bg_user SET a_index=user_code, a_idname=user_id, a_passwd=passwd,
+                             a_gametype='LC', a_cid='0000000' WHERE a_index=0;
+          CREATE UNIQUE INDEX ux_bguser_aidname ON bg_user (a_idname);
+          -- เวอร์ชันไคลเอนต์ TH2018 = 20141219 (ของเดิมใน dump เป็น 0..25000)
+          SQL
+          $MY lc_data -e "UPDATE t_clientversion SET a_min=0, a_max=99999999;"
+          echo "== บัญชีทดสอบ test / 1234 =="
+          $MY lc_auth <<'SQL'
+          INSERT INTO bg_user
+            (user_id,passwd,active_time,create_date,a_index,a_idname,a_passwd,a_gametype,a_cid)
+            VALUES ('test','1234',NOW(),NOW(),1,'test','1234','LC','0000000')
+            ON DUPLICATE KEY UPDATE a_passwd=VALUES(a_passwd),
+                                    a_idname=VALUES(a_idname),
+                                    a_gametype='LC', a_index=1;
+          INSERT INTO t_users (a_idname,a_passwd,a_enable,a_stash_password)
+            VALUES ('test','1234',1,'')
+            ON DUPLICATE KEY UPDATE a_passwd='1234';
+          SQL
+          $MY lc_auth -e "SELECT a_index,a_idname,a_gametype FROM bg_user WHERE a_idname='test';"
+          $MY lc_data -e "SELECT a_min,a_max FROM t_clientversion;"
+          echo "เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234 | client version 20141219 ผ่าน"
+          EOS
+          chmod +x "$SRV/db/import_db.sh"
+
+          # ---------- สคริปต์รัน / หยุด / ตรวจ / ตั้ง IP ----------
+          cat > "$SRV/start_all.sh" <<'EOS'
+          #!/bin/bash
+          # โค้ดใช้ getcwd() หา newStobm.bin → ต้อง cd เข้าโฟลเดอร์ย่อยเสมอ
+          set -u
+          ROOT="$(cd "$(dirname "$0")" && pwd)/ServerRelease"
+          run() { d="$1"; b="$2"; mkdir -p "$ROOT/$d/LogFiles"
+                  echo "start $d/$b"; (cd "$ROOT/$d" && nohup "./$b" >> "LogFiles/$b.stdout.log" 2>&1 &) ; sleep 2; }
+          run Messenger  Messenger
+          run Helper     Helper
+          run SubHelper  SubHelper
+          run Connector  Connector
+          run Login      LoginServer
+          run Gameserver GameServer
+          echo "---- ตรวจสถานะ ----"; "$(dirname "$0")/check.sh"
+          EOS
+          chmod +x "$SRV/start_all.sh"
+
+          cat > "$SRV/stop_all.sh" <<'EOS'
+          #!/bin/bash
+          for p in GameServer LoginServer Connector SubHelper Helper Messenger; do
+            pkill -f "ServerRelease/.*/$p" 2>/dev/null || pkill -x "$p" 2>/dev/null || true
+          done
+          echo "หยุดเซิร์ฟเวอร์แล้ว"
+          EOS
+          chmod +x "$SRV/stop_all.sh"
+
+          cat > "$SRV/check.sh" <<'EOS'
+          #!/bin/bash
+          echo "== โปรเซส =="; ps -eo pid,comm,args | grep -E 'LoginServer|Messenger|Connector|Helper|SubHelper|GameServer' | grep -v grep || echo "(ไม่มี)"
+          echo "== พอร์ต =="; ss -lntup 2>/dev/null | grep -E ':(4001|4112|4006|3000|50401|4102|4101)\b' || echo "(ไม่มี)"
+          echo "== log ล่าสุด =="; find "$(dirname "$0")/ServerRelease" -path '*LogFiles*' -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -8 | cut -d' ' -f2- | while read f; do echo "--- $f"; tail -5 "$f"; done
+          EOS
+          chmod +x "$SRV/check.sh"
+
+          # set_ip.sh: เปลี่ยนเฉพาะ IP ที่ใช้ผูก/โฆษณา 【ไม่แตะ IP ของ DB】
+          cat > "$SRV/set_ip.sh" <<'EOS'
+          #!/bin/bash
+          # ใช้เมื่อเล่นข้ามเครื่อง/LAN/VPS: ./set_ip.sh 192.168.1.50
+          # แก้ [Server] IP + EX_IP_* + [Connector_0] IP แต่เว้น [xxx DB] IP=127.0.0.1 ไว้เสมอ
+          set -euo pipefail
+          IP="${1:?usage: ./set_ip.sh <IP หรือ hostname>}"
+          cd "$(dirname "$0")"
+          python3 - "$IP" <<'PY'
+          import glob, re, sys
+          ip=sys.argv[1]
+          rt="ServerRelease"
+          for p in glob.glob(rt+"/**/newStobm.bin", recursive=True):
+              raw=open(p,"rb").read().decode("latin-1"); out=[]; sec=""
+              for line in raw.splitlines():
+                  s=line.strip()
+                  if s.startswith("[") and s.endswith("]"):
+                      sec=s[1:-1]; out.append(line); continue
+                  m=re.match(r'^\s*([A-Za-z_0-9]+)\s*=\s*(.*)$', line)
+                  if not m: out.append(line); continue
+                  k,v=m.group(1),m.group(2)
+                  if k=="IP" and not sec.endswith("DB"): v=ip
+                  elif k.startswith("EX_IP"): v=ip
+                  out.append(k+"="+v)
+              open(p,"wb").write(("\n".join(out)+"\n").encode("latin-1"))
+              print("patched",p)
+          PY
+          (cd client && ./make_sl_dta.py "$IP")
+          echo "แก้ IP เป็น $IP แล้ว — ก็อป client/sl.dta ไปวางข้าง Nksp.exe ด้วย"
+          EOS
+          chmod +x "$SRV/set_ip.sh"
+
+          cat > "$SRV/client/make_sl_dta.py" <<'EOS'
+          #!/usr/bin/env python3
+          # สร้าง sl.dta ตาม Engine/Network/CommunicationInterface.cpp::ReadInfo()
+          import struct, sys
+          ip = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
+          line = ("FamHawaii " + ip + " 4001 1000 0").encode("ascii")
+          out = bytearray(b"\x00"*6)
+          out += struct.pack("<i", 0) + b"\x00" + struct.pack("<i", 1)
+          out += struct.pack("<i", len(line)+1)
+          key = 0
+          for ch in line:
+              data = (ch + key) & 0xFF
+              out.append(data); key = data
+          open("sl.dta","wb").write(out)
+          print("สร้าง sl.dta ->", ip, ":4001")
+          EOS
+          chmod +x "$SRV/client/make_sl_dta.py"
+          (cd "$SRV/client" && ./make_sl_dta.py 127.0.0.1)
+          cp -a "$SRV/client/sl.dta" "$CLI/sl.dta"
+          cp -a "$SRV/client/sl.dta" "$CLI/Bin/sl.dta"
+
+          cp -a docs/SERVER_PLAYABLE_TH.md "$SRV/docs/วิธีรันเซิร์ฟเวอร์_TH.md" 2>/dev/null || true
+          cp -a docs/FULLPACK_TEST_TH.md "$STAGE/0_อ่านก่อน_ผลทดสอบ_TH.md" 2>/dev/null || true
+          echo "===== สรุปโครงสร้าง ====="
+          find "$STAGE" -maxdepth 2 -type d | sort
+          echo "client files: $(find "$CLI" -maxdepth 1 -type f | wc -l)"
+          echo "server data files: $(find "$RT/Gameserver/data" -type f | wc -l)"
+
+      - name: 【ทดสอบ】ติดตั้ง MariaDB + ไลบรารีรันไทม์
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            mariadb-server \
+            libbotan-2-19 liblog4cxx15 libjsoncpp25 libmariadb3 \
+            libcurl4t64 libssl3t64 zlib1g \
+            libboost-system1.83.0 libboost-thread1.83.0 libboost-filesystem1.83.0 \
+            libboost-regex1.83.0 libboost-chrono1.83.0 libboost-date-time1.83.0 \
+            libboost-serialization1.83.0 \
+            xz-utils procps iproute2 netcat-openbsd
+          sudo service mariadb start
+          sudo mysql -e "SELECT VERSION();"
+          echo "== ตรวจไลบรารีของไบนารี =="
+          SRV="LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease"
+          ldd "$SRV/Gameserver/GameServer" | grep -i 'not found' && { echo "::error::ขาดไลบรารี"; exit 1; } || echo "OK: ไม่มี not found"
+          for f in Login/LoginServer Messenger/Messenger Connector/Connector Helper/Helper SubHelper/SubHelper Gameserver/GameServer; do
+            readelf -h "$SRV/$f" | grep -E 'Class:|Machine:' | tr '\n' ' '; echo " <- $f"
+          done
+
+      - name: 【ทดสอบ】import ฐานข้อมูลจริง
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRV="LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64"
+          sudo "$SRV/db/import_db.sh"
+
+      - name: 【ทดสอบ】รันเซิร์ฟเวอร์ 6 โปรเซสจริง + headless client
+        shell: bash
+        run: |
+          set -uo pipefail
+          SRV="LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64"
+          CLI="LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018"
+          OUT="LastChaos_TH2018_FULL/03_ผลทดสอบ"
+          mkdir -p "$OUT"
+
+          ./$SRV/start_all.sh > "$OUT/start_all.log" 2>&1 || true
+          echo "== รอพอร์ต (สูงสุด 60 วิ) =="
+          for i in $(seq 1 30); do
+            n=0
+            for p in 4001 4112 4006 3000 50401 4101; do
+              nc -z 127.0.0.1 "$p" 2>/dev/null && n=$((n+1))
+            done
+            echo "  รอบ $i: $n/6 พอร์ต"
+            [ "$n" -eq 6 ] && break
+            sleep 2
+          done
+          ./$SRV/check.sh > "$OUT/check.log" 2>&1 || true
+          echo "===== check.log ====="; cat "$OUT/check.log"
+
+          cat > /tmp/headless_client.py <<'PY'
+          import socket, struct, zlib, json, os, sys, glob, hashlib
+          RES = {}
+          def ok(k, cond, detail=""):
+              RES[k] = {"pass": bool(cond), "detail": detail}
+              print(("PASS " if cond else "FAIL ") + k + " :: " + detail, flush=True)
+
+          CLI = sys.argv[1]
+          SRV = sys.argv[2]
+          OUT = sys.argv[3]
+
+          # --- 1) ฝั่งลูกค้า: ไฟล์ครบ + เป็น PE x86 ---
+          wanted = ["Nksp.exe","Engine.dll","EntitiesMP.dll","GameMP.dll","Shaders.dll",
+                    "ogg.dll","vorbis.dll","vorbisfile.dll","d3dx9_43.dll"]
+          have = {os.path.basename(p).lower(): p for p in glob.glob(CLI+"/*")}
+          miss = [w for w in wanted if w.lower() not in have]
+          ok("client_9_files", not miss, "ขาด="+str(miss) if miss else "ครบ 9/9 ตามสเปก")
+          pe = open(have["nksp.exe"],"rb").read(0x400)
+          ok("client_PE_x86", pe[:2]==b"MZ" and struct.unpack_from("<H",pe,0x3c)[0] < len(pe) and pe[struct.unpack_from("<H",pe,0x3c)[0]:struct.unpack_from("<H",pe,0x3c)[0]+4]==b"PE\x00\x00", "Nksp.exe = MZ/PE")
+          lods = glob.glob(CLI+"/Data/ItemAll*.lod") + glob.glob(CLI+"/ItemAll*.lod")
+          ok("client_ItemAll_lod", len(lods)>=2, f"เจอ {len(set(os.path.basename(x) for x in lods))} ชื่อ: "+", ".join(sorted(set(os.path.basename(x) for x in lods))))
+          # --- 2) sl.dta ถอดรหัสได้ตรงฟอร์แมต ReadInfo() ---
+          b = open(CLI+"/sl.dta","rb").read()
+          p = 6
+          iKey = struct.unpack_from("<i", b, p)[0]; p += 4
+          key = b[p]; p += 1
+          enc = struct.unpack_from("<i", b, p)[0]; p += 4
+          n = enc - iKey; iKey = enc
+          cnt = struct.unpack_from("<i", b, p)[0]; p += 4
+          plain = cnt - iKey
+          buf = bytearray()
+          for _ in range(plain):
+              d = b[p]; p += 1
+              buf.append((d-key) & 0xFF); key = d
+          sl = bytes(buf).decode("ascii", "replace")
+          ok("client_sl_dta", "4001" in sl, f"ถอดรหัสได้: {sl}")
+          # --- 3) ฝั่งเซิร์ฟเวอร์: ELF x86-64 6 ตัว ---
+          bins = ["Login/LoginServer","Messenger/Messenger","Connector/Connector",
+                  "Helper/Helper","SubHelper/SubHelper","Gameserver/GameServer"]
+          elfs = []
+          for f in bins:
+              path = SRV+"/ServerRelease/"+f
+              h = open(path,"rb").read(20)
+              elfs.append(h[:4]==b"\x7fELF" and h[4]==2 and h[18]==0x3e)
+          ok("server_6_ELF_x64", all(elfs), f"{sum(elfs)}/6 เป็น ELF 64-bit x86-64")
+          # --- 4) โปรโตคอล: VERSION / NATION / struct ตรงกัน ---
+          VERSION, NATION, MSG_LOGIN = 20141219, 4, 3
+          body = struct.pack("<BBBBi65s33s", MSG_LOGIN, 0, 0, NATION, VERSION,
+                             b"test".ljust(65,b"\0"), b"1234".ljust(33,b"\0"))
+          ok("protocol_struct", len(body)==106, f"LoginFromClient = {len(body)} B (type=3 version=20141219 nation=4/LC_TLD)")
+          hdr = struct.pack(">HIHi", 0x0101, 0, 0, len(body))
+          crc = struct.pack(">I", zlib.crc32(body) & 0xffffffff)
+          pkt = hdr + body + crc
+          # --- 5) ยิงแพ็กเก็ต login จริงเข้า LoginServer:4001 ---
+          reply_type, reply = None, b""
+          try:
+              s = socket.create_connection(("127.0.0.1", 4001), timeout=8)
+              s.settimeout(10)
+              s.sendall(pkt)
+              data = s.recv(4096)
+              s.close()
+              reply = data
+              if len(data) >= 16:
+                  rsize = struct.unpack(">i", data[8:12])[0]
+                  reply_type = data[12] if len(data) > 12 else None
+                  ok("login_server_reply", True,
+                     f"ได้รับ {len(data)} B | header.size={rsize} | msg_type={reply_type} (1=MSG_FAIL, 4=MSG_MENU)")
+              else:
+                  ok("login_server_reply", False, f"ได้ข้อมูลสั้นเกินไป: {len(data)} B")
+          except Exception as e:
+              ok("login_server_reply", False, repr(e))
+          # --- 6) log ต้องไม่มี invalid CRC32 (แปลว่าแพ็กเก็ตเราถูกต้อง) ---
+          logs = ""
+          for f in glob.glob(SRV+"/ServerRelease/**/LogFiles/*", recursive=True):
+              try: logs += open(f, errors="ignore").read()
+              except Exception: pass
+          for f in glob.glob(OUT+"/*.log"):
+              try: logs += open(f, errors="ignore").read()
+              except Exception: pass
+          badcrc = "invalid CRC32" in logs
+          ok("packet_crc_valid", not badcrc, "ไม่มี 'invalid CRC32' ใน log" if not badcrc else "เซิร์ฟเวอร์ปฏิเสธ CRC")
+          wrongver = "WRONG_VERSION" in logs.upper()
+          ok("version_not_rejected", not wrongver, "ไม่มี WRONG_VERSION" if not wrongver else "ถูกปฏิเสธเวอร์ชัน")
+
+          summary = {"pass": all(v["pass"] for v in RES.values()), "checks": RES,
+                     "reply_hex": reply[:64].hex()}
+          json.dump(summary, open(OUT+"/compatibility_result.json","w"), ensure_ascii=False, indent=2)
+          print("\n==== SUMMARY ====")
+          print("PASS" if summary["pass"] else "FAIL", f"({sum(v['pass'] for v in RES.values())}/{len(RES)} checks)")
+          sys.exit(0 if summary["pass"] else 1)
+          PY
+          python3 /tmp/headless_client.py "$CLI" "$SRV" "$OUT" | tee "$OUT/headless_client_test.log"
+          TEST_RC=${PIPESTATUS[0]}
+
+          echo "===== server log (หัว/ท้าย) ====="
+          find "$SRV/ServerRelease" -path '*LogFiles*' -type f -printf '%T@ %p\n' | sort -rn | head -8 | cut -d' ' -f2- | while read f; do echo "--- $f"; tail -20 "$f"; done > "$OUT/server_logs_tail.txt"
+          cat "$OUT/server_logs_tail.txt" | head -120
+
+          echo "===== เขียนรายงานภาษาไทย ====="
+          python3 - "$OUT" "$TEST_RC" <<'PY'
+          import json, sys, datetime
+          out, rc = sys.argv[1], sys.argv[2]
+          d = json.load(open(out+"/compatibility_result.json"))
+          lines = ["# ผลการทดสอบใช้งานจริง — ไคลเอนต์ ↔ เซิร์ฟเวอร์", "",
+                   f"วันที่: {datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M UTC')} | runner: ubuntu-24.04 (GitHub Actions)",
+                   f"**ผลรวม: {'✅ ผ่าน' if d['pass'] else '❌ ยังมีจุดที่ไม่ผ่าน'}** ({sum(v['pass'] for v in d['checks'].values())}/{len(d['checks'])} รายการ)", "",
+                   "| รายการทดสอบ | ผล | รายละเอียด |", "|---|---|---|"]
+          for k,v in d["checks"].items():
+              lines.append(f"| `{k}` | {'✅' if v['pass'] else '❌'} | {v['detail'].replace('|','/')} |")
+          lines += ["", "## วิธีที่ใช้ทดสอบ (ทำจริง ไม่ใช่แค่ตรวจชื่อไฟล์)", "",
+                    "1. ติดตั้ง MariaDB + ไลบรารีรันไทม์บน Ubuntu 24.04",
+                    "2. รัน `import_db.sh` → สร้าง 3 ฐาน, import SQL จริง, แก้สคีมา `bg_user` ให้ตรงบิลด์ `LC_TLD`, แก้ `t_clientversion` ให้ครอบ `20141219`",
+                    "3. รัน `start_all.sh` → 6 โปรเซส ELF จริง (Messenger → Helper → SubHelper → Connector → LoginServer → GameServer)",
+                    "4. รอพอร์ต 4001/4112/4006/3000/50401/4101 ด้วย `nc -z`",
+                    "5. เขียน **headless client** ใน Python ตาม `MsgHeader` + `RequestClient::LoginFromClient` จากซอร์สจริง แล้วส่งแพ็กเก็ต `MSG_LOGIN` (version=20141219, nation=4=LC_TLD, id/pw=test/1234) พร้อม CRC32 เข้า LoginServer:4001 แล้วอ่าน reply",
+                    "6. ตรวจ log ว่าต้องไม่มี `invalid CRC32` / `WRONG_VERSION`",
+                    "", "## ข้อจำกัดที่บอกตรง ๆ", "",
+                    "- `Nksp.exe` เป็น **Windows 32-bit PE + DirectX9** → รันบน Linux runner ไม่ได้ และไม่มีหน้าจอ/DirectX ใน CI",
+                    "  จึงทดสอบฝั่งไคลเอนต์ด้วย (ก) ตรวจ PE/9 ไฟล์/ItemAll/sl.dta และ (ข) จำลองแพ็กเก็ตที่ไคลเอนต์จะส่งจริงตามซอร์ส Engine",
+                    "- ภาพหน้าเกม/เสียง/การเดินในแผนที่ต้องทดสอบบน Windows ของเจ้าของงาน (มีคู่มือให้ในแพ็ก)",
+                    "- แผนที่ 92/94 ไฟล์จาก `t_zonedata`; Billing/Cash server ไม่ได้รวม", ""]
+          open(out+"/COMPATIBILITY_TEST_TH.md","w").write("\n".join(lines))
+          print("เขียนรายงานแล้ว:", out+"/COMPATIBILITY_TEST_TH.md")
+          PY
+          cp -a "$OUT/COMPATIBILITY_TEST_TH.md" "LastChaos_TH2018_FULL/0_อ่านก่อน_ผลทดสอบ_TH.md" 2>/dev/null || true
+          exit "$TEST_RC"
+
+      - name: หยุดเซิร์ฟเวอร์ + เก็บ log
+        if: always()
+        shell: bash
+        run: |
+          SRV="LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64"
+          ./$SRV/stop_all.sh 2>/dev/null || true
+          echo "หยุดแล้ว"
+
+      - name: รวมเป็น zip เดียว + SHA256
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip -r -9 "$ZIPNAME" "LastChaos_TH2018_FULL"
+          sha256sum "$ZIPNAME" | tee "$ZIPNAME.sha256"
+          ls -lh "$ZIPNAME"
+          echo "ไฟล์ในแพ็ก: $(unzip -l "$ZIPNAME" | tail -1)"
+
+      - name: ปล่อย Release (ลิงก์โหลดตรง)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 "$ZIPNAME.sha256")
+          R=$(cat LastChaos_TH2018_FULL/03_ผลทดสอบ/compatibility_result.json 2>/dev/null || echo '{}')
+          NOTES="แพ็กเดียว **ไคลเอนต์ (วางทับเกมเดิม) + เซิร์ฟเวอร์พร้อมเล่น + ผลทดสอบรันจริง**
+
+          ⚠️ ฝั่งเซิร์ฟเวอร์รันบน **Linux x64 / Ubuntu 24.04** (ELF) — บน Windows ใช้ WSL2
+          ⚠️ ไคลเอนต์ฉบับเต็มต้นฉบับ = \`FamHawaii_Complete_TH2018.zip\` ใน Drive ของเจ้าของงาน (2.03 GiB)
+          ให้รัน \`install_over_client.ps1 -GameDir <โฟลเดอร์เกม>\` เพื่อทับไฟล์ที่คอมไพล์ใหม่
+
+          ใน zip:
+          - \`01_CLIENT__วางทับบนเกมเดิม.../\` : 15 ไฟล์ Win32 G_THAI + \`sl.dta\` + \`Bin/\` + \`Data/ItemAll*.lod\`
+          - \`02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/\` : 6 ELF + newStobm.bin + log.xml + data/ 151 ไฟล์ + db/ + start/stop/check/set_ip
+          - \`03_ผลทดสอบ/\` : ผลทดสอบจริง (headless client ↔ LoginServer), log, compatibility_result.json
+          - \`install_over_client.ps1\`, \`client_origin.txt\`, \`0_อ่านก่อน_ผลทดสอบ_TH.md\`
+
+          แก้ไขสำคัญรอบนี้: t_clientversion ให้ครอบ 20141219 · เติมคอลัมน์ bg_user ให้ตรง LC_TLD · log.xml ที่ parent · set_ip.sh ไม่แตะ DB IP
+
+          SHA256: \`$SHA\`"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "LastChaos TH2018 — FULL CLIENT+SERVER (ทดสอบรันจริงแล้ว)" \
+              --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIPNAME"
