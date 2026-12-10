@@ -325,14 +325,25 @@ function Invoke-Build {
 
     # โปรเจกต์ ogg/vorbis วางไฟล์ไว้ที่ <project>\Release และคัดลอกเองด้วย $(InputName)
     # ซึ่งบางเวอร์ชันของ MSBuild ไม่มี macro นี้ -> คัดลอกซ้ำให้แน่ใจ
+    # โปรเจกต์ ogg/vorbis สร้างชื่อไฟล์เป็น lib*_dynamic.dll แต่ตัวเกมโหลดชื่อสั้น
+    $rename = @{
+        "ogg.dll"        = @("ogg.dll", "libogg_dynamic.dll")
+        "vorbis.dll"     = @("vorbis.dll", "libvorbis_dynamic.dll")
+        "vorbisfile.dll" = @("vorbisfile.dll", "libvorbisfile_dynamic.dll")
+    }
     foreach ($n in $wanted) {
-        if (-not (Test-Path (Join-Path $binDir $n))) {
-            $hit = Get-ChildItem $srcRoot -Recurse -Filter $n -ErrorAction SilentlyContinue |
-                   Where-Object { $_.FullName -notlike "*\Bin\*" } | Select-Object -First 1
-            if ($hit) {
-                Copy-Item $hit.FullName $binDir -Force
-                Write-Host "   คัดลอก $n จาก $($hit.DirectoryName)"
-            }
+        if (Test-Path (Join-Path $binDir $n)) { continue }
+        $patterns = if ($rename.ContainsKey($n)) { $rename[$n] } else { @($n) }
+        $hit = $null
+        foreach ($pat in $patterns) {
+            $hit = Get-ChildItem $srcRoot -Recurse -Filter $pat -ErrorAction SilentlyContinue |
+                   Where-Object { $_.FullName -notlike "*\Bin\*" -and $_.Extension -in @(".dll", ".exe") } |
+                   Select-Object -First 1
+            if ($hit) { break }
+        }
+        if ($hit) {
+            Copy-Item $hit.FullName (Join-Path $binDir $n) -Force
+            Write-Host "   คัดลอก $($hit.Name) -> $n"
         }
     }
 
