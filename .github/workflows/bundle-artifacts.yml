@@ -1,0 +1,169 @@
+name: bundle-artifacts
+
+# รวม artifact ทั้ง 3 ชุดที่ build เสร็จแล้วเป็นแพ็กเดียว
+# ตั้งชื่อโฟลเดอร์ให้รู้ทันทีว่าอันไหน "ฝั่งลูกค้า" / "ฝั่งเซิร์ฟเวอร์"
+# แล้วปล่อยเป็น GitHub Release asset = กดลิงก์แล้วโหลดได้เลย (ไม่ต้องหาหัวข้อ Artifacts)
+# ใช้ ubuntu-24.04 + actions/download-artifact -> ไม่คอมไพล์ใหม่ ไม่กิน windows runner
+
+on:
+  push:
+    paths:
+      - '.github/workflows/bundle-artifacts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: bundle-artifacts
+  cancel-in-progress: false
+
+jobs:
+  bundle:
+    name: รวมแพ็ก CLIENT + SERVER + ItemAll
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: th2018-bundle-v1
+      ZIPNAME: LastChaos_TH2018_Bundle_CLIENT_SERVER.zip
+    steps:
+      - name: โหลด artifact ฝั่งลูกค้า (build-client run 48527335147)
+        uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: โหลด artifact ฝั่งเซิร์ฟเวอร์ (build-server run 48522205387)
+        uses: actions/download-artifact@v4
+        with:
+          name: server-bin-linux-x64
+          path: dl/server
+          run-id: '48522205387'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: โหลด artifact ItemAll.lod (build-itemall run 48522205481)
+        uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: dl/itemall
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: จัดแพ็ก + ตั้งชื่อโฟลเดอร์ + เขียนคำอธิบายภาษาไทย
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="LastChaos_TH2018"
+          CLIENT="$ROOT/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI"
+          SERVER="$ROOT/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64"
+          ITEM="$ROOT/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม"
+          mkdir -p "$CLIENT" "$SERVER" "$ITEM"
+          cp -a dl/client/.  "$CLIENT/"
+          cp -a dl/server/.  "$SERVER/"
+          cp -a dl/itemall/. "$ITEM/"
+
+          cat > "$ROOT/README_อ่านก่อน_TH.txt" <<'TXT'
+          LastChaos TH2018 (FamHawaii) — แพ็กรวมไฟล์ที่คอมไพล์เสร็จแล้ว
+          วันที่ 2026-12-10 UTC | repo: github.com/famoh01/LC- | branch: arena/0842e8b5-lc
+
+          =========================================================
+          01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI   <== ไคลเอนต์ (Windows 32-bit)
+          =========================================================
+          วางไฟล์ทั้งหมดในโฟลเดอร์เกม (เดียวกับ Nksp.exe)
+          ไฟล์หลัก 9 ไฟล์ตามสเปก:
+            Nksp.exe, Engine.dll, EntitiesMP.dll, GameMP.dll, Shaders.dll,
+            ogg.dll, vorbis.dll, vorbisfile.dll, d3dx9_43.dll
+          มี DLL ส่วนเพิ่มที่ msbuild สร้างมาด้วย (libogg.dll, libvorbis.dll,
+          libvorbisfile.dll, D3DCompiler_43.dll, d3dx10_43.dll, d3dx11_43.dll)
+          *** ห้ามลบ lib*.dll *** เพราะ Engine โหลด libvorbisfile.dll ตอนเล่นเสียง OGG
+          build: run 48527335147 (windows-2022, toolset v142, G_THAI)
+
+          =========================================================
+          02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64   <== เซิร์ฟเวอร์ (Linux 64-bit)
+          =========================================================
+            LoginServer, Messenger, Connector, Helper, SubHelper, GameServer
+            + build_manifest.json (ขนาด + sha256 ของแต่ละไบนารี)
+          รันบน Linux x64 เท่านั้น (ไม่ใช่ Windows)
+          build: run 48522205387 (ubuntu-24.04, g++ -std=gnu++11 -O1 -DLC_TLD=4)
+
+          =========================================================
+          03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม
+          =========================================================
+            ItemAll.lod / ItemAll_th.lod (ไคลเอนต์ไทยใช้ ItemAll_th.lod)
+            + abi_check.txt + log ตรวจสอบ
+          คัดลอกไปไว้ในโฟลเดอร์ data/ ของฝั่งลูกค้า
+          build: run 48522205481
+
+          ---------------------------------------------------------
+          ถ้าต้องการโหลดแยกชุด (artifact ต้นทาง):
+            client : https://github.com/famoh01/LC-/actions/runs/48527335147/artifacts/16399925384
+            server : https://github.com/famoh01/LC-/actions/runs/48522205387/artifacts/16393613130
+            itemall: https://github.com/famoh01/LC-/actions/runs/48522205481/artifacts/16393585847
+          ---------------------------------------------------------
+          TXT
+
+          # ตรวจว่าครบ 9 ไฟล์ของไคลเอนต์จริงก่อนแพ็ก
+          for f in Nksp.exe Engine.dll EntitiesMP.dll GameMP.dll Shaders.dll \
+                   ogg.dll vorbis.dll vorbisfile.dll d3dx9_43.dll; do
+            if ! find "$CLIENT" -maxdepth 1 -iname "$f" | grep -q .; then
+              echo "::error::ขาดไฟล์ไคลเอนต์: $f"; exit 1
+            fi
+          done
+          for f in LoginServer Messenger Connector Helper SubHelper GameServer; do
+            if ! find "$SERVER" -maxdepth 1 -iname "$f" | grep -q .; then
+              echo "::error::ขาดไฟล์เซิร์ฟเวอร์: $f"; exit 1
+            fi
+          done
+
+          zip -r -9 "$ZIPNAME" "$ROOT"
+          sha256sum "$ZIPNAME" | tee "$ZIPNAME.sha256"
+          echo "===== สิ่งที่อยู่ในแพ็ก ====="
+          find "$ROOT" -type f | sort
+          echo "===== ขนาดแพ็ก ====="
+          ls -lh "$ZIPNAME"
+
+      - name: อัปโหลดแพ็กเป็น artifact (สำรอง)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastChaos-TH2018-Bundle
+          path: |
+            LastChaos_TH2018_Bundle_CLIENT_SERVER.zip
+            LastChaos_TH2018_Bundle_CLIENT_SERVER.zip.sha256
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: ปล่อยเป็น Release → ลิงก์ดาวน์โหลดตรง
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 "$ZIPNAME.sha256")
+          NOTES="แพ็กรวม LastChaos TH2018 ที่ build เสร็จแล้ว ✅
+
+          | โฟลเดอร์ใน zip | คือฝั่ง |
+          |---|---|
+          | \`01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI\` | **ฝั่งลูกค้า** — Windows 32-bit, G_THAI (9 ไฟล์ตามสเปก + lib*.dll) |
+          | \`02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64\` | **ฝั่งเซิร์ฟเวอร์** — Linux x64, 6 ไบนารี |
+          | \`03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม\` | ไฟล์ ItemAll.lod / ItemAll_th.lod ไปไว้ data/ ของไคลเอนต์ |
+
+          กดโหลดไฟล์ **$ZIPNAME** ใน Assets ด้านล่างได้เลย (ไม่ต้องหาหัวข้อ Artifacts)
+          มี \`README_อ่านก่อน_TH.txt\` อธิบายการวางไฟล์อยู่ใน zip
+
+          SHA256: \`$SHA\`
+
+          ต้นทาง: client run 48527335147 / server run 48522205387 / itemall run 48522205481"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" \
+              --title "LastChaos TH2018 — แพ็กรวม (ฝั่งลูกค้า + ฝั่งเซิร์ฟเวอร์)" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
+          echo "===== ลิงก์ดาวน์โหลดตรง ====="
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIPNAME"
