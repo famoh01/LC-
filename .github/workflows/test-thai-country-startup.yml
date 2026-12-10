@@ -89,6 +89,19 @@ jobs:
                   $content | Out-File (Join-Path (Resolve-Path work/report).Path ('game-'+$_.Name+'.txt'))
                 }
               }
+              $cdb='C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+              $stack=Join-Path (Resolve-Path work/report).Path 'live-stack.txt'
+              $stackerr=Join-Path (Resolve-Path work/report).Path 'live-stack-err.txt'
+              $env:_NT_SYMBOL_PATH=Join-Path $env:RUNNER_TEMP 'symbols'
+              New-Item -ItemType Directory -Force $env:_NT_SYMBOL_PATH | Out-Null
+              $debugger=Start-Process $cdb -ArgumentList @('-p',"$($p.Id)",'-c','"~* kv; qd"') -PassThru -RedirectStandardOutput $stack -RedirectStandardError $stackerr
+              if (!$debugger.WaitForExit(60000)) { Stop-Process -Id $debugger.Id -Force -ErrorAction SilentlyContinue; Write-Output '::warning::Live stack collection timed out' }
+              if (Test-Path $stack) {
+                $stackText=Get-Content $stack -Raw
+                $stackText=$stackText -replace "`r",'' -replace "`n",' | '
+                if ($stackText.Length -gt 15000) { $stackText=$stackText.Substring($stackText.Length-15000) }
+                Write-Output "::notice::Live stack: $($stackText.Replace('%','%25'))"
+              }
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
               return
             }
