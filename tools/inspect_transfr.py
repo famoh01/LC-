@@ -30,13 +30,13 @@ with sync_playwright() as p:
         if button.count() and button.first.is_visible():
             button.first.click(timeout=5000)
             break
-    buttons = page.get_by_role('button', name='Download', exact=True)
+    buttons = page.get_by_role('button', name='Download FamHawaii_Complete_TH2018.zip', exact=True)
     print('DOWNLOAD_BUTTONS:', buttons.count())
     button=next((b for b in buttons.all() if b.is_visible()), None)
     if button is None:
         raise RuntimeError('No visible Download button; site may require a different interaction')
     try:
-        with page.expect_download(timeout=30000) as event:
+        with page.expect_download(timeout=180000) as event:
             button.click(timeout=30000)
     except Exception as e:
         print('DOWNLOAD_EVENT_ERROR:', type(e).__name__)
