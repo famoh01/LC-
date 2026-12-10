@@ -5,7 +5,9 @@ name: build-itemall
 on:
   push:
     paths:
-      - 'tools/**'
+      - 'tools/check_itemstruct.cpp'
+      - 'tools/make_itemall_lod.py'
+      - 'tools/verify_itemall_lod.py'
       - 'server_sql/**'
       - '.github/workflows/build-itemall.yml'
   workflow_dispatch:
