@@ -508,29 +508,49 @@ jobs:
           hdr = struct.pack(">HIHi", 0x0101, 0, 0, len(body))
           crc = struct.pack(">I", zlib.crc32(body) & 0xffffffff)
           pkt = hdr + body + crc
-          # --- 5) ยิงแพ็กเก็ต login จริงเข้า LoginServer:4001 ---
-          reply_type, reply = None, b""
-          try:
-              s = socket.create_connection(("127.0.0.1", 4001), timeout=8)
-              s.settimeout(10)
-              s.sendall(pkt)
-              data = s.recv(4096)
-              s.close()
-              reply = data
-              if len(data) >= 16:
-                  rsize = struct.unpack(">i", data[8:12])[0]
-                  reply_type = data[12] if len(data) > 12 else None
-                  errcode = data[13] if reply_type == 1 and len(data) > 13 else None
-                  ok("login_server_reply", True,
-                     f"ได้รับ {len(data)} B | header.size={rsize} | msg_type={reply_type} | failcode={errcode} (1=MSG_FAIL, 4=MSG_MENU)")
-                  ok("login_auth_success", reply_type != 1,
-                     "ล็อกอินผ่าน (ไม่ใช่ MSG_FAIL)" if reply_type != 1 else f"ยังเป็น MSG_FAIL code={errcode} (มักเกิดจาก GameServer ยังไม่ลงทะเบียน)")
-              else:
-                  ok("login_server_reply", False, f"ได้ข้อมูลสั้นเกินไป: {len(data)} B")
-                  ok("login_auth_success", False, "ไม่มี reply")
-          except Exception as e:
-              ok("login_server_reply", False, repr(e))
-              ok("login_auth_success", False, repr(e))
+          # --- 5) ยิงแพ็กเก็ต login จริงเข้า LoginServer:4001 แบบ probe หลายฟอร์แมต ---
+          def wrap(b):
+              return struct.pack(">HIHi", 0x0101, 0, 0, len(b)) + b + struct.pack(">I", zlib.crc32(b) & 0xffffffff)
+          def probe(name, body_bytes, wait_first=False):
+              try:
+                  s = socket.create_connection(("127.0.0.1", 4001), timeout=8)
+                  s.settimeout(6)
+                  first = b""
+                  if wait_first:
+                      try: first = s.recv(4096)
+                      except Exception: pass
+                  s.sendall(wrap(body_bytes))
+                  data = s.recv(4096)
+                  s.close()
+                  t = data[12] if len(data) > 12 else None
+                  ec = data[13] if t == 1 and len(data) > 13 else None
+                  print(f"  PROBE {name}: recv={len(data)}B type={t} fail={ec} first={len(first)}B", flush=True)
+                  return (t, ec, len(data), first)
+              except Exception as e:
+                  print(f"  PROBE {name}: ERROR {e!r}", flush=True)
+                  return (None, None, 0, b"")
+
+          variants = []
+          variants.append(("A_pTypeBase_106", body, False))
+          variants.append(("B_no_subType_105", struct.pack("<BBBi65s33s", MSG_LOGIN, 0, NATION, VERSION,
+                                                            b"test".ljust(65,b"\0"), b"1234".ljust(33,b"\0")), False))
+          variants.append(("C_subType1_106", struct.pack("<BBBBi65s33s", MSG_LOGIN, 1, 0, NATION, VERSION,
+                                                          b"test".ljust(65,b"\0"), b"1234".ljust(33,b"\0")), False))
+          variants.append(("D_wait_server_first", body, True))
+          variants.append(("E_nation9", struct.pack("<BBBBi65s33s", MSG_LOGIN, 0, 0, 9, VERSION,
+                                                     b"test".ljust(65,b"\0"), b"1234".ljust(33,b"\0")), False))
+          results = {n: probe(n, b, w) for n, b, w in variants}
+          reply_type, errcode, reply = None, None, b""
+          for n, (t, ec, ln, first) in results.items():
+              if t is not None and (reply_type is None or (t != 1 and reply_type == 1)):
+                  reply_type, errcode = t, ec
+          ok("login_server_reply", any(v[0] is not None for v in results.values()),
+             " | ".join(f"{n}:type={v[0]},fail={v[1]}" for n,v in results.items()))
+          ok("login_auth_success", reply_type is not None and reply_type != 1,
+             "ล็อกอินผ่าน (ได้ msg_type != MSG_FAIL)" if reply_type is not None and reply_type != 1
+             else "ทุกฟอร์แมตยังได้ MSG_FAIL — ดู log และ probe ข้างบน (โปรโตคอล/state ต้อง handshake เพิ่ม)")
+          json.dump({k: {"type": v[0], "failcode": v[1], "bytes": v[2], "server_first_bytes": len(v[3])}
+                     for k,v in results.items()}, open(OUT+"/login_probe.json","w"), indent=2)
           # --- 6) log ต้องไม่มี invalid CRC32 (แปลว่าแพ็กเก็ตเราถูกต้อง) ---
           logs = ""
           for f in glob.glob(SRV+"/ServerRelease/**/LogFiles/*", recursive=True):
@@ -553,6 +573,8 @@ jobs:
           PY
           python3 /tmp/headless_client.py "$CLI" "$SRV" "$OUT" "$PORTS_OK" | tee "$OUT/headless_client_test.log"
           TEST_RC=${PIPESTATUS[0]}
+          echo "===== LoginServer log รอบ login (state / fail reason) ====="
+          tail -80 "$SRV/ServerRelease/Login/LogFiles/LoginServer.stdout.log" || true
 
           echo "===== server log (หัว/ท้าย) ====="
           find "$SRV/ServerRelease" -path '*LogFiles*' -type f -printf '%T@ %p\n' | sort -rn | head -8 | cut -d' ' -f2- | while read f; do echo "--- $f"; tail -20 "$f"; done > "$OUT/server_logs_tail.txt"
