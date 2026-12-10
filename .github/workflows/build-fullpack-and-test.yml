@@ -161,8 +161,28 @@ jobs:
                               -o -iname '*.log' \) -delete
           rm -rf "$RT/Billing"
           find "$RT" -type d -name LogFiles -exec sh -c 'mkdir -p "$1"; rm -f "$1"/*' _ {} \;
-          # log.xml ต้องอยู่ที่ parent ด้วย เพราะโค้ดใช้ configureXml("../log.xml")
-          cp -a "$RT/Login/log.xml" "$RT/log.xml"
+          # log.xml เดิมใช้ org.apache.log4j.DailyRollingFileAppender ซึ่ง liblog4cxx 0.13 ไม่มี
+          # → เขียนใหม่เป็น ConsoleAppender เพื่อให้เห็น log จริง (วางทั้ง parent และโฟลเดอร์ย่อย)
+          cat > "$RT/log.xml" <<'EOS'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE log4j:configuration SYSTEM "log4j.dtd">
+          <log4j:configuration xmlns:log4j='http://jakarta.apache.org/log4j/'>
+            <appender name="CONSOLE" class="org.apache.log4j.ConsoleAppender">
+              <param name="Target" value="System.out" />
+              <layout class="org.apache.log4j.PatternLayout">
+                <param name="ConversionPattern" value="%d %-5p %c - %m%n" />
+              </layout>
+            </appender>
+            <root>
+              <priority value="debug" />
+              <appender-ref ref="CONSOLE" />
+            </root>
+          </log4j:configuration>
+          EOS
+          for d in Login Messenger Connector Helper SubHelper Gameserver; do
+            cp -a "$RT/log.xml" "$RT/$d/log.xml"
+          done
+          cp -a "$RT/log.xml" "$RT/Gameserver/data/log.xml"
 
           B=$(find dl/server/x -type f -name GameServer -print -quit | xargs dirname)
           for pair in "Login:LoginServer" "Messenger:Messenger" "Connector:Connector" \
@@ -361,7 +381,7 @@ jobs:
           cp -a "$SRV/client/sl.dta" "$CLI/Bin/sl.dta"
 
           cp -a docs/SERVER_PLAYABLE_TH.md "$SRV/docs/วิธีรันเซิร์ฟเวอร์_TH.md" 2>/dev/null || true
-          cp -a docs/FULLPACK_TEST_TH.md "$STAGE/0_อ่านก่อน_ผลทดสอบ_TH.md" 2>/dev/null || true
+          cp -a docs/FULLPACK_TEST_TH.md "$STAGE/คู่มือ_วางทับและรัน_TH.md" 2>/dev/null || true
           echo "===== สรุปโครงสร้าง ====="
           find "$STAGE" -maxdepth 2 -type d | sort
           echo "client files: $(find "$CLI" -maxdepth 1 -type f | wc -l)"
@@ -406,8 +426,9 @@ jobs:
           mkdir -p "$OUT"
 
           ./$SRV/start_all.sh > "$OUT/start_all.log" 2>&1 || true
-          echo "== รอพอร์ต (สูงสุด 60 วิ) =="
-          for i in $(seq 1 30); do
+          echo "== รอพอร์ต (สูงสุด 150 วิ — GameServer โหลดข้อมูลแผนที่ ~488 MB) =="
+          n=0
+          for i in $(seq 1 75); do
             n=0
             for p in 4001 4112 4006 3000 50401 4101; do
               nc -z 127.0.0.1 "$p" 2>/dev/null && n=$((n+1))
@@ -416,8 +437,17 @@ jobs:
             [ "$n" -eq 6 ] && break
             sleep 2
           done
+          PORTS_OK=$n
           ./$SRV/check.sh > "$OUT/check.log" 2>&1 || true
           echo "===== check.log ====="; cat "$OUT/check.log"
+          if ! nc -z 127.0.0.1 4101 2>/dev/null; then
+            echo "===== ⚠ GameServer ยังไม่ขึ้น: รันแบบ foreground เพื่อดูสาเหตุ ====="
+            (cd "$SRV/ServerRelease/Gameserver" && timeout 30 ./GameServer) > "$OUT/gameserver_direct.log" 2>&1 || true
+            echo "--- gameserver_direct.log (ท้าย 100 บรรทัด) ---"
+            tail -100 "$OUT/gameserver_direct.log"
+            echo "--- GameServer.stdout.log เดิม ---"
+            cat "$SRV/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log" 2>/dev/null | tail -100
+          fi
 
           cat > /tmp/headless_client.py <<'PY'
           import socket, struct, zlib, json, os, sys, glob, hashlib
@@ -429,6 +459,7 @@ jobs:
           CLI = sys.argv[1]
           SRV = sys.argv[2]
           OUT = sys.argv[3]
+          PORTS_OK = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 
           # --- 1) ฝั่งลูกค้า: ไฟล์ครบ + เป็น PE x86 ---
           wanted = ["Nksp.exe","Engine.dll","EntitiesMP.dll","GameMP.dll","Shaders.dll",
@@ -464,6 +495,7 @@ jobs:
               h = open(path,"rb").read(20)
               elfs.append(h[:4]==b"\x7fELF" and h[4]==2 and h[18]==0x3e)
           ok("server_6_ELF_x64", all(elfs), f"{sum(elfs)}/6 เป็น ELF 64-bit x86-64")
+          ok("server_6_ports_listening", PORTS_OK == 6, f"{PORTS_OK}/6 พอร์ตฟัง (4001/4112/4006/3000/50401/4101)")
           # --- 4) โปรโตคอล: VERSION / NATION / struct ตรงกัน ---
           VERSION, NATION, MSG_LOGIN = 20141219, 4, 3
           body = struct.pack("<BBBBi65s33s", MSG_LOGIN, 0, 0, NATION, VERSION,
@@ -484,12 +516,17 @@ jobs:
               if len(data) >= 16:
                   rsize = struct.unpack(">i", data[8:12])[0]
                   reply_type = data[12] if len(data) > 12 else None
+                  errcode = data[13] if reply_type == 1 and len(data) > 13 else None
                   ok("login_server_reply", True,
-                     f"ได้รับ {len(data)} B | header.size={rsize} | msg_type={reply_type} (1=MSG_FAIL, 4=MSG_MENU)")
+                     f"ได้รับ {len(data)} B | header.size={rsize} | msg_type={reply_type} | failcode={errcode} (1=MSG_FAIL, 4=MSG_MENU)")
+                  ok("login_auth_success", reply_type != 1,
+                     "ล็อกอินผ่าน (ไม่ใช่ MSG_FAIL)" if reply_type != 1 else f"ยังเป็น MSG_FAIL code={errcode} (มักเกิดจาก GameServer ยังไม่ลงทะเบียน)")
               else:
                   ok("login_server_reply", False, f"ได้ข้อมูลสั้นเกินไป: {len(data)} B")
+                  ok("login_auth_success", False, "ไม่มี reply")
           except Exception as e:
               ok("login_server_reply", False, repr(e))
+              ok("login_auth_success", False, repr(e))
           # --- 6) log ต้องไม่มี invalid CRC32 (แปลว่าแพ็กเก็ตเราถูกต้อง) ---
           logs = ""
           for f in glob.glob(SRV+"/ServerRelease/**/LogFiles/*", recursive=True):
@@ -510,7 +547,7 @@ jobs:
           print("PASS" if summary["pass"] else "FAIL", f"({sum(v['pass'] for v in RES.values())}/{len(RES)} checks)")
           sys.exit(0 if summary["pass"] else 1)
           PY
-          python3 /tmp/headless_client.py "$CLI" "$SRV" "$OUT" | tee "$OUT/headless_client_test.log"
+          python3 /tmp/headless_client.py "$CLI" "$SRV" "$OUT" "$PORTS_OK" | tee "$OUT/headless_client_test.log"
           TEST_RC=${PIPESTATUS[0]}
 
           echo "===== server log (หัว/ท้าย) ====="
