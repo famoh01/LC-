@@ -4,6 +4,7 @@
 **repo:** https://github.com/famoh01/LC-
 **branch ส่งงาน:** `arena/0842e8b5-lc`
 **สถานะรวม:** งานที่ 1 ✅ / งานที่ 2 ✅ / งานที่ 3 ✅
+**ฉบับ Google Doc สำหรับเจ้าของงาน:** [รายงานสรุป LastChaos TH2018 — 3 งาน (2026-12-10)](https://docs.google.com/document/d/10MVry8QEzJmujlMij9_JDwkh6WyXHQy7VT_lfd0kNMc/edit?usp=drivesdk)
 
 ---
 
