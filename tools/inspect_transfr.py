@@ -4,6 +4,7 @@ import hashlib
 import os
 import pathlib
 import zipfile
+from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 url = os.environ['TRANSFER_URL']
@@ -13,6 +14,9 @@ tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=['--no-sandbox'])
     page = browser.new_page(accept_downloads=True)
+    page.on('response', lambda r: print('RESPONSE:', r.status, urlsplit(r.url).hostname, r.request.resource_type) if r.request.resource_type in ('fetch','xhr','document') else None)
+    page.on('requestfailed', lambda r: print('REQUEST_FAILED:', urlsplit(r.url).hostname, r.resource_type, r.failure))
+    page.on('pageerror', lambda e: print('PAGE_ERROR:', str(e)[:300]))
     page.goto(url, wait_until='domcontentloaded', timeout=90000)
     page.wait_for_timeout(3000)
     # The link is a capability; do not print page URLs, headers, cookies, or HTML.
@@ -31,8 +35,15 @@ with sync_playwright() as p:
     button=next((b for b in buttons.all() if b.is_visible()), None)
     if button is None:
         raise RuntimeError('No visible Download button; site may require a different interaction')
-    with page.expect_download(timeout=180000) as event:
-        button.click(timeout=30000)
+    try:
+        with page.expect_download(timeout=30000) as event:
+            button.click(timeout=30000)
+    except Exception as e:
+        print('DOWNLOAD_EVENT_ERROR:', type(e).__name__)
+        print('PAGE_TEXT_AFTER_CLICK:', ' '.join(page.locator('body').inner_text(timeout=5000).split())[-3000:])
+        for item in page.get_by_role('button').all():
+            print('BUTTON_AFTER:', repr(item.inner_text(timeout=1000)[:100]), 'aria=', item.get_attribute('aria-label'), 'title=', item.get_attribute('title'))
+        raise
     download=event.value
     print('DOWNLOAD_FILENAME:', download.suggested_filename)
     path=tmp/'transfer-download.bin'
