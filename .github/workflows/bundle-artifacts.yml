@@ -66,6 +66,19 @@ jobs:
           cp -a dl/server/.  "$SERVER/"
           cp -a dl/itemall/. "$ITEM/"
 
+          # artifact เซิร์ฟเวอร์เก็บไบนารีไว้ใน bin/ (หรือ out/bin/) ข้างใน
+          # -> หยิบ 6 ไบนารี + manifest ขึ้นมาชั้นบนสุด เพื่อให้เห็นชื่อชัด ๆ
+          for f in LoginServer Messenger Connector Helper SubHelper GameServer; do
+            if [ ! -f "$SERVER/$f" ]; then
+              hit=$(find dl/server -type f -name "$f" -print -quit)
+              if [ -n "$hit" ]; then cp -a "$hit" "$SERVER/$f"; fi
+            fi
+          done
+          if [ ! -f "$SERVER/build_manifest.json" ]; then
+            hit=$(find dl/server -type f -name 'build_manifest.json' -print -quit)
+            if [ -n "$hit" ]; then cp -a "$hit" "$SERVER/build_manifest.json"; fi
+          fi
+
           cat > "$ROOT/README_อ่านก่อน_TH.txt" <<'TXT'
           LastChaos TH2018 (FamHawaii) — แพ็กรวมไฟล์ที่คอมไพล์เสร็จแล้ว
           วันที่ 2026-12-10 UTC | repo: github.com/famoh01/LC- | branch: arena/0842e8b5-lc
