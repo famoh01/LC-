@@ -1,0 +1,130 @@
+name: test-transferred-client-diagnostic
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/test-transferred-client.yml']
+  workflow_dispatch:
+    inputs:
+      transfer_url:
+        description: 'User-provided Transfr transfer URL'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: dl/item
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiled-client-plus-launcher-INCOMPLETE-overlay
+          path: dl/overlay
+          run-id: '48621151025'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install browser for Transfr
+        shell: pwsh
+        run: |
+          python -m pip install --quiet playwright
+          if ($LASTEXITCODE) { throw 'Playwright install failed' }
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { throw 'Browser install failed' }
+      - name: Download user client data without executing it
+        shell: pwsh
+        env:
+          TRANSFER_URL: ${{ inputs.transfer_url }}
+        run: |
+          python -u tools/inspect_transfr.py > "$env:RUNNER_TEMP/transfer-summary.txt" 2>&1
+          if ($LASTEXITCODE) { Write-Output '::error::Transfr download failed; see sanitized diagnostic run for details.'; exit 1 }
+          $archive = Join-Path $env:RUNNER_TEMP 'transfer-download.bin'
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne '1c5b858998203df10731b18de831eee9ff8ee7fc076ecc2cd22dcf24df44dff9') { throw 'Transfer differs from inspected full-client archive' }
+          Write-Output '::notice::Downloaded full client; SHA-256 matches inspected archive.'
+      - name: Extract data and overlay compiled binaries and ItemAll
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force work/source/Bin,work/source/Data,work/report | Out-Null
+          python tools/extract_client_data.py "$env:RUNNER_TEMP/transfer-download.bin" work/game 2>&1 | Tee-Object -FilePath work/report/extraction.txt
+          if ($LASTEXITCODE) { throw 'Safe extraction failed' }
+          $exe = Get-ChildItem dl/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1
+          if (!$exe) { throw 'Compiled artifact missing Nksp.exe' }
+          Copy-Item (Join-Path $exe.Directory.FullName '*') work/source/Bin/ -Recurse -Force
+          $cweb = Get-ChildItem dl/overlay -Filter CWebPage.dll -Recurse -File | Select-Object -First 1
+          $launcher = Get-ChildItem dl/overlay -Filter FamLauncher.exe -Recurse -File | Select-Object -First 1
+          if (!$cweb -or !$launcher) { throw 'Tested overlay artifact missing launcher or CWebPage' }
+          Copy-Item $cweb.FullName work/source/Bin/CWebPage.dll -Force
+          $lods = @(Get-ChildItem dl/item -Filter 'ItemAll*.lod' -Recurse -File)
+          if (!$lods.Count) { throw 'ItemAll artifact missing' }
+          foreach ($lod in $lods) { Copy-Item $lod.FullName work/source/Data/ -Force }
+          python launcher/make_patch.py work/source work/snapshot --version full-client-diagnostic-1
+          if ($LASTEXITCODE) { throw 'Patch fixture creation failed' }
+          New-Item -ItemType Directory -Force work/game/Bin,work/game/Data | Out-Null
+          Copy-Item work/source/Bin/* work/game/Bin/ -Recurse -Force
+          Copy-Item work/source/Data/* work/game/Data/ -Recurse -Force
+          Copy-Item $launcher.FullName work/game/FamLauncher.exe -Force
+          Copy-Item launcher/integration/launcher-overlay.json work/game/launcher.json -Force
+          foreach ($dir in 'Bin','Data') {
+            Get-ChildItem "work/source/$dir" -Recurse -File | ForEach-Object {
+              $rel = $_.FullName.Substring((Resolve-Path "work/source/$dir").Path.Length + 1)
+              $dest = Join-Path "work/game/$dir" $rel
+              if (!(Test-Path $dest) -or (Get-FileHash $dest).Hash -ne (Get-FileHash $_.FullName).Hash) { throw "Overlay verification failed for $dir/$rel" }
+            }
+          }
+          if (!(Test-Path work/game/Fonts/Standard.fnt)) { throw 'Game font missing' }
+          Write-Output "::notice::Client assets extracted; compiled Bin and ItemAll overlaid and verified by SHA-256. Original source archive remains unchanged."
+      - name: Restrict game process networking during startup diagnostic
+        shell: pwsh
+        run: |
+          $exe=(Resolve-Path work/game/Bin/Nksp.exe).Path
+          New-NetFirewallRule -DisplayName 'TH2018 diagnostic block game outbound' -Direction Outbound -Action Block -Program $exe -Profile Any | Out-Null
+          Write-Output '::notice::Nksp outbound blocked during startup test; no real server login will be attempted.'
+      - name: Test launcher repair and game startup (no server login)
+        shell: pwsh
+        timeout-minutes: 4
+        run: ./launcher/integration/test_windows.ps1 -GameDir work/game -Snapshot work/snapshot -ReportDir work/report
+      - name: Probe game directly
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
+          if (Test-Path work/game/Bin/Nksp.exe) { ./launcher/integration/probe_nksp.ps1 -GameDir work/game -ReportDir work/report }
+      - name: Clean up and report
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Process FamLauncher,Nksp,python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Remove-NetFirewallRule -DisplayName 'TH2018 diagnostic block game outbound' -ErrorAction SilentlyContinue
+          if (Test-Path work/report/test-cert-thumbprint.txt) {
+            $thumb=(Get-Content work/report/test-cert-thumbprint.txt -Raw).Trim()
+            Remove-Item "Cert:/LocalMachine/Root/$thumb" -Force -ErrorAction SilentlyContinue
+          }
+          if (Test-Path work/report/result.json) {
+            $r=Get-Content work/report/result.json -Raw | ConvertFrom-Json
+            Write-Output "::notice::HTTPS=$($r.https); Launcher=$($r.launcher); Repair=$($r.repair); Game=$($r.game); gameUI=$($r.gameUi -join ' | ')"
+            if ($r.errors) { Write-Output "::error::Game test: $($r.errors -join ' | ')" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transferred-client-windows-diagnostic
+          path: work/report/
+          if-no-files-found: warn
+          retention-days: 30
