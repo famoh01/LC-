@@ -64,7 +64,7 @@ jobs:
           Get-ChildItem work/source -Recurse -File | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 } | ConvertTo-Json | Set-Content work/report/source-hashes.json
       - name: Test HTTPS repair, launcher UI, and attempt Nksp process
         shell: pwsh
-        timeout-minutes: 4
+        timeout-minutes: 3
         run: ./launcher/integration/test_windows.ps1 -GameDir work/game -Snapshot work/snapshot -ReportDir work/report
       - name: Probe Nksp directly (not an end-to-end login test)
         if: always()

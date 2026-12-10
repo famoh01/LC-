@@ -21,10 +21,14 @@ try {
   $certPem = $cert.ExportCertificatePem(); $keyPem = $rsa.ExportPkcs8PrivateKeyPem()
   $certFile = Join-Path $ReportDir 'test-cert.pem'; $keyFile = Join-Path $env:RUNNER_TEMP 'fam-ci-key.pem'
   [System.IO.File]::WriteAllText($certFile, $certPem); [System.IO.File]::WriteAllText($keyFile, $keyPem)
-  $rootStore = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root','CurrentUser')
-  $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-  $rootStore.Add($cert)
   $cert.Thumbprint | Set-Content (Join-Path $ReportDir 'test-cert-thumbprint.txt')
+  $report.https='Adding temporary test certificate to runner trust store'
+  Save-Report
+  $add = Start-Process certutil -ArgumentList @('-f','-user','-addstore','Root',('+$certFile+')) -PassThru -WindowStyle Hidden
+  if (-not $add.WaitForExit(15000)) { $add.Kill(); throw 'Installing test certificate timed out' }
+  if ($add.ExitCode -ne 0) { throw "Installing test certificate failed: $($add.ExitCode)" }
+  $report.https='Certificate installed; starting local HTTPS'
+  Save-Report
   $port=18443
   $server = Start-Process python -ArgumentList @('launcher/integration/https_server.py',('"'+$Snapshot+'"'),('"'+$certFile+'"'),('"'+$keyFile+'"'),$port) -PassThru -RedirectStandardOutput (Join-Path $ReportDir 'server-out.txt') -RedirectStandardError (Join-Path $ReportDir 'server-err.txt')
   $url = "https://localhost:$port/manifest.json"
@@ -45,6 +49,8 @@ try {
   Save-Report
   Add-Type -AssemblyName UIAutomationClient
   Add-Type -AssemblyName UIAutomationTypes
+  $report.launcher='Process started; initializing Windows UI Automation'
+  Save-Report
   $root = [System.Windows.Automation.AutomationElement]::RootElement
   $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $app.Id)
   $window = $null; $play = $null
@@ -85,7 +91,7 @@ try {
   Get-Process Nksp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
   if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
-  if ($rootStore -and $cert) { $rootStore.Remove($cert); $rootStore.Close() }
+  if ($cert) { & certutil -f -user -delstore Root $cert.Thumbprint | Out-Null }
   if ($keyFile -and (Test-Path $keyFile)) { Remove-Item $keyFile -Force }
   # Do not ship a loopback test URL or certificate to users.
   Copy-Item launcher/launcher.json (Join-Path $GameDir 'launcher.json') -Force
