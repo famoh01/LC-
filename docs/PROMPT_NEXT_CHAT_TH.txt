@@ -1,0 +1,28 @@
+งานต่อเนื่อง — LastChaos TH2018 (FamHawaii) 3 งานในรอบเดียว
+repo: famoh01/LC-  (branch ที่ Arena ให้มา แตกจาก main ซึ่งมีงานครบแล้ว)
+
+อ่าน docs/HANDOFF_TH.md ก่อนเริ่ม แล้วทำงานต่อให้จบ
+
+สถานะ:
+- งานที่ 1 เซิร์ฟเวอร์ Linux x64 = เสร็จแล้ว (workflow build-server, artifact server-bin-linux-x64) ห้ามทำซ้ำ
+- งานที่ 3 ItemAll.lod = เสร็จแล้ว (workflow build-itemall, artifact client-itemAll-lod) ห้ามทำซ้ำ
+- งานที่ 2 ไคลเอนต์ Win32 G_THAI = เหลืออย่างเดียว
+
+เป้าหมายเดียวที่เหลือ:
+ทำให้ workflow build-client เขียว และ artifact client-win32-thai มีครบ 9 ไฟล์:
+Nksp.exe, Engine.dll, EntitiesMP.dll, GameMP.dll, Shaders.dll, ogg.dll, vorbis.dll, vorbisfile.dll, d3dx9_43.dll
+5 ไฟล์แรกผ่านแล้ว (Engine/EntitiesMP/GameMP/Shaders/Nksp) เหลือ 3 dll เสียง
+
+สิ่งที่ต้องรู้ก่อนแก้ (รายละเอียดเต็มใน docs/HANDOFF_TH.md):
+1. อ่าน error ด้วย annotations เท่านั้น:
+   SHA=$(git rev-parse HEAD)
+   CR=$(gh api "/repos/famoh01/LC-/commits/$SHA/check-runs" --jq '.check_runs[] | select(.name|test("windows")) | .id' | sort -n | tail -1)
+   gh api "/repos/famoh01/LC-/check-runs/$CR/annotations" --jq '.[] | select(.annotation_level=="failure") | .message'
+   (gh run view --log ใช้ไม่ได้ และใน sandbox ดาวน์โหลด artifact ไม่ได้ ต้องโหลดในเบราว์เซอร์เท่านั้น)
+2. สคริปต์หลัก client/build_client.ps1 มีตัวคอมไพล์ ogg/vorbis สำรองด้วย cl อยู่แล้ว (หัวข้อ 4.2)
+   ถ้ายังไม่ผ่าน ดูแผนสำรอง+รายชื่อไฟล์ .c ที่ต้องใช้ในหัวข้อ 5 ของ docs/HANDOFF_TH.md
+3. แก้ซอร์สอัปสตรีมด้วย client/fix_gthai_sources.py (ห้ามกลับไปใช้ git apply แพตช์ — upstream เปลี่ยน encoding ทำให้ context หลุด)
+4. ห้ามถอยกลับสิ่งที่แก้แล้ว: Boost 1.78 x86 vc142 ผ่าน user-config.jam, ecc ต้องมี /DYYSTYPE_IS_TRIVIAL=1, Nksp.rc ใช้ winres.h, G_USA -> G_THAI ใน 5 โปรเจกต์
+5. แต่ละรอบใช้เวลา 25-47 นาที (windows-2022) ถ้าไม่อยากกิน runner อย่าแก้ไฟล์ใน server/ หรือ tools/ โดยไม่จำเป็น
+
+เมื่อเขียวแล้ว: เขียนรายงานสรุปภาษาไทย ( artifact ทั้ง 3 ชุด + วิธีดาวน์โหลด + สิ่งที่แก้ ) ให้เจ้าของงาน
