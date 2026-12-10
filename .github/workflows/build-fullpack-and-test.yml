@@ -10,10 +10,11 @@ name: build-fullpack-and-test
 
 on:
   workflow_dispatch:
+  # ตั้งใจให้ rebuild เฉพาะตอนแก้ workflow หรือกด Run workflow เอง
+  # (เอกสาร docs/** แก้บ่อย ถ้าใส่ไว้จะไปเขียนทับ Release asset ทำให้ SHA เปลี่ยนเรื่อย ๆ)
   push:
     paths:
       - '.github/workflows/build-fullpack-and-test.yml'
-      - 'docs/FULLPACK_TEST_TH.md'
 
 permissions:
   contents: write
