@@ -64,11 +64,24 @@ jobs:
           Get-ChildItem work/source -Recurse -File | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 } | ConvertTo-Json | Set-Content work/report/source-hashes.json
       - name: Test HTTPS repair, launcher UI, and attempt Nksp process
         shell: pwsh
+        timeout-minutes: 4
         run: ./launcher/integration/test_windows.ps1 -GameDir work/game -Snapshot work/snapshot -ReportDir work/report
+      - name: Probe Nksp directly (not an end-to-end login test)
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
+          if (Test-Path work/game/Bin/Nksp.exe) { ./launcher/integration/probe_nksp.ps1 -GameDir work/game -ReportDir work/report }
       - name: Restore files changed by diagnostic
         if: always()
         shell: pwsh
         run: |
+          Get-Process FamLauncher,Nksp,python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (Test-Path work/report/test-cert-thumbprint.txt) {
+            $thumb=(Get-Content work/report/test-cert-thumbprint.txt -Raw).Trim()
+            Remove-Item "Cert:/CurrentUser/Root/$thumb" -Force -ErrorAction SilentlyContinue
+          }
           if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
           if (Test-Path work/game) { Copy-Item launcher/launcher.json work/game/launcher.json -Force }
       - name: Publish diagnostics to job summary

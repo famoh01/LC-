@@ -7,6 +7,8 @@ $Snapshot = (Resolve-Path $Snapshot).Path
 New-Item -ItemType Directory -Force $ReportDir | Out-Null
 $ReportDir = (Resolve-Path $ReportDir).Path
 $report = [ordered]@{ scope='Compiled client overlay only; not a full client or login test'; https='not tested'; launcher='not tested'; repair='not tested'; game='not tested'; ui=@(); errors=@() }
+function Save-Report { $report | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $ReportDir 'result.json') -Encoding utf8 }
+Save-Report
 $server = $null; $app = $null; $cert = $null; $rootStore = $null
 try {
   # Self-signed localhost certificate is trusted only in this disposable CI user's store.
@@ -22,6 +24,7 @@ try {
   $rootStore = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root','CurrentUser')
   $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
   $rootStore.Add($cert)
+  $cert.Thumbprint | Set-Content (Join-Path $ReportDir 'test-cert-thumbprint.txt')
   $port=18443
   $server = Start-Process python -ArgumentList @('launcher/integration/https_server.py',('"'+$Snapshot+'"'),('"'+$certFile+'"'),('"'+$keyFile+'"'),$port) -PassThru -RedirectStandardOutput (Join-Path $ReportDir 'server-out.txt') -RedirectStandardError (Join-Path $ReportDir 'server-err.txt')
   $url = "https://localhost:$port/manifest.json"
@@ -31,12 +34,15 @@ try {
   }
   if (-not $reachable) { throw 'Local HTTPS fixture did not start or certificate was not trusted' }
   $report.https='PASS (loopback with temporary certificate)'
+  Save-Report
   $config = @{ manifestUrl=$url; gameExecutable='Bin/Nksp.exe'; gameArguments=@() } | ConvertTo-Json
   [IO.File]::WriteAllText((Join-Path $GameDir 'launcher.json'), $config, [Text.UTF8Encoding]::new($false))
   $engine = Join-Path $GameDir 'Bin/Engine.dll'
   $before = (Get-FileHash $engine -Algorithm SHA256).Hash
   Remove-Item $engine -Force
   $app = Start-Process (Join-Path $GameDir 'FamLauncher.exe') -WorkingDirectory $GameDir -PassThru
+  $report.launcher="Process started: PID $($app.Id); waiting for UI"
+  Save-Report
   Add-Type -AssemblyName UIAutomationClient
   Add-Type -AssemblyName UIAutomationTypes
   $root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -56,16 +62,18 @@ try {
   }
   if ($null -eq $window) { throw 'Launcher window not available through UI Automation on CI desktop' }
   $report.launcher='PASS (process and UI window observed)'
+  Save-Report
   if ((Test-Path $engine) -and (Get-FileHash $engine -Algorithm SHA256).Hash -eq $before) { $report.repair='PASS (real compiled Engine.dll restored over HTTPS)' }
   else { throw 'Engine.dll was not restored with expected hash' }
+  Save-Report
   if ($null -eq $play -or -not $play.Current.IsEnabled) { throw 'Play button was not enabled after patch check' }
   $startTime = Get-Date
   $invoke = $play.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
   $invoke.Invoke()
   $observed = $false
   for ($i=0; $i -lt 100; $i++) {
-    $found = @(Get-CimInstance Win32_Process -Filter "Name='Nksp.exe'" | Where-Object { $_.ParentProcessId -eq $app.Id })
-    if ($found.Count -gt 0) { $observed=$true; $report.game="Process observed: PID $($found[0].ProcessId); game/login not established"; break }
+    $found = @(Get-Process Nksp -ErrorAction SilentlyContinue)
+    if ($found.Count -gt 0) { $observed=$true; $report.game="Nksp process observed after clicking Play: PID $($found[0].Id); game/login not established"; break }
     Start-Sleep -Milliseconds 100
   }
   if (-not $observed) { $report.game='No child process observed within 10 seconds; may have exited too quickly or failed to start' }
@@ -81,7 +89,7 @@ try {
   if ($keyFile -and (Test-Path $keyFile)) { Remove-Item $keyFile -Force }
   # Do not ship a loopback test URL or certificate to users.
   Copy-Item launcher/launcher.json (Join-Path $GameDir 'launcher.json') -Force
-  $report | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $ReportDir 'result.json') -Encoding utf8
+  Save-Report
   $report | ConvertTo-Json -Depth 6 | Write-Output
 }
 if ($report.errors.Count -gt 0 -or $report.repair -notlike 'PASS*') { exit 1 }
