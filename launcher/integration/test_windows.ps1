@@ -21,12 +21,14 @@ try {
   $certPem = $cert.ExportCertificatePem(); $keyPem = $rsa.ExportPkcs8PrivateKeyPem()
   $certFile = Join-Path $ReportDir 'test-cert.pem'; $keyFile = Join-Path $env:RUNNER_TEMP 'fam-ci-key.pem'
   [System.IO.File]::WriteAllText($certFile, $certPem); [System.IO.File]::WriteAllText($keyFile, $keyPem)
+  $derFile = Join-Path $ReportDir 'test-cert.cer'
+  [IO.File]::WriteAllBytes($derFile, $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
   $cert.Thumbprint | Set-Content (Join-Path $ReportDir 'test-cert-thumbprint.txt')
   $report.https='Adding temporary test certificate to runner trust store'
   Save-Report
   $add = Start-Process certutil -ArgumentList @('-f','-user','-addstore','Root',('+$certFile+')) -PassThru -WindowStyle Hidden
   if (-not $add.WaitForExit(15000)) { $add.Kill(); throw 'Installing test certificate timed out' }
-  if ($add.ExitCode -ne 0) { throw "Installing test certificate failed: $($add.ExitCode)" }
+  if ($add.ExitCode -ne 0) { throw "Installing test certificate failed: $($add.ExitCode); $(Get-Content (Join-Path $ReportDir 'certutil-out.txt') -Raw)" }
   $report.https='Certificate installed; starting local HTTPS'
   Save-Report
   $port=18443
