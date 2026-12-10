@@ -1,0 +1,123 @@
+name: verify-client-launch
+# ติดตั้งไคลเอนต์ที่คอมไพล์เองลงบนชุดข้อมูลเกมของผู้ใช้ด้วย packaging/install_client.ps1
+# แล้วเปิดเกมจริงด้วยอาร์กิวเมนต์ที่ Nksp.exe ต้องการ (fkzktlfgod!) เพื่อดูว่ายังติดไดอะล็อกไหม
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/verify-client-launch.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  launch:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stage game data and compiled payload
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'game data extraction failed' }
+          $bin = (Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1).Directory.FullName
+          $game = Split-Path $bin -Parent
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          New-Item -ItemType Directory -Force $flat | Out-Null
+          Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' |
+            Where-Object { $_.FullName -notlike '*\Data\*' } |
+            ForEach-Object { Copy-Item $_.FullName $flat -Force }
+          $itemLods = Get-ChildItem payload -Recurse -File -Filter 'ItemAll*.lod'
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          Write-Output ("::notice::payload binaries=" + (Get-ChildItem $flat -File).Count + " itemLods=" + $itemLods.Count)
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          if ($LASTEXITCODE) { throw 'variant listing failed' }
+          Write-Output '::notice::--- data check BEFORE bridging ---'
+          python tools/check_client_data.py (Join-Path $flat 'Engine.dll') $game | Tee-Object -FilePath report/data-check-before.txt
+          pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir $flat -ServerIp 127.0.0.1 | Tee-Object -FilePath report/install.txt
+          if ($LASTEXITCODE) { throw 'install_client.ps1 failed' }
+          Write-Output '::notice::--- data check AFTER bridging ---'
+          python tools/check_client_data.py (Join-Path $flat 'Engine.dll') $game | Tee-Object -FilePath report/data-check-after.txt
+          $text = (Get-Content report/data-check-before.txt) -join ' ;; '
+          if ($text.Length -gt 3500) { $text = $text.Substring(0, 3500) }
+          Write-Output ('::notice::BEFORE ' + $text.Replace('%', '%25'))
+          $text2 = ((Get-Content report/data-check-after.txt | Select-Object -First 30) -join ' ;; ')
+          if ($text2.Length -gt 3500) { $text2 = $text2.Substring(0, 3500) }
+          Write-Output ('::notice::AFTER ' + $text2.Replace('%', '%25'))
+      - name: Launch game and read dialogs
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $exe = Join-Path (Resolve-Path work/client).Path 'Nksp.exe'
+          if (!(Test-Path $exe)) { throw 'Nksp.exe missing at game root' }
+          $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Split-Path $exe) -PassThru
+          $captured = $null
+          for ($i = 0; $i -lt 50; $i++) {
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { break }
+            $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+            if (($texts -join ' ') -match '#32770') { $captured = $texts; break }
+          }
+          if ($p.HasExited) {
+            Write-Output ("::notice::client exited code=" + $p.ExitCode)
+          } elseif ($captured) {
+            $captured | Out-File report/dialog.txt -Encoding utf8
+            $safe = ($captured -join ' || ').Replace('%', '%25')
+            if ($safe.Length -gt 3500) { $safe = $safe.Substring(0, 3500) }
+            Write-Output ('::notice::DIALOG ' + $safe)
+          } else {
+            $p.Refresh()
+            Write-Output ("::notice::NO_DIALOG alive=" + $p.Responding + " title='" + $p.MainWindowTitle + "'")
+          }
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'launch.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          if (!$p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          $log = Get-ChildItem work/client -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            Copy-Item $log.FullName report/Nksp.log -Force
+            $tail = (Get-Content $log.FullName -Tail 20 | Out-String).Replace('%', '%25').Replace("`r", '').Replace("`n", ' | ')
+            if ($tail.Length -gt 3000) { $tail = $tail.Substring($tail.Length - 3000) }
+            Write-Output ('::notice::Nksp.log ' + $tail)
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-launch-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5

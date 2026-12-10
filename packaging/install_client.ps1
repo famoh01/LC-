@@ -15,7 +15,8 @@ param(
     [string]$ServerIp = '127.0.0.1',
     [int]$Port = 4001,
     [string]$PayloadDir = '',
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$NoBridge
 )
 
 $ErrorActionPreference = 'Stop'
@@ -106,6 +107,27 @@ if (Test-Path $lodSource) {
         Copy-Item $lod.FullName $dst -Force
         Write-Host "   copy Data\$($lod.Name)"
     }
+}
+
+# 5.5) ไฟล์ _th ที่ชุดข้อมูลไม่มี -> ใช้ไฟล์กลางแทน (ไคลเอนต์ G_THAI เปิดไฟล์ _th ก่อน)
+#      รายการคู่ไฟล์สร้างจาก string literal ใน Engine.dll ตอนแพ็ก (tools/list_th_variants.py)
+$variantFile = Join-Path $payload 'th_variants.json'
+if (!$NoBridge -and (Test-Path $variantFile)) {
+    $variants = (Get-Content $variantFile -Raw | ConvertFrom-Json).pairs
+    $bridged = 0
+    foreach ($pair in $variants) {
+        $folder = if ($pair.folder) { $pair.folder } else { 'data' }
+        $dir = Join-Path $root $folder
+        if (!(Test-Path $dir)) { $dir = Join-Path $root ($folder.ToLower()) }
+        if (!(Test-Path $dir)) { continue }
+        $thai = Join-Path $dir $pair.thai
+        $generic = Join-Path $dir $pair.generic
+        if ((Test-Path $thai) -or !(Test-Path $generic)) { continue }
+        if (!$DryRun) { Copy-Item $generic $thai -Force }
+        Write-Host "   bridge $folder\$($pair.thai) <- $($pair.generic)"
+        $bridged++
+    }
+    if ($bridged) { Write-Warn2 "เชื่อมไฟล์ _th ที่ขาด $bridged ไฟล์ด้วยไฟล์กลาง (ข้อความอาจเป็นภาษาอังกฤษ)" }
 }
 
 # 6) sl.dta ชี้เซิร์ฟเวอร์
