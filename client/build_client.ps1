@@ -88,16 +88,15 @@ function Invoke-Build {
         Write-Host ("   {0,-12} G_USA -> G_THAI : {1} จุด" -f $p, $before)
     }
 
-    # 1.5) ใส่แพตช์แก้คอมไพล์ของซอร์สอัปสตรีม (G_THAI)
-    $patchDir = Join-Path $repoRoot "client\patches"
-    if (Test-Path $patchDir) {
-        foreach ($pf in (Get-ChildItem $patchDir -Filter *.patch | Sort-Object Name)) {
-            Write-Host "== git apply $($pf.Name)"
-            & git -C (Join-Path $repoRoot "cs") apply --whitespace=nowarn $pf.FullName 2>&1 |
-                Tee-Object -FilePath (Join-Path $logDir ("patch-" + $pf.BaseName + ".log")) | Show-Logged
-            if ($LASTEXITCODE -ne 0) { throw "ใส่แพตช์ $($pf.Name) ไม่สำเร็จ" }
-        }
-    }
+    # 1.5) แก้จุดที่ซอร์สอัปสตรีมคอมไพล์ไม่ผ่าน (แก้ระดับ byte, รันซ้ำได้)
+    $fixScript = Join-Path $repoRoot "client\fix_gthai_sources.py"
+    $py = (Get-Command python -ErrorAction SilentlyContinue)
+    if (-not $py) { $py = (Get-Command py -ErrorAction SilentlyContinue) }
+    if (-not $py) { throw "ไม่พบ python สำหรับรัน fix_gthai_sources.py" }
+    Write-Host "== แก้ซอร์ส G_THAI ด้วย $($py.Source)"
+    & $py.Source $fixScript (Join-Path $repoRoot "cs") 2>&1 |
+        Tee-Object -FilePath (Join-Path $logDir "fix-gthai.log") | Show-Logged
+    if ($LASTEXITCODE -ne 0) { throw "แก้ซอร์ส G_THAI ไม่สำเร็จ (exit $LASTEXITCODE)" }
 
     # 1.8) Boost 1.78 (x86, static, /MD) ให้ตรงกับ MSVC auto-link ของโปรเจกต์
     $boostCache = Join-Path $repoRoot "boost-cache"

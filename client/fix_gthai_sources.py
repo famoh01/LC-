@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+แก้จุดที่ซอร์สอัปสตรีม (G_THAI) คอมไพล์ไม่ผ่าน — ทำงานระดับ byte เพื่อไม่ให้คอมเมนต์ภาษาเกาหลีเพี้ยน
+
+ใช้แทน "git apply" ของแพตช์ เพราะไฟล์ต้นทางถูกอัปเดต/แปลง encoding บ่อย ทำให้ context ของแพตช์หลุด
+
+    python client/fix_gthai_sources.py <path ของ cs>
+
+แก้ 3 จุด:
+  1) Engine/Contents/Base/UINoticeNew.cpp      : nHeight (ไม่มีในคลาส) -> SetHeight(...)
+  2) Engine/Contents/function/TargetInfoNewUI.cpp : ย้าย int nPKState ออกนอก #ifdef NEW_CHAO_SYS
+  3) Engine/Interface/UIManager.cpp            : เพิ่ม int nPKState ใน 2 บล็อก case CHARACTER
+
+ทุกจุดตรวจก่อนแก้ ถ้าแก้ไปแล้วจะข้าม (รันซ้ำได้)
+"""
+import re
+import sys
+from pathlib import Path
+
+SRC = "VSProjects/LC2018/Client/Sources.VS2019.DX9"
+
+
+def fix_uinoticenew(data: bytes) -> bytes:
+    """nHeight เป็นตัวแปร local ที่ไม่มีจริงในคลาส -> เรียก SetHeight() แทน"""
+    if b"SetHeight( BTN_SIZE * 3 );" in data:
+        return data
+    return data.replace(b"nHeight = BTN_SIZE * 3;", b"SetHeight( BTN_SIZE * 3 );")
+
+
+def fix_targetinfo(data: bytes) -> bytes:
+    """ย้ายการประกาศ nPKState ขึ้นไปก่อน #ifdef NEW_CHAO_SYS (ฝั่ง #else ใช้งานตัวแปรนี้)"""
+    pat = (
+        rb"(#ifdef NEW_CHAO_SYS\r?\n)"
+        rb"([ \t]*nColorIdx = 9;\r?\n)"
+        rb"([ \t]*int nPKState = [^\r\n]*;\r?\n)"
+    )
+    m = re.search(pat, data)
+    if not m:
+        return data
+    return data[: m.start()] + m.group(3) + m.group(1) + m.group(2) + data[m.end():]
+
+
+def fix_uimanager(data: bytes) -> bytes:
+    """เพิ่ม nPKState ในบล็อก case CHARACTER: ทั้ง 2 ที่ (RenderObjectNamePopup / RenderObjectIndexPopup)"""
+    decl = b"int nPKState = pInfo->GetTargetPKState(eTARGET_REAL);"
+    pat = re.compile(rb"(case CHARACTER:\r?\n[ \t]*\{\r?\n)(#ifdef NEW_CHAO_SYS\r?\n)")
+
+    def repl(m):
+        head, guard = m.group(1), m.group(2)
+        if decl in data[max(0, m.start() - 400): m.end()]:
+            return m.group(0)          # มีอยู่แล้ว
+        return head + b"\t\t\t" + decl + b"\r\n" + guard
+
+    return pat.sub(repl, data)
+
+
+TARGETS = [
+    (SRC + "/Engine/Contents/Base/UINoticeNew.cpp", fix_uinoticenew),
+    (SRC + "/Engine/Contents/function/TargetInfoNewUI.cpp", fix_targetinfo),
+    (SRC + "/Engine/Interface/UIManager.cpp", fix_uimanager),
+]
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: python client/fix_gthai_sources.py <cs path>")
+        return 2
+    root = Path(sys.argv[1])
+    if not root.is_dir():
+        print(f"[fix] ไม่พบโฟลเดอร์ {root}")
+        return 2
+
+    missing = 0
+    changed = 0
+    for rel, fn in TARGETS:
+        p = root / rel
+        if not p.is_file():
+            print(f"[fix] ไม่พบไฟล์ {rel}")
+            missing += 1
+            continue
+        before = p.read_bytes()
+        after = fn(before)
+        if after != before:
+            p.write_bytes(after)
+            changed += 1
+            print(f"[fix] แก้แล้ว: {rel}")
+        else:
+            print(f"[fix] ผ่าน (ไม่ต้องแก้): {rel}")
+
+    print(f"[fix] สรุป: แก้ {changed} ไฟล์, ไม่พบ {missing} ไฟล์")
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
