@@ -48,6 +48,7 @@ jobs:
         shell: pwsh
         run: |
           $project = 'web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage/CWebPage.vcxproj'
+          New-Item -ItemType Directory -Force 'web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/Bin' | Out-Null
           msbuild $project /m /nologo /v:m /p:Configuration=LCRelease /p:Platform=Win32 /p:PlatformToolset=v142 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false 2>&1 | Tee-Object -FilePath cwebpage-build.log
           if ($LASTEXITCODE -ne 0) {
             $errors = (Get-Content cwebpage-build.log | Select-String -Pattern 'error|fatal' | Select-Object -Last 8) -join ' | '
