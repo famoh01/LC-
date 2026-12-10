@@ -25,7 +25,7 @@ jobs:
           cd cs
           git sparse-checkout set VSProjects/LC2018/Client
 
-      - name: ทดสอบ ecc กับ 2 ไฟล์ที่ค้าง
+      - name: ทดสอบ YYMAXDEPTH หลายระดับ
         shell: pwsh
         run: |
           $log = New-Object System.Collections.Generic.List[string]
@@ -41,8 +41,8 @@ jobs:
             New-Item -ItemType Directory -Force $work | Out-Null
             Copy-Item "$repo\ecc_fixed\*" $work -Recurse -Force
             Push-Location $work
-            & win_bison -d -o Parser.cpp Parser.y 2>&1 | Out-Null
-            & win_flex -o Scanner.cpp Scanner.l 2>&1 | Out-Null
+            & win_bison -d -o Parser.cpp Parser.y *>$null
+            & win_flex -o Scanner.cpp Scanner.l *>$null
             $sc = Get-Content Scanner.cpp -Raw
             $sc = $sc -replace '#include <unistd\.h>', ''
             $sc = $sc -replace 'isatty\s*\(', '_ecc_isatty('
@@ -50,9 +50,8 @@ jobs:
             Set-Content Scanner.cpp $sc -NoNewline
             Pop-Location
 
-            foreach ($variant in @(@("d1e6", "1000000"), @("d1e7", "10000000"))) {
-              $name = $variant[0]; $depth = $variant[1]
-              $out = "$repo\out-$name"
+            foreach ($depth in @("10", "1000000", "200000000")) {
+              $out = "$repo\out-$depth"
               New-Item -ItemType Directory -Force $out | Out-Null
               Push-Location $out
               $clArgs = @("/nologo", "/EHsc", "/O2", "/DYYMAXDEPTH=$depth", "/DYY_NO_UNISTD_H",
@@ -60,38 +59,15 @@ jobs:
               $clOut = & cl @clArgs 2>&1
               $clExit = $LASTEXITCODE
               Pop-Location
-              L "$name cl=$clExit"
-              if ($clExit -ne 0) { L (($clOut | Select-String "error" | Select-Object -First 2) -join " / "); continue }
+              if ($clExit -ne 0) { L "depth=$depth CL_FAIL " (($clOut | Select-String "error" | Select-Object -First 1) -join ""); continue }
               foreach ($f in @("PlayerAnimator.es", "Player.es")) {
-                # ทดสอบเพิ่ม: ตัดบรรทัดแรกที่เป็นตัวเลขล้วนออก
-                $raw = [IO.File]::ReadAllText("$entities\$f")
-                $stripped = ($raw -split "(\r?\n)", 2)
-                if ($stripped[0] -match '^\d+$') {
-                  $newName = "TestNoHeader_" + $f
-                  [IO.File]::WriteAllText("$entities\$newName", ($raw.Substring($stripped[0].Length + $stripped[1].Length)))
-                  Push-Location $entities
-                  $p2a = "$out\strip.stdout.txt"; $p2b = "$out\strip.stderr.txt"
-                  $proc2 = Start-Process -FilePath "$out\ecc.exe" -ArgumentList $newName -WorkingDirectory $entities -Wait -PassThru -NoNewWindow -RedirectStandardOutput $p2a -RedirectStandardError $p2b
-                  $c2 = $proc2.ExitCode
-                  $r2 = @(Get-Content $p2a -ErrorAction SilentlyContinue) + @(Get-Content $p2b -ErrorAction SilentlyContinue)
-                  $p2 = [IO.Path]::ChangeExtension($newName, ".cpp")
-                  $s2 = 0; if (Test-Path $p2) { $s2 = (Get-Item $p2).Length; Remove-Item $p2 -Force }
-                  Remove-Item "$entities\$newName" -Force
-                  Pop-Location
-                  L "  strip-header $f exit=$c2 size=$s2 :: " (($r2 | Select-Object -First 2) -join " / ") " [lines=" $r2.Count "]"
-                }
-                Push-Location $entities
-                $sw = [Diagnostics.Stopwatch]::StartNew()
-                $eo = "$out\$f.stdout.txt"; $ee = "$out\$f.stderr.txt"
+                $eo = "$out\$f.o.txt"; $ee = "$out\$f.e.txt"
                 $proc = Start-Process -FilePath "$out\ecc.exe" -ArgumentList $f -WorkingDirectory $entities -Wait -PassThru -NoNewWindow -RedirectStandardOutput $eo -RedirectStandardError $ee
-                $code = $proc.ExitCode
-                $sw.Stop()
-                $res = @(Get-Content $eo -ErrorAction SilentlyContinue) + @(Get-Content $ee -ErrorAction SilentlyContinue)
+                $msg = ((Get-Content $ee -ErrorAction SilentlyContinue) | Select-Object -First 1)
                 $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
                 $size = 0
-                if (Test-Path $cpp) { $size = (Get-Item $cpp).Length; Remove-Item $cpp -Force }
-                Pop-Location
-                L "$name $f exit=$code t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: " (($res | Select-Object -First 2) -join " / ") " [lines=" $res.Count "]"
+                if (Test-Path "$entities\$cpp") { $size = (Get-Item "$entities\$cpp").Length; Remove-Item "$entities\$cpp" -Force }
+                L "max=$depth $f exit=$($proc.ExitCode) size=$size :: $msg"
               }
             }
           } catch {
