@@ -66,3 +66,11 @@ if zipfile.is_zipfile(path):
             print(name, len(matches), ' | '.join(matches[:5]))
         print('COMPRESSED_ARCHIVES:', ' | '.join(f'{i.filename} ({i.file_size} bytes)' for i in infos if i.filename.lower().endswith(('.zip','.rar','.7z')) and i.filename.count('/')<3)[:2000])
         print('UNSAFE_PATHS:',sum(1 for i in infos if i.filename.startswith(('/', '\\')) or '..' in i.filename.replace('\\','/').split('/') or ':' in i.filename.split('/')[0]))
+        from collections import Counter
+        client=[i for i in infos if i.filename.replace('\\','/').lower().startswith('famhawaii_complete_th2018/client_game/') and not i.is_dir()]
+        print('CLIENT_FILE_COUNT:',len(client), 'UNCOMPRESSED_BYTES:',sum(i.file_size for i in client))
+        print('CLIENT_TOP_LEVEL:', ', '.join(f'{k}:{v}' for k,v in Counter(i.filename.replace('\\','/').split('/')[2] for i in client).most_common(35)))
+        binfiles=[i.filename for i in client if i.filename.replace('\\','/').lower().startswith('famhawaii_complete_th2018/client_game/bin/') and len(i.filename.replace('\\','/').split('/')) == 4]
+        print('CLIENT_BIN_FILES:', ' | '.join(binfiles)[:6500])
+        print('CLIENT_CODE_FILES:', ' | '.join(i.filename for i in client if i.filename.lower().endswith(('.exe','.dll','.bat','.cmd','.ps1','.vbs','.js')))[:6500])
+        print('ZIP_ENCRYPTED:',sum(bool(i.flag_bits & 1) for i in infos))
