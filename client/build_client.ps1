@@ -106,8 +106,7 @@ function Invoke-Build {
 
     $haveAll = $true
     foreach ($b in $wantedBoost) {
-        $f = Get-ChildItem $boostCache -Filter "libboost_$b-vc14?-mt-x32-1_78.lib" -ErrorAction SilentlyContinue
-        if (-not $f) { $haveAll = $false }
+        if (-not (Get-ChildItem $boostCache -Filter "libboost_$b-vc14?-mt-x32-1_78.lib" -ErrorAction SilentlyContinue)) { $haveAll = $false }
     }
 
     if (-not $haveAll) {
@@ -116,10 +115,9 @@ function Invoke-Build {
 
         $tmp = Join-Path $env:RUNNER_TEMP "boost1478"
         New-Item -ItemType Directory -Force $tmp | Out-Null
-
-        Write-Host "== ดาวน์โหลดซอร์ส Boost 1.78"
         $zip = Join-Path $env:RUNNER_TEMP "boost_1_78_0.7z"
         if (-not (Test-Path $zip)) {
+            Write-Host "== ดาวน์โหลดซอร์ส Boost 1.78"
             Invoke-WebRequest -Uri "https://archives.boost.io/release/1.78.0/source/boost_1_78_0.7z" -OutFile $zip
         }
         Write-Host "   ขนาด $((Get-Item $zip).Length) ไบต์"
@@ -127,47 +125,61 @@ function Invoke-Build {
         $src = Join-Path $tmp "src\boost_1_78_0"
         if (-not (Test-Path $src)) { throw "แตกไฟล์ซอร์ส Boost ไม่สำเร็จ" }
 
-        $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
-        $vsPath = & $vswhere -latest -products * -property installationPath
+        $vsPath = & (Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe") -latest -products * -property installationPath
         $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
         Write-Host "   vcvars: $vcvars"
 
-        foreach ($tag in @("msvc-14.2", "msvc-14.3", "msvc")) {
-            Write-Host "== ลอง build Boost ด้วย toolset=$tag (variant=release, x32)"
+        # หา cl.exe ของ toolset 14.2 ก่อน (ให้ตรงกับ v142 ที่คอมไพล์ผ่านแล้ว) แล้วค่อย 14.3
+        $candidates = @()
+        foreach ($pat in @("14.2*", "14.3*")) {
+            $cl = Get-ChildItem (Join-Path $vsPath "VC\Tools\MSVC") -Directory -Filter $pat -ErrorAction SilentlyContinue |
+                  Sort-Object Name -Descending | Select-Object -First 1
+            if ($cl) {
+                $clExe = Join-Path $cl.FullName "bin\Hostx64\x86\cl.exe"
+                if (Test-Path $clExe) { $candidates += [pscustomobject]@{ Version = $cl.Name; Cl = $clExe } }
+            }
+        }
+        if ($candidates.Count -eq 0) { throw "ไม่พบ cl.exe (x86) ใน Visual Studio" }
+        Write-Host ("   cl ที่ใช้ได้: " + (($candidates | ForEach-Object { $_.Version }) -join ", "))
+
+        foreach ($cand in $candidates) {
+            Write-Host "== build Boost ด้วย cl $($cand.Version)"
+            $userJam = Join-Path $env:RUNNER_TEMP "user-config.jam"
+            Set-Content -Path $userJam -Value ("using msvc : : `"" + $cand.Cl + "`" ;") -Encoding ASCII
             $bat = Join-Path $env:RUNNER_TEMP "build_boost.bat"
             $lines = @(
                 "@echo off",
                 "call `"$vcvars`" x86",
                 "cd /d `"$src`"",
                 "if not exist b2.exe call bootstrap.bat",
-                "b2.exe -j4 --with-thread --with-system --with-chrono --with-date_time variant=release link=static runtime-link=shared threading=multi address-model=32 toolset=$tag --stagedir=stage-$tag stage",
+                "if exist project-config.jam del project-config.jam",
+                "b2.exe --user-config=`"$userJam`" --ignore-site-config -j4 --with-thread --with-system --with-chrono --with-date_time variant=release link=static runtime-link=shared threading=multi address-model=32 toolset=msvc --stagedir=stage-boost stage",
                 "exit /b %ERRORLEVEL%"
             )
             Set-Content -Path $bat -Value $lines -Encoding ASCII
-            & cmd /c $bat 2>&1 | Tee-Object -FilePath (Join-Path $logDir "boost-$tag.log") | Show-Logged
+            & cmd /c $bat 2>&1 | Tee-Object -FilePath (Join-Path $logDir ("boost-" + $cand.Version + ".log")) | Show-Logged
 
-            $libs = @(Get-ChildItem (Join-Path $src "stage-$tag\lib") -Filter "libboost_*-mt-x32-1_78.lib" -ErrorAction SilentlyContinue)
+            $libs = @(Get-ChildItem (Join-Path $src "stage-boost\lib") -Filter "libboost_*-mt-x32-1_78.lib" -ErrorAction SilentlyContinue)
             Write-Host "   ได้ไลบรารี $($libs.Count) ไฟล์"
             if ($libs.Count -ge 4) {
                 $libs | ForEach-Object { Copy-Item $_.FullName $boostCache -Force }
+                Get-ChildItem (Join-Path $src "stage-boost\lib") -Filter "*.lib" | ForEach-Object { Remove-Item $_.FullName -Force }
                 break
             }
+            Get-Content (Join-Path $logDir ("boost-" + $cand.Version + ".log")) -ErrorAction SilentlyContinue |
+                Select-String -Pattern 'error:|failed|exception|not building' | Select-Object -First 3 |
+                ForEach-Object { Write-Anno ("[boost] " + $_.Line.Trim()) }
         }
     }
 
     Get-ChildItem $boostCache -Filter "libboost_*-mt-x32-1_78.lib" -ErrorAction SilentlyContinue |
         ForEach-Object { Copy-Item $_.FullName $libDir -Force }
+    Get-ChildItem $boostCache -Filter "*.lib" -ErrorAction SilentlyContinue |
+        ForEach-Object { Write-Host "   boost: $($_.Name)" }
 
     $threadLib = Get-ChildItem $libDir -Filter "libboost_thread-vc14?-mt-x32-1_78.lib" -ErrorAction SilentlyContinue |
                  Select-Object -First 1
-    Get-ChildItem $boostCache -Filter "*.lib" -ErrorAction SilentlyContinue |
-        ForEach-Object { Write-Host "   boost: $($_.Name)" }
-    if (-not $threadLib) {
-        Get-ChildItem $logDir -Filter "boost-*.log" -ErrorAction SilentlyContinue |
-            ForEach-Object { Get-Content $_.FullName | Select-String -Pattern 'error:|failed|exception' | Select-Object -First 2 |
-                ForEach-Object { Write-Anno ("[" + $_.Filename + "] " + $_.Line.Trim()) } }
-        throw "ไม่พบ libboost_thread (Boost 1.78 x32)"
-    }
+    if (-not $threadLib) { throw "ไม่พบ libboost_thread (Boost 1.78 x32) — ดู buildlogs/boost-*.log" }
     if ($threadLib.Name -match "vc(\d{3})") { $script:preferredToolset = "v" + $Matches[1] }
     Write-Host "== Boost พร้อม: $($threadLib.Name) -> toolset $($script:preferredToolset)"
 
