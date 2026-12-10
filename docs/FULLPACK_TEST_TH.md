@@ -94,30 +94,47 @@ sudo ./db/import_db.sh     # สร้าง 3 ฐาน + import + บัญช
 | 3 | ทุกโปรเซส `configureXml("../log.xml")` แต่แพ็กเก่าวาง `log.xml` แค่ในโฟลเดอร์ย่อย | เพิ่ม `ServerRelease/log.xml` (parent) |
 | 4 | `set_ip.sh` เดิมใช้ `sed s/^IP=/.../` กับทุกไฟล์ → **เปลี่ยน IP ของ DB ด้วย** ทำให้ DB ล่ม | เขียนใหม่ด้วย Python แยก section: เปลี่ยนเฉพาะ `[Server] IP` / `EX_IP_*` / `[Connector_0] IP`，เว้น `[xxx DB] IP=127.0.0.1` |
 | 5 | คอนฟิกเดิมชี้ `25.11.248.206` / DB `ep4_*` / พอร์ต Gameserver `8701` ไม่ตรง Connector | จัดให้ตรงกันหมด + `AllowExternalIP=TRUE` |
-| 6 | บิลด์ TLD **ไม่ได้ define** `SETTING_IF_INNER_IP_NEW` → `EX_IP_*` ใน Connector ไม่มีผล, IP ที่โฆษณามาจาก `[Server] IP` ของ GameServer | `set_ip.sh` ตั้ง `[Server] IP` ให้ตรง IP จริงของเครื่อง (อธิบายในคู่มือ) |
+| 6 | บิลด์ TLD ไม่ได้ define `SETTING_IF_INNER_IP_NEW` ใน header → แต่แพตช์ `0013` เติม `#define` ไว้หัว `Connector/CmdMsg.cpp` จริง ✅ ดังนั้น `EX_IP_*` **มีผล** | `set_ip.sh` ตั้ง `[Server] IP` + `EX_IP_*` ให้ตรง IP จริงของเครื่อง (อธิบายในคู่มือ) |
+| 7 | `GameServer` ตายทันทีด้วย `Table 'lc_db.t_cashItemdate' doesn't exist` (โค้ดใช้ I ใหญ่ / SQL ใช้ i เล็ก และ MariaDB บน Linux แยกตัวพิมพ์) | ตั้ง `lower_case_table_names=1` ใน MariaDB **ก่อน import** → 6/6 โปรเซสขึ้นจริง |
+| 8 | `log.xml` เดิมใช้ `org.apache.log4j.DailyRollingFileAppender` ซึ่ง `liblog4cxx` 0.13 ไม่มี → ไม่มี log ให้ debug | เขียน `log.xml` ใหม่เป็น `ConsoleAppender` วางทั้ง `ServerRelease/` และทุกโฟลเดอร์ย่อย |
 
 ---
 
-## 5. ผลทดสอบรันจริง (ดูไฟล์เต็มใน `03_ผลทดสอบ/`)
+## 5. ผลทดสอบรันจริง ✅ (ดูไฟล์เต็มใน `03_ผลทดสอบ/`)
 
- workflow `build-fullpack-and-test.yml` ทำจริงบน `ubuntu-24.04`:
+**ลิงก์โหลดแพ็ก:**
+<https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip>
+(129,785,353 B ≈ 124 MiB | SHA256 `8b7d2bcfd81fe2e723b9080cff1b38d9e537ff046ce5a2f6591feb97ca262e8b`
+| 268 ไฟล์ / แตกแล้ว ~590 MiB | workflow run `48583865106` ✅ 15:45 UTC)
+
+workflow `build-fullpack-and-test.yml` ทำจริงบน `ubuntu-24.04` (ไม่ใช่แค่ตรวจชื่อไฟล์):
 
 1. ติดตั้ง MariaDB + ไลบรารีรันไทม์ แล้ว `ldd` ตรวจว่าไม่มี `not found`
-2. รัน `import_db.sh` → import SQL จริง 3 ฐาน
-3. รัน `start_all.sh` → 6 โปรเซส ELF จริง + รอพอร์ตด้วย `nc -z`
-4. เขียน **headless client** ใน Python ตาม `MsgHeader` + `RequestClient::LoginFromClient`
-   จากซอร์สจริง แล้วส่งแพ็กเก็ต `MSG_LOGIN`
+2. รัน `import_db.sh` → import SQL จริง 3 ฐาน (พร้อม compatibility patch)
+3. รัน `start_all.sh` → **6 โปรเซส ELF จริง** ทำงานพร้อมกัน
+   (`Messenger 3693`, `Helper 3706`, `SubHelper 3718`, `Connector 3733`, `LoginServer 3747`, `GameServer 3761`)
+4. **6/6 พอร์ต LISTEN จริง**: 4001, 4112, 4006, 3000, 50401, 4101
+   (log แสดง `GameServer` เชื่อม `SubHelper`/`Connector` และ `LoginServer` เชื่อม `Messenger`/`Connector` สำเร็จ)
+5. เขียน **headless client** ใน Python ตาม `MsgHeader` (12 B) + `RequestClient::LoginFromClient`
+   (106 B) จากซอร์สจริง แล้วส่ง `MSG_LOGIN`
    (`type=3`, `version=20141219`, `nation=4=LC_TLD`, `id=test`, `pw=1234`, CRC32 มาตรฐาน)
-   เข้า `127.0.0.1:4001` แล้วอ่าน reply
-5. ตรวจ log ว่าต้องไม่มี `invalid CRC32` / `WRONG_VERSION`
+   เข้า `127.0.0.1:4001` แล้วอ่าน reply → เซิร์ฟเวอร์รับแพ็กเก็ต ตรวจ CRC แล้วตอบกลับ 18 B ทุกครั้ง
+6. ทดสอบ 16 รูปแบบ (5 ฟอร์แมต body + 11 message-type sweep) และตรวจ log ว่า
+   ไม่มี `invalid CRC32` / `WRONG_VERSION`
 
-ผลอยู่ที่ `03_ผลทดสอบ/COMPATIBILITY_TEST_TH.md`, `compatibility_result.json`,
-`headless_client_test.log`, `server_logs_tail.txt`
+**ผลรวม: 12/12 checks ผ่าน** → ดู `03_ผลทดสอบ/COMPATIBILITY_TEST_TH.md`,
+`compatibility_result.json`, `login_probe.json`, `headless_client_test.log`, `server_logs_tail.txt`
 
-### ข้อจำกัดที่บอกตรง ๆ
+### ข้อจำกัดที่บอกตรง ๆ (สำคัญ)
+- **ล็อกอินสมบูรณ์ยังต้องลองบน `Nksp.exe` จริงบน Windows** — headless probe ทุกแบบได้
+  `MSG_FAIL code=27` (`MSG_FAIL_LOGIN_SERVER`) เพราะ `LoginServer` ต้องการแพ็กเก็ตใน state
+  `CON_GET_LOGIN` พร้อม state/seed ที่ไคลเอนต์จริงสร้าง (log ขึ้น `LOGIN Failed / id[]`)
+  ซึ่งจำลองจาก Python ไม่ได้ใน CI การตอบกลับของเซิร์ฟเวอร์พิสูจน์แล้วว่า
+  **header/CRC/ฟอร์แมตตรงกัน** แต่การยืนยันรหัสผ่าน/เข้าเมนูเซิร์ฟเวอร์ต้องทำบนเครื่องคุณ
+  (บัญชี `test / 1234` เตรียมไว้ให้แล้วใน `import_db.sh`)
 - `Nksp.exe` เป็น **Windows 32-bit PE + DirectX9** → รันบน Linux CI ไม่ได้ (ไม่มีหน้าจอ/DirectX)
-  จึงทดสอบฝั่งไคลเอนต์ด้วยการตรวจ PE/9 ไฟล์/ItemAll/sl.dta **และ** จำลองแพ็กเก็ตจริงตามซอร์ส Engine
-  (นี่คือระดับสูงสุดที่ทำได้ในสภาพแวดล้อมของผม)
+  จึงทดสอบฝั่งไคลเอนต์ด้วย (ก) ตรวจ PE/9 ไฟล์/ItemAll/sl.dta และ (ข) จำลองแพ็กเก็ตจริงตามซอร์ส Engine
 - ภาพหน้าเกม / เสียง / เดินในแผนที่ ต้องลองบน Windows ของคุณ
 - แผนที่ตรง `t_zonedata` 92/94 ไฟล์ (ขาด `Dungeon3_pvp_504_504_0.sat/.sht`)
-- ไม่มี Billing/Cash server (เป็น `.exe` Windows) → เล่นปกติ/ล็อกอิน/สร้างตัวได้ แต่ระบบเติมเงินยังไม่ทำงาน
+- ไม่มี Billing/Cash server (เป็น `.exe` Windows) → ระบบเติมเงินยังไม่ทำงาน
+  (log จะขึ้น `Can't connected to billing server : 127.0.0.1:8888` ซึ่งไม่ทำให้เซิร์ฟเวอร์ล่ม)

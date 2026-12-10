@@ -94,6 +94,46 @@ cd     "02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64" && s
 ```
 `actions/download-artifact@v4` ยังตรวจ SHA256 ของ artifact ต้นทางทั้ง 3 ชุดก่อนนำมารวมด้วย
 
+## 1.4 ⭐⭐⭐ แพ็กเดียว CLIENT+SERVER «วางทับเกมเดิม + ทดสอบรันจริง» (15:45 UTC)
+
+**[⬇️ ดาวน์โหลด `LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip` (124 MiB)](https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip)**
+· [หน้า Release](https://github.com/famoh01/LC-/releases/tag/th2018-full-client-server-v1)
+· SHA256 `8b7d2bcfd81fe2e723b9080cff1b38d9e537ff046ce5a2f6591feb97ca262e8b`
+· 268 ไฟล์ / แตกแล้ว ~590 MiB · workflow `build-fullpack-and-test.yml` run **`48583865106` ✅**
+
+### ไคลเอนต์ฉบับนั้นโหลดจากไหน (คำตอบ)
+`FamHawaii_Complete_TH2018.zip` ใน **Google Drive ของเจ้าของงาน**
+ID `1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM` / **2,185,504,177 B (2.03 GiB)**
+→ <https://drive.google.com/file/d/1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM/view>
+
+ตัวเชื่อม Drive จำกัด 100 MiB และ runner ได้ 404 จึงไม่ย้ายทั้งก้อนเข้าแพ็ก
+แต่จัดเป็น **`01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/`**
+(15 ไฟล์ Win32 G_THAI + `sl.dta` + สำรอง `Bin/` + `Data/ItemAll*.lod`)
+พร้อม **`install_over_client.ps1`** ให้กดทับบนโฟลเดอร์เกมเดิมของคุณ (สำรองของเดิมก่อนเสมอ)
+และ `client_origin.txt` บอกที่มา
+
+### ผลทดสอบรันจริงบน runner (12/12 checks)
+| รายการ | ผล |
+|---|---|
+| ไคลเอนต์ 9/9 ไฟล์, `Nksp.exe` = PE x86, `ItemAll.lod`/`ItemAll_th.lod`, ถอดรหัส `sl.dta` ได้ `FamHawaii 127.0.0.1 4001` | ✅ |
+| 6 ไบนารีเป็น ELF x86-64, `ldd` ไม่มี `not found` | ✅ |
+| import SQL จริง 3 ฐาน (`lc_auth`/`lc_data`/`lc_db`) | ✅ |
+| **6/6 โปรเซส + 6/6 พอร์ต** (4001/4112/4006/3000/50401/4101) | ✅ |
+| headless client ส่ง `MSG_LOGIN` (version 20141219, nation 4, CRC32) → เซิร์ฟเวอร์รับแล้วตอบกลับ 18 B ทุก probe | ✅ |
+| ไม่มี `invalid CRC32` / `WRONG_VERSION` | ✅ |
+
+**บอกตรง ๆ:** headless probe ยังได้ `MSG_FAIL code=27` เพราะ `LoginServer` ต้องการ state/seed
+จาก `Nksp.exe` จริง (Windows + DirectX) ซึ่ง CI ไม่มี → **การล็อกอินสมบูรณ์ต้องลองบนเครื่องคุณ**
+(บัญชี `test / 1234` เตรียมไว้แล้ว) รายละเอียดใน `03_ผลทดสอบ/` และ
+[`docs/FULLPACK_TEST_TH.md`](FULLPACK_TEST_TH.md)
+
+**บั๊กที่แก้จากการทดสอบรอบนี้:** `t_clientversion` ให้ครอบ `20141219` · เติมคอลัมน์ `bg_user`
+ให้ตรง `LC_TLD` · `log.xml` → `ConsoleAppender` (ของเดิมใช้คลาสที่ liblog4cxx 0.13 ไม่มี) ·
+`lower_case_table_names=1` แก้ `GameServer` ตายเพราะ `t_cashItemdate` · `set_ip.sh` ไม่แตะ DB IP ·
+`log.xml` วางที่ parent ด้วย (โค้ดอ่าน `../log.xml`)
+
+---
+
 ## 1.3 ⭐⭐ ชุดเซิร์ฟเวอร์ «พร้อมเล่นจริง» (เพิ่ม 13:01 UTC)
 
 **[⬇️ ดาวน์โหลด `LastChaos_TH2018_SERVER_Playable_Linux_x64.zip` (100 MB)](https://github.com/famoh01/LC-/releases/download/th2018-server-playable-v1/LastChaos_TH2018_SERVER_Playable_Linux_x64.zip)**

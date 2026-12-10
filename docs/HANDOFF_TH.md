@@ -22,6 +22,21 @@
 - **ข้อ 5 เดิม (แผนสำรอง) ไม่ต้องทำแล้ว** — ใช้เป็นความรู้/reference ได้เท่านั้น
 - รายงานฉบับเต็ม: [`docs/REPORT_TH.md`](REPORT_TH.md)
 
+### อัปเดต 15:45 UTC — แพ็กเดียว CLIENT+SERVER + ทดสอบรันจริง ✅
+เจ้าของงานถามว่าไคลเอนต์ฉบับนั้นโหลดจากไหน → **`FamHawaii_Complete_TH2018.zip`** ใน Drive
+(ID `1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM`, 2,185,504,177 B) และให้โหลดมาทับไฟล์ที่คอมไพล์ก่อนทดสอบ
+- **[LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip (124 MiB)](https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip)**
+  workflow `build-fullpack-and-test.yml` run `48583865106` ✅ | SHA256 `8b7d2bcfd81f...ca262e8b`
+- ภายใน `01_CLIENT__วางทับบนเกมเดิม.../` (15 ไฟล์ + `sl.dta` + `Bin/` + `Data/ItemAll*.lod`),
+  `install_over_client.ps1`, `client_origin.txt`, `02_SERVER__.../`, `03_ผลทดสอบ/`, คู่มือ
+- ทดสอบจริงบน runner: MariaDB + 6 ELF + **6/6 พอร์ต** + headless client ส่ง `MSG_LOGIN` แล้วได้ reply
+  → **12/12 checks** (รายละเอียด [`FULLPACK_TEST_TH.md`](FULLPACK_TEST_TH.md))
+- บั๊กที่เจอและแก้จากการรันจริง: `t_clientversion` 0..25000 ไม่ครอบ 20141219 · `bg_user` ขาดคอลัมน์ LC_TLD ·
+  `log.xml` ใช้คลาส log4j เก่า · `../log.xml` หาไม่เจอ · `GameServer` ตายเพราะ `t_cashItemdate` case-sensitive
+  (แก้ด้วย `lower_case_table_names=1`) · `set_ip.sh` เดิมเปลี่ยน IP ของ DB ด้วย
+- ⚠️ ข้อจำกัด: ล็อกอินสมบูรณ์ยังต้องลองบน `Nksp.exe`/Windows (headless ได้ `MSG_FAIL 27` =
+  ต้องการ state/seed จากไคลเอนต์จริง) — บอกเจ้าของงานตรง ๆ แล้ว
+
 ### อัปเดต 13:01 UTC — ชุดเซิร์ฟเวอร์ «พร้อมเล่นจริง»
 เจ้าของงานแจ้งว่าต้องการเซิร์ฟเวอร์ที่เปิดเล่นได้จริง (ไม่ใช่แค่ 6 ไบนารี) และแนบ
 Windows Server Pack 2 ไฟล์มาเทียบ → ผมประกอบแพ็กใหม่แล้ว:
