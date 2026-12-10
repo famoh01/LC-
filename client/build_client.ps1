@@ -144,16 +144,23 @@ function Invoke-Build {
 
         foreach ($cand in $candidates) {
             Write-Host "== build Boost ด้วย cl $($cand.Version)"
+            # แปลงชื่อเวอร์ชัน MSVC (เช่น 14.29.30133) เป็นชื่อ toolset ของ b2 (14.2) และ vcvars (14.29)
+            $vparts = $cand.Version.Split(".")
+            $bjVer = "14." + $vparts[1].Substring(0, 1)
+            $vcvarsVer = "14." + $vparts[1]
             $userJam = Join-Path $env:RUNNER_TEMP "user-config.jam"
-            Set-Content -Path $userJam -Value ("using msvc : : `"" + $cand.Cl + "`" ;") -Encoding ASCII
+            $jamText = "using msvc : $bjVer : `"" + $cand.Cl + "`" ;"
+            Set-Content -Path $userJam -Value $jamText -Encoding ASCII
+            Write-Host "   user-config.jam: $jamText"
+            Write-Host "   vcvars เวอร์ชัน: $vcvarsVer"
             $bat = Join-Path $env:RUNNER_TEMP "build_boost.bat"
             $lines = @(
                 "@echo off",
-                "call `"$vcvars`" x86",
+                "call `"$vcvars`" x86 -vcvars_ver=$vcvarsVer",
                 "cd /d `"$src`"",
                 "if not exist b2.exe call bootstrap.bat",
                 "if exist project-config.jam del project-config.jam",
-                "b2.exe --user-config=`"$userJam`" --ignore-site-config -j4 --with-thread --with-system --with-chrono --with-date_time variant=release link=static runtime-link=shared threading=multi address-model=32 toolset=msvc --stagedir=stage-boost stage",
+                "b2.exe --user-config=`"$userJam`" --ignore-site-config -j4 --with-thread --with-system --with-chrono --with-date_time variant=release link=static runtime-link=shared threading=multi address-model=32 toolset=msvc-$bjVer --stagedir=stage-boost stage",
                 "exit /b %ERRORLEVEL%"
             )
             Set-Content -Path $bat -Value $lines -Encoding ASCII
