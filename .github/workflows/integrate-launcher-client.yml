@@ -36,6 +36,31 @@ jobs:
           path: dl/launcher
           run-id: '48610545095'
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Checkout client web component source at a fixed revision
+        uses: actions/checkout@v4
+        with:
+          repository: tx00100xt/LCSources-D3D9
+          ref: 7df9db801634f3f8b9ada9d4599a05d1b39deebb
+          path: web-source
+          sparse-checkout: VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build missing CWebPage Win32 component only
+        shell: pwsh
+        run: |
+          $project = 'web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage/CWebPage.vcxproj'
+          msbuild $project /m /nologo /v:m /p:Configuration=LCRelease /p:Platform=Win32 /p:PlatformToolset=v142 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false 2>&1 | Tee-Object -FilePath cwebpage-build.log
+          if ($LASTEXITCODE -ne 0) {
+            $errors = (Get-Content cwebpage-build.log | Select-String -Pattern 'error|fatal' | Select-Object -Last 8) -join ' | '
+            Write-Output "::error::CWebPage build failed: $errors"
+            exit $LASTEXITCODE
+          }
+          $dll = Get-ChildItem web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage -Filter CWebPage.dll -Recurse -File | Select-Object -First 1
+          if (!$dll) { throw 'CWebPage build did not produce CWebPage.dll' }
+          $bytes = [IO.File]::ReadAllBytes($dll.FullName); $offset=[BitConverter]::ToInt32($bytes,60)
+          if ([BitConverter]::ToUInt16($bytes,$offset+4) -ne 0x14c) { throw 'CWebPage.dll is not x86' }
+          New-Item -ItemType Directory -Force dl/web | Out-Null
+          Copy-Item $dll.FullName dl/web/CWebPage.dll -Force
+          Write-Output "::notice::Built x86 CWebPage.dll from pinned source ($($dll.Length) bytes)"
       - name: Assemble diagnostic overlay
         shell: pwsh
         run: |
@@ -44,6 +69,7 @@ jobs:
           if (!$client) { throw 'Client artifact missing Nksp.exe' }
           New-Item -ItemType Directory -Force work/source/Bin,work/source/Data,work/game/Bin,work/game/Data,work/report | Out-Null
           Copy-Item "$client/*" work/source/Bin/ -Recurse -Force
+          Copy-Item dl/web/CWebPage.dll work/source/Bin/CWebPage.dll -Force
           $lods = @(Get-ChildItem dl/item -Filter 'ItemAll*.lod' -Recurse -File)
           if (!$lods.Count) { throw 'ItemAll artifact missing' }
           $lods | ForEach-Object { Copy-Item $_.FullName work/source/Data/ -Force }
@@ -55,7 +81,7 @@ jobs:
           Copy-Item launcher/launcher.json work/game/ -Force
           @'
           DIAGNOSTIC OVERLAY ONLY. NOT A COMPLETE GAME CLIENT. NOT READY FOR PLAYERS.
-          Includes the compiled Win32 client binaries, ItemAll data, and experimental launcher.
+          Includes compiled Win32 client binaries, a separately built CWebPage.dll, ItemAll data, and experimental launcher.
           Missing full game assets. ManifestUrl is intentionally blank. No patch host configured.
           Test results do not establish Windows game startup, login, or server compatibility.
           Do not copy over a production installation. See diagnostic result and launcher/README_TH.md.
