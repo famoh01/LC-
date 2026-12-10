@@ -115,7 +115,7 @@ jobs:
                 Write-Output "::notice::Live stack: $($stackText.Replace('%','%25'))"
               }
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-              return
+              throw 'Client startup is unverified or blocked; diagnostic does not pass gameplay readiness.'
             }
             Write-Output "::notice::Nksp exited with $($p.ExitCode); waiting for Windows crash dump."
             for ($i=0; $i -lt 20; $i++) { if (Get-ChildItem $dumpdir -Filter '*.dmp' -File) { break }; Start-Sleep -Seconds 2 }
@@ -129,6 +129,7 @@ jobs:
             $d=Start-Process -FilePath $cdb -ArgumentList @('-z',('"'+$dump.FullName+'"'),'-c','".exr -1; .ecxr; kv; .echo ORIGINAL_EXCEPTION_POINTERS; dd @ebx L2; .exr poi(@ebx); .cxr poi(@ebx+4); .echo THROWN_ERROR_TEXT; dd @ebx L2; da poi(@ebx); kv; lm; q"') -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
             if (!$d.WaitForExit(90000)) { Stop-Process -Id $d.Id -Force -ErrorAction SilentlyContinue; throw 'Dump analysis timed out' }
             Write-Output "::notice::Debugger analysis exit $($d.ExitCode)"
+            throw "Game exited with $($p.ExitCode); startup failed"
           } finally {
             Get-Process Nksp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             Remove-NetFirewallRule -DisplayName 'TH2018 debugger block game outbound' -ErrorAction SilentlyContinue
