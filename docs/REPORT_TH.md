@@ -12,11 +12,13 @@
 | # | งาน | artifact | run ที่เขียว | ลิงก์ดาวน์โหลด |
 |---|---|---|---|---|
 | 1 | เซิร์ฟเวอร์ Linux x64 | `server-bin-linux-x64` | `48412658723` (ต้นฉบับ) / `48522205387` (main ล่าสุด) | [run 48412658723](https://github.com/famoh01/LC-/actions/runs/48412658723/artifacts/16339891243) · [run 48522205387](https://github.com/famoh01/LC-/actions/runs/48522205387/artifacts/16393613130) |
-| 2 | ไคลเอนต์ Win32 **G_THAI** | `client-win32-thai` | `48517844347` (เขียวครั้งแรก) / `48527335147` (branch นี้, ดูหมายเหตุด้านล่าง) | [run 48517844347](https://github.com/famoh01/LC-/actions/runs/48517844347/artifacts/16393543838) · จะแทนที่ด้วยลิงก์ run ของ branch นี้เมื่อเขียว |
+| 2 | ไคลเอนต์ Win32 **G_THAI** | `client-win32-thai` | ✅ **`48527335147`** (branch นี้, เขียว 11:07 UTC) / `48517844347` (เขียวครั้งแรก) | **[run 48527335147](https://github.com/famoh01/LC-/actions/runs/48527335147/artifacts/16399925384)** · [run 48517844347](https://github.com/famoh01/LC-/actions/runs/48517844347/artifacts/16393543838) |
 | 3 | ItemAll.lod ไอเท็มครบ | `client-itemAll-lod` | `48412659192` (ต้นฉบับ) / `48522205481` (main ล่าสุด) | [run 48412659192](https://github.com/famoh01/LC-/actions/runs/48412659192/artifacts/16339660538) · [run 48522205481](https://github.com/famoh01/LC-/actions/runs/48522205481/artifacts/16393585847) |
 
-> หมายเหตุ: run `48527335147` คือรอบที่ push การแก้ไขขึ้น branch `arena/0842e8b5-lc`
-> (เริ่ม 10:39 UTC, ใช้เวลา ~25–47 นาที) — รายงานฉบับนี้จะอัปเดตลิงก์เป็น artifact ของ run ดังกล่าวเมื่อจบ
+> **artifact ที่แนะนำให้โหลดคือ run `48527335147`** (7,403,110 ไบต์, 15 ไฟล์)
+> workflow ยืนยันด้วย annotation `client-win32-thai: 15 ไฟล์, ครบ 9/9 ตามสเปก`
+> และสคริปต์ build ยืนยัน `สร้างครบทุกไฟล์ที่ต้องการ (PE x86 ทั้ง 9 ไฟล์)`
+> ใช้เวลา 10:39–11:07 UTC (~27 นาที) บน `windows-2022`
 
 ### วิธีดาวน์โหลด (สำคัญ)
 
@@ -31,7 +33,7 @@
 - ถ้าใช้เครื่องตัวเองและล็อกอิน `gh` แล้ว ใช้คำสั่งนี้ได้:
   ```bash
   gh run download 48522205387 -n server-bin-linux-x64
-  gh run download <run-client> -n client-win32-thai
+  gh run download 48527335147 -n client-win32-thai
   gh run download 48522205481 -n client-itemAll-lod
   ```
 - artifact เก็บไว้ 90 วัน (`client-build-logs` / `server-build-logs` เก็บ 30 วัน)
@@ -49,9 +51,13 @@ build บน `ubuntu-24.04` ด้วย `g++ -std=gnu++11 -O1 -DLC_TLD=4` ห�
 ครบ **9 ไฟล์ตามสเปก**:
 
 ```
-Nksp.exe   Engine.dll   EntitiesMP.dll   GameMP.dll   Shaders.dll
-ogg.dll    vorbis.dll   vorbisfile.dll   d3dx9_43.dll
+Nksp.exe         352,256    Engine.dll       9,534,464
+EntitiesMP.dll 2,563,584    GameMP.dll          93,184
+Shaders.dll       87,552    ogg.dll             19,968
+vorbis.dll       661,504    vorbisfile.dll      33,280
+d3dx9_43.dll   2,001,304
 ```
+(ตัวเลข = ไบต์ จาก annotation ของ run `48527335147`, ตรวจแล้วเป็น PE x86 ทุกไฟล์)
 
 artifact ยังมี DLL ตัวอื่นที่ msbuild สร้างมาด้วย (เช่น `libogg.dll`, `libvorbis.dll`,
 `libvorbisfile.dll`, `D3DX9_43.dll`, `D3DCompiler_43.dll`, …) — **ตั้งใจเก็บไว้** เพราะ

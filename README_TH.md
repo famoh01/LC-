@@ -12,7 +12,8 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 
 **สถานะ 2026-12-10:** ทั้ง 3 workflow เขียวแล้ว ✅
 (งาน 1 run `48412658723` / `48522205387`, งาน 3 run `48412659192` / `48522205481`,
-งาน 2 run `48517844347` และ run ของ branch `arena/0842e8b5-lc`)
+งาน 2 run **`48527335147`** บน branch `arena/0842e8b5-lc` เขียว 11:07 UTC /
+`48517844347` รอบก่อนหน้า)
 รายงานและลิงก์ดาวน์โหลดดูที่ [`docs/REPORT_TH.md`](docs/REPORT_TH.md)
 
 ---
@@ -87,7 +88,7 @@ gh workflow run build-itemall.yml --ref arena/0842e8b5-lc
 
 ```bash
 gh run download 48522205387 -n server-bin-linux-x64
-gh run download <run-client>  -n client-win32-thai
+gh run download 48527335147 -n client-win32-thai
 gh run download 48522205481 -n client-itemAll-lod
 ```
 

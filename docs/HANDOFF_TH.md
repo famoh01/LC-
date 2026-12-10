@@ -17,7 +17,8 @@
   artifact `client-win32-thai` มีครบ 9 ไฟล์ตามสเปก + DLL `lib*` ที่ Engine โหลดจริง
 - branch ปัจจุบัน `arena/0842e8b5-lc` แก้ตาราง rename ให้ตรงชื่อจริง, เพิ่มตรวจ PE x86,
   เพิ่ม dump log เสียงลง annotation และให้ workflow ตรวจ 9/9 ก่อนอัปโหลด
-  → run `48527335147` กำลังรัน (เริ่ม 10:39 UTC)
+  → **run `48527335147` = success 11:07 UTC** (artifact id `16399925384`, 7,403,110 B, 15 ไฟล์)
+  annotation: `client-win32-thai: 15 ไฟล์, ครบ 9/9 ตามสเปก`
 - **ข้อ 5 เดิม (แผนสำรอง) ไม่ต้องทำแล้ว** — ใช้เป็นความรู้/reference ได้เท่านั้น
 - รายงานฉบับเต็ม: [`docs/REPORT_TH.md`](REPORT_TH.md)
 
@@ -49,7 +50,7 @@ repo **ไม่ได้เก็บซอร์สทั้งก้อน** �
 ผ่านแล้วทั้ง 9 ไฟล์: `Engine.dll`, `EntitiesMP.dll`, `GameMP.dll`, `Shaders.dll`, `Nksp.exe`,
 `ogg.dll`, `vorbis.dll`, `vorbisfile.dll`, `d3dx9_43.dll`
 
-run `48517844347` = **success** แล้ว (ดูหัวข้อ 0) / run `48527335147` = รอบยืนยันบน branch ปัจจุบัน
+run `48517844347` = **success** แล้ว (ดูหัวข้อ 0) / run `48527335147` = **success** บน branch ปัจจุบัน
 ดาวน์โหลด `client-win32-thai` ได้เลย ไม่ต้องไปข้อ 5
 
 ---
