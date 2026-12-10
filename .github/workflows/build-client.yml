@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: boost-cache
-          key: boost-1.78-msvc142-x32-v1
+          key: boost-1.78-msvc142-x32-v2
 
       - name: msvc dev shell (x86)
         uses: ilammy/msvc-dev-cmd@v1
