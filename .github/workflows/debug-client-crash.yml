@@ -1,0 +1,91 @@
+name: debug-compiled-client-crash
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/debug-client-crash.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  debug:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Locate or install Microsoft debugger
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $cdb='C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          if (!(Test-Path $cdb)) {
+            $setup=Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2173743' -OutFile $setup
+            $signature=Get-AuthenticodeSignature $setup
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft') { throw 'Untrusted Windows SDK installer signature' }
+            $p=Start-Process $setup -ArgumentList '/features OptionId.WindowsDesktopDebuggers /quiet /norestart' -Wait -PassThru
+            if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "SDK debugger install failed: $($p.ExitCode)" }
+          }
+          if (!(Test-Path $cdb)) { throw 'No x86 cdb.exe found' }
+          Write-Output "::notice::Found Microsoft x86 debugger at $cdb"
+      - name: Download diagnostic full-client snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Unpack and run compiled Nksp under debugger
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force work/client,work/report | Out-Null
+          $zip=Get-ChildItem dl -Filter '*.zip' -File | Select-Object -First 1
+          if (!$zip) { throw 'Diagnostic client snapshot not found' }
+          if ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne '348a832649985187a1ea695320bc4af3306bcff0eed1341c06a4dde0e107f741') { throw 'Diagnostic snapshot checksum mismatch' }
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          $exe=Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1
+          if (!$exe) { throw 'Compiled client executable missing' }
+          if ($exe.Directory.Name -ine 'Bin') { throw 'Unexpected compiled client path' }
+          New-NetFirewallRule -DisplayName 'TH2018 debugger block game outbound' -Direction Outbound -Action Block -Program $exe.FullName -Profile Any | Out-Null
+          $commands=Join-Path (Resolve-Path work/report).Path 'commands.txt'
+          @'
+          sxe -c ".exr -1; r; kv; lm; q" 0xc0000409
+          g
+          '@ | Set-Content $commands -Encoding ascii
+          $cdb='C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          $out=Join-Path (Resolve-Path work/report).Path 'cdb-out.txt'
+          $err=Join-Path (Resolve-Path work/report).Path 'cdb-err.txt'
+          $env:_NT_SYMBOL_PATH="srv*$env:RUNNER_TEMP\symbols*https://msdl.microsoft.com/download/symbols"
+          try {
+            $p=Start-Process -FilePath $cdb -ArgumentList @('-lines','-cf',('"'+$commands+'"'),('"'+$exe.FullName+'"'),'fkzktlfgod!') -WorkingDirectory $exe.Directory.FullName -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            if (!$p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw 'Debugger timed out' }
+            Write-Output "::notice::Debugger process exit $($p.ExitCode)"
+          } finally {
+            Get-Process Nksp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Remove-NetFirewallRule -DisplayName 'TH2018 debugger block game outbound' -ErrorAction SilentlyContinue
+          }
+      - name: Summarize debugger output
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path work/report/cdb-out.txt) {
+            $text=Get-Content work/report/cdb-out.txt -Raw
+            if ($text) {
+              $tail=($text -split "`n" | Select-Object -Last 90) -join ' | '
+              $tail=$tail.Replace('%','%25').Replace("`r",'%0D').Replace("`n",'%0A')
+              if ($tail.Length -gt 12000) { $tail=$tail.Substring($tail.Length-12000) }
+              Write-Output "::notice::CDB output: $tail"
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-crash-debug-report
+          path: work/report/
+          if-no-files-found: warn
+          retention-days: 30
