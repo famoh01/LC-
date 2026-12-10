@@ -1,0 +1,30 @@
+name: read-transfer-diagnostic
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/read-transfer-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: transferred-client-windows-diagnostic
+          path: report
+          run-id: '48631780037'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Summarize diagnostic files
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          for p in pathlib.Path('report').rglob('*'):
+              if p.is_file():
+                  print('FILE:',p.name,'BYTES:',p.stat().st_size)
+                  if p.suffix in ('.txt','.json','.log') and p.stat().st_size < 50000:
+                      text=p.read_text(encoding='utf-8-sig',errors='replace')
+                      text=' '.join(text.split())[:5000]
+                      print('::notice::'+p.name+' '+text.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+          PY

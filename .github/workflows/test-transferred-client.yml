@@ -121,6 +121,17 @@ jobs:
             Write-Output "::notice::HTTPS=$($r.https); Launcher=$($r.launcher); Repair=$($r.repair); Game=$($r.game); gameUI=$($r.gameUi -join ' | ')"
             if ($r.errors) { Write-Output "::error::Game test: $($r.errors -join ' | ')" }
           }
+      - name: Treat early game process exit as failed startup
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path work/report/nksp-probe.json) {
+            $probe=Get-Content work/report/nksp-probe.json -Raw | ConvertFrom-Json
+            if (!$probe.started -or $probe.observed -eq 'exited within 15 seconds' -or $probe.error) {
+              Write-Output "::error::Nksp exited early or failed to start; exit=$($probe.exitCode); $($probe.error)"
+              exit 1
+            }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
