@@ -1,0 +1,117 @@
+# รายงานสรุปงาน — LastChaos TH2018 (FamHawaii)
+
+**วันที่:** 2026-12-10 (UTC)
+**repo:** https://github.com/famoh01/LC-
+**branch ส่งงาน:** `arena/0842e8b5-lc`
+**สถานะรวม:** งานที่ 1 ✅ / งานที่ 2 ✅ / งานที่ 3 ✅
+
+---
+
+## 1. ลิงก์ดาวน์โหลด artifact ทั้ง 3 ชุด
+
+| # | งาน | artifact | run ที่เขียว | ลิงก์ดาวน์โหลด |
+|---|---|---|---|---|
+| 1 | เซิร์ฟเวอร์ Linux x64 | `server-bin-linux-x64` | `48412658723` (ต้นฉบับ) / `48522205387` (main ล่าสุด) | [run 48412658723](https://github.com/famoh01/LC-/actions/runs/48412658723/artifacts/16339891243) · [run 48522205387](https://github.com/famoh01/LC-/actions/runs/48522205387/artifacts/16393613130) |
+| 2 | ไคลเอนต์ Win32 **G_THAI** | `client-win32-thai` | `48517844347` (เขียวครั้งแรก) / `48527335147` (branch นี้, ดูหมายเหตุด้านล่าง) | [run 48517844347](https://github.com/famoh01/LC-/actions/runs/48517844347/artifacts/16393543838) · จะแทนที่ด้วยลิงก์ run ของ branch นี้เมื่อเขียว |
+| 3 | ItemAll.lod ไอเท็มครบ | `client-itemAll-lod` | `48412659192` (ต้นฉบับ) / `48522205481` (main ล่าสุด) | [run 48412659192](https://github.com/famoh01/LC-/actions/runs/48412659192/artifacts/16339660538) · [run 48522205481](https://github.com/famoh01/LC-/actions/runs/48522205481/artifacts/16393585847) |
+
+> หมายเหตุ: run `48527335147` คือรอบที่ push การแก้ไขขึ้น branch `arena/0842e8b5-lc`
+> (เริ่ม 10:39 UTC, ใช้เวลา ~25–47 นาที) — รายงานฉบับนี้จะอัปเดตลิงก์เป็น artifact ของ run ดังกล่าวเมื่อจบ
+
+### วิธีดาวน์โหลด (สำคัญ)
+
+1. เปิดเบราว์เซอร์ไปที่ <https://github.com/famoh01/LC-/actions>
+2. เลือก workflow (`build-server` / `build-client` / `build-itemall`) แล้วคลิก **run** ที่เขียวตามตารางข้างบน
+3. เลื่อนลงล่างสุด หัวข้อ **Artifacts** แล้วคลิกชื่อ artifact เพื่อดาวน์โหลด `.zip`
+   (หรือเปิดลิงก์ในตารางซึ่งพาไปหน้า artifact นั้นโดยตรง แล้วกดปุ่มดาวน์โหลด)
+4. แตก zip วางไฟล์ลงโฟลเดอร์เกม/เซิร์ฟเวอร์ตามปกติ
+
+- ในพื้นที่ทำงานของ Agent (sandbox) **ดาวน์โหลด artifact ไม่ได้** เพราะเครือข่ายบล็อก `blob.core.windows.net`
+  จึงต้องโหลดจากเบราว์เซอร์ของเจ้าของงานเท่านั้น
+- ถ้าใช้เครื่องตัวเองและล็อกอิน `gh` แล้ว ใช้คำสั่งนี้ได้:
+  ```bash
+  gh run download 48522205387 -n server-bin-linux-x64
+  gh run download <run-client> -n client-win32-thai
+  gh run download 48522205481 -n client-itemAll-lod
+  ```
+- artifact เก็บไว้ 90 วัน (`client-build-logs` / `server-build-logs` เก็บ 30 วัน)
+
+---
+
+## 2. สิ่งที่ส่งมอบในแต่ละชุด
+
+### งานที่ 1 — `server-bin-linux-x64` (4.24 MB)
+`LoginServer`, `Messenger`, `Connector`, `Helper`, `SubHelper`, `GameServer`
++ `build_manifest.json` (ขนาด + sha256)
+build บน `ubuntu-24.04` ด้วย `g++ -std=gnu++11 -O1 -DLC_TLD=4` หลังใส่แพตช์ `0001..0014`
+
+### งานที่ 2 — `client-win32-thai` (ไคลเอนต์ 32-bit, G_THAI)
+ครบ **9 ไฟล์ตามสเปก**:
+
+```
+Nksp.exe   Engine.dll   EntitiesMP.dll   GameMP.dll   Shaders.dll
+ogg.dll    vorbis.dll   vorbisfile.dll   d3dx9_43.dll
+```
+
+artifact ยังมี DLL ตัวอื่นที่ msbuild สร้างมาด้วย (เช่น `libogg.dll`, `libvorbis.dll`,
+`libvorbisfile.dll`, `D3DX9_43.dll`, `D3DCompiler_43.dll`, …) — **ตั้งใจเก็บไว้** เพราะ
+`Engine/Sound/SoundDecoder.cpp` โหลดจริงด้วย `LoadLibrary("libvorbisfile.dll")` และ DLL นั้น
+import ต่อไปยัง `libvorbis.dll` / `libogg.dll` การมีทั้งชื่อสั้นและชื่อ `lib*` จึงทำให้
+ทั้งสเปก 9 ไฟล์และการเล่นเสียง OGG ทำงานพร้อมกัน
+
+### งานที่ 3 — `client-itemAll-lod` (444 KB)
+`ItemAll.lod` (5,024,314 ไบต์ / 11,190 รายการ), `ItemAll_th.lod`, `abi_check.txt`, log ตรวจสอบ
+สร้างจาก `t_item` ใน `server_sql/01_data.sql.xz` ด้วย `tools/make_itemall_lod.py`
+และตรวจ ABI ด้วย `tools/check_itemstruct.cpp`
+
+---
+
+## 3. สิ่งที่แก้ในรอบนี้ (งานที่ 2)
+
+**สาเหตุที่เคยแดง:** msbuild build สำเร็จทุกโปรเจกต์แล้ว (log `main-v142 exit = 0`) แต่
+สคริปต์ตรวจไม่เจอ `ogg.dll` / `vorbis.dll` / `vorbisfile.dll` จึง throw
+`ขาดไฟล์: ogg.dll, vorbis.dll, vorbisfile.dll`
+
+เมื่ออ่าน job log ทั้งก้อนพบว่า `.vcxproj` ตั้ง `<ProjectName>libogg</ProjectName>` ฯลฯ
+ทำให้ไฟล์ที่สร้างจริงคือ **`libogg.dll` / `libvorbis.dll` / `libvorbisfile.dll`**
+(ไม่ใช่ `libogg_dynamic.dll` ตามที่สคริปต์เดาสาเหตุไว้) และ CustomBuildStep ของโปรเจกต์
+ใช้ `$(InputName)` ที่ MSBuild รุ่นใหม่ไม่มี → ไม่ได้เปลี่ยนชื่อเป็นชื่อสั้นให้เกม
+
+**การแก้:**
+
+1. `client/build_client.ps1`
+   - แก้ตาราง rename ให้รองรับชื่อจริง `libogg.dll` / `libvorbis.dll` / `libvorbisfile.dll`
+     (ยังเก็บ `lib*_dynamic.dll` ไว้เป็นทางเลือกสำหรับซอร์สอัปสตรีมรุ่นอื่น)
+   - คง **ชั้นสำรองข้อ 4.2**: ถ้าชื่อสั้นยังขาด ให้คอมไพล์เองด้วย `cl /O2 /MD /LD`
+     จาก `libogg/src/*.c` + `libvorbis/lib/*.c` + `.def` ของแต่ละตัว
+     DLL ที่ได้ import หา `ogg.dll` / `vorbis.dll` ตรง ๆ (ไม่ติดชื่อ `lib*`)
+   - เพิ่ม `Test-PeBinary` ตรวจว่าทั้ง 9 ไฟล์เป็น PE **x86** จริง (`MZ` + `PE\0\0` +
+     `IMAGE_FILE_MACHINE_I386`) กันไฟล์เขียนไม่เสร็จ
+   - เพิ่ม `Emit-AudioLogDetail` รวมท้าย log ของ `libs-libogg_dynamic-*.log`,
+     `libs-libvorbis_dynamic-*.log`, `libs-libvorbisfile_dynamic-*.log` และ `*-cl.log`
+     ลง annotation เดียว (แก้จุดที่ handoff ข้อ 5.1 บ่นว่าเดิมเห็นแค่ 8 บรรทัดแรก)
+   - ออก `::notice::CLIENT 9/9 OK: ...` พร้อมขนาดไฟล์ทุกตัว
+
+2. `.github/workflows/build-client.yml`
+   - ก่อนอัปโหลด artifact ให้ตรวจชื่อ 9 ไฟล์แบบไม่สนตัวพิมพ์ใหญ่/เล็ก
+     (สำคัญเพราะ NuGet ให้ไฟล์มาเป็น `D3DX9_43.dll`) ถ้าขาดให้ throw ทันที
+   - ออก `::notice::` สรุปจำนวนไฟล์และรายชื่อ 9/9
+
+**สิ่งที่ไม่ได้ถอยกลับ (ยังคงอยู่ตาม handoff):**
+Boost 1.78 x86 vc142 ผ่าน `user-config.jam`, ecc มี `/DYYSTYPE_IS_TRIVIAL=1` +
+`/DYYMAXDEPTH=1000000`, `Nksp.rc` ใช้ `winres.h`, `G_USA → G_THAI` ใน 5 โปรเจกต์,
+ตัด `_AFXDLL`, แก้ซอร์สด้วย `client/fix_gthai_sources.py` (ระดับ byte, ไม่ใช้ `git apply`),
+d3dx9 จาก NuGet `Microsoft.DXSDK.D3DX` 9.29.952.8
+
+---
+
+## 4. วิธีรันซ้ำ (ถ้าต้องการ)
+
+```bash
+gh workflow run build-client.yml --ref arena/0842e8b5-lc
+# หรือ push เปลี่ยนแปลงใน client/** หรือ .github/workflows/build-client.yml
+```
+
+แต่ละรอบใช้ runner `windows-2022` ~25–47 นาที (Engine มีไฟล์เยอะ)
+workflow `build-server` / `build-itemall` จะไม่รันซ้ำตอน push นี้ เพราะแก้เฉพาะ `client/**`
+และ workflow ของงานที่ 2 — ประหยัด runner ตามที่แจ้งไว้

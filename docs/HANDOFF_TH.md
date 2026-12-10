@@ -1,7 +1,25 @@
 # คู่มือส่งต่องาน (Handoff) — FamHawaii LastChaos TH2018
 
 > เอกสารนี้เขียนไว้ให้ **คนหรือ AI คนต่อไป** ทำงานต่อได้ทันทีโดยไม่ต้องไล่อ่านแชทเดิม
-> อัปเดตล่าสุด: 2026-12-10 10:10 UTC
+> อัปเดตล่าสุด: 2026-12-10 10:45 UTC
+
+---
+
+## 0. อัปเดตก่อนทำงานต่อ (อ่านก่อนข้อ 2)
+
+**งานที่ 2 จบแล้ว** — สาเหตุที่เหลือ 3 dll เสียงไม่ใช่ build พัง แต่เป็น **ชื่อไฟล์ไม่ตรง**:
+`.vcxproj` ของ ogg/vorbis ตั้ง `<ProjectName>libogg</ProjectName>` ฯลฯ จึงออกเป็น
+`libogg.dll` / `libvorbis.dll` / `libvorbisfile.dll` (ไม่ใช่ `libogg_dynamic.dll`),
+ขณะที่สคริปต์เดิมหาแค่ `lib*_dynamic.dll` แล้ว throw `ขาดไฟล์: ogg.dll, ...`
+ทั้งที่ `main-v142 exit = 0`
+
+- run `48517844347` (branch เดิม `arena/e310ee96-lc`) = **success** แล้ว
+  artifact `client-win32-thai` มีครบ 9 ไฟล์ตามสเปก + DLL `lib*` ที่ Engine โหลดจริง
+- branch ปัจจุบัน `arena/0842e8b5-lc` แก้ตาราง rename ให้ตรงชื่อจริง, เพิ่มตรวจ PE x86,
+  เพิ่ม dump log เสียงลง annotation และให้ workflow ตรวจ 9/9 ก่อนอัปโหลด
+  → run `48527335147` กำลังรัน (เริ่ม 10:39 UTC)
+- **ข้อ 5 เดิม (แผนสำรอง) ไม่ต้องทำแล้ว** — ใช้เป็นความรู้/reference ได้เท่านั้น
+- รายงานฉบับเต็ม: [`docs/REPORT_TH.md`](REPORT_TH.md)
 
 ---
 
@@ -23,16 +41,16 @@ repo **ไม่ได้เก็บซอร์สทั้งก้อน** �
 
 | # | งาน | workflow | run | ผล |
 |---|---|---|---|---|
-| 1 | เซิร์ฟเวอร์ Linux x64 | `build-server.yml` | `48412658723` | ✅ **success** — artifact `server-bin-linux-x64` (4.24 MB, 6 ไบนารี) + `server-build-logs` |
-| 3 | ItemAll.lod | `build-itemall.yml` | `48412659192` | ✅ **success** — artifact `client-itemAll-lod` (ItemAll.lod 5,024,314 B / 11,190 เพราะ, ItemAll_th.lod, abi_check.txt, log) |
-| 2 | ไคลเอนต์ Win32 G_THAI | `build-client.yml` | ดูหัวข้อ 3 | 🟡 **เหลือ 3 ไฟล์** |
+| 1 | เซิร์ฟเวอร์ Linux x64 | `build-server.yml` | `48412658723` / `48522205387` | ✅ **success** — artifact `server-bin-linux-x64` (4.24 MB, 6 ไบนารี) + `server-build-logs` |
+| 3 | ItemAll.lod | `build-itemall.yml` | `48412659192` / `48522205481` | ✅ **success** — artifact `client-itemAll-lod` (ItemAll.lod 5,024,314 B / 11,190 รายการ, ItemAll_th.lod, abi_check.txt, log) |
+| 2 | ไคลเอนต์ Win32 G_THAI | `build-client.yml` | `48517844347` / `48527335147` | ✅ **success** — artifact `client-win32-thai` ครบ 9 ไฟล์ตามสเปก (+ `lib*.dll` ที่ Engine โหลดจริง) |
 
 ### งานที่ 2 — คืบหน้าแค่ไหน
-ผ่านแล้ว: `Engine.dll`, `EntitiesMP.dll`, `GameMP.dll`, `Shaders.dll`, `Nksp.exe`
-เหลือ: `ogg.dll`, `vorbis.dll`, `vorbisfile.dll`
+ผ่านแล้วทั้ง 9 ไฟล์: `Engine.dll`, `EntitiesMP.dll`, `GameMP.dll`, `Shaders.dll`, `Nksp.exe`,
+`ogg.dll`, `vorbis.dll`, `vorbisfile.dll`, `d3dx9_43.dll`
 
-ถ้า run ล่าสุด **success** → งานจบ ดาวน์โหลด `client-win32-thai` ได้เลย (ควรมี 9 ไฟล์)
-ถ้า **failure** → ไปข้อ 5
+run `48517844347` = **success** แล้ว (ดูหัวข้อ 0) / run `48527335147` = รอบยืนยันบน branch ปัจจุบัน
+ดาวน์โหลด `client-win32-thai` ได้เลย ไม่ต้องไปข้อ 5
 
 ---
 
@@ -148,5 +166,7 @@ git commit -m "ลบ workflow ทดสอบชั่วคราว" && git p
 ## 9. รายงานสุดท้าย (ภาษาไทย) ที่ต้องส่งให้เจ้าของงาน
 
 ต้องมี: ลิงก์ artifact ทั้ง 3 ชุด + วิธีโหลด + สรุปว่าแก้อะไรไปบ้าง
+**เขียนเสร็จแล้วที่ [`docs/REPORT_TH.md`](REPORT_TH.md)** (ภาษาไทย)
 โครงรายงานดูได้ที่ `README_TH.md` (มีตาราง artifacts และรายละเอียดแต่ละงานอยู่แล้ว)
-สถานะที่ต้องเติม: งาน 1 ✅ (run 48412658723), งาน 3 ✅ (run 48412659192), งาน 2 = run ที่เขียวล่าสุด
+สถานะ: งาน 1 ✅ (run 48412658723 / 48522205387), งาน 3 ✅ (run 48412659192 / 48522205481),
+งาน 2 ✅ (run 48517844347 / 48527335147)

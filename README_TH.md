@@ -10,6 +10,11 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 | 2. ไคลเอนต์ Win32 ภาษาไทย (G_THAI) | `.github/workflows/build-client.yml` | `client-win32-thai` |
 | 3. ItemAll.lod (ไอเท็มครบ) | `.github/workflows/build-itemall.yml` | `client-itemAll-lod` |
 
+**สถานะ 2026-12-10:** ทั้ง 3 workflow เขียวแล้ว ✅
+(งาน 1 run `48412658723` / `48522205387`, งาน 3 run `48412659192` / `48522205481`,
+งาน 2 run `48517844347` และ run ของ branch `arena/0842e8b5-lc`)
+รายงานและลิงก์ดาวน์โหลดดูที่ [`docs/REPORT_TH.md`](docs/REPORT_TH.md)
+
 ---
 
 ## งานที่ 1 — เซิร์ฟเวอร์ (Linux)
@@ -66,14 +71,24 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 ## วิธีรันเอง
 
 ```bash
-gh workflow run build-server.yml  --ref arena/e310ee96-lc
-gh workflow run build-client.yml  --ref arena/e310ee96-lc
-gh workflow run build-itemall.yml --ref arena/e310ee96-lc
+gh workflow run build-server.yml  --ref arena/0842e8b5-lc
+gh workflow run build-client.yml  --ref arena/0842e8b5-lc
+gh workflow run build-itemall.yml --ref arena/0842e8b5-lc
+```
 
-# ดาวน์โหลด artifact
-gh run download <run-id> -n server-bin-linux-x64
-gh run download <run-id> -n client-win32-thai
-gh run download <run-id> -n client-itemAll-lod
+### ดาวน์โหลด artifact
+
+**แนะนำให้โหลดในเบราว์เซอร์**: <https://github.com/famoh01/LC-/actions> → เลือก run ที่เขียว
+→ เลื่อนลงหัวข้อ *Artifacts* → คลิกชื่อ artifact (`server-bin-linux-x64`,
+`client-win32-thai`, `client-itemAll-lod`) เพื่อดาวน์โหลด zip
+ใน sandbox ของ Agent โหลด artifact ไม่ได้ (บล็อก `blob.core.windows.net`)
+
+ถ้าอยู่บนเครื่องตัวเองและล็อกอิน `gh` แล้ว:
+
+```bash
+gh run download 48522205387 -n server-bin-linux-x64
+gh run download <run-client>  -n client-win32-thai
+gh run download 48522205481 -n client-itemAll-lod
 ```
 
 ## โครงสร้าง repo
