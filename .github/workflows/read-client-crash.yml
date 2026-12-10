@@ -1,0 +1,28 @@
+name: read-client-crash-stack
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/read-client-crash.yml']
+permissions:
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-crash-debug-report
+          path: report
+          run-id: '48636939364'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Report exception and stack
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('report/cdb-out.txt')
+          text=p.read_text(encoding='utf-8',errors='replace')
+          marker='start    end        module name'
+          text=text.split(marker)[0]
+          lines=text.splitlines()
+          print('::notice::'+(' | '.join(lines[-100:])).replace('%','%25').replace('\r','%0D').replace('\n','%0A'))
+          PY
