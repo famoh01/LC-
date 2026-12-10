@@ -123,7 +123,7 @@ function Invoke-Build {
             Invoke-WebRequest -Uri "https://archives.boost.io/release/1.78.0/source/boost_1_78_0.7z" -OutFile $zip
         }
         Write-Host "   ขนาด $((Get-Item $zip).Length) ไบต์"
-        7z x "-o$tmp\src" -y | Out-Null
+        7z x $zip "-o$tmp\src" -y | Out-Null
         $src = Join-Path $tmp "src\boost_1_78_0"
         if (-not (Test-Path $src)) { throw "แตกไฟล์ซอร์ส Boost ไม่สำเร็จ" }
 
