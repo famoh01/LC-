@@ -1,0 +1,57 @@
+name: compare-client-data-inventories
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/compare-user-data.yml', 'tools/compare_client_data.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: tx00100xt/LCSources-D3D9
+          ref: 7df9db801634f3f8b9ada9d4599a05d1b39deebb
+          path: client-src
+          sparse-checkout: VSProjects/LC2018/Client/Sources.VS2019.DX9
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Read GoldenG archive inventory without executing it
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --connect-timeout 30 --max-time 1000 --retry 2 --max-filesize 4708304359 --output "$RUNNER_TEMP/golden.rar" 'https://drive.usercontent.google.com/download?id=1qAaQD8BlKDnsGBlntPEGcodSWc8KtnxS&export=download&confirm=t'
+          echo 'e82e4973fcd399b2850c975c8ef25fb39bfeb553001a0264484220b70be01fd5  '"$RUNNER_TEMP/golden.rar" | sha256sum -c
+          if command -v 7zz >/dev/null; then S=7zz; else S=7z; fi
+          "$S" l -slt -ba "$RUNNER_TEMP/golden.rar" > "$RUNNER_TEMP/golden-list.txt"
+      - name: Compare static paths
+        run: |
+          set -euo pipefail
+          zip=$(find dl -name '*.zip' -type f -print -quit)
+          echo '348a832649985187a1ea695320bc4af3306bcff0eed1341c06a4dde0e107f741  '"$zip" | sha256sum -c
+          python3 tools/compare_client_data.py "$zip" "$RUNNER_TEMP/golden-list.txt" client-src/VSProjects/LC2018/Client/Sources.VS2019.DX9 > "$RUNNER_TEMP/summary.txt"
+          python3 - <<'PY'
+          import os,pathlib
+          lines=pathlib.Path(os.environ['RUNNER_TEMP'],'summary.txt').read_text().splitlines()
+          text=' | '.join(lines)
+          print('::notice::'+text[:20000].replace('%','%25').replace('\r','%0D').replace('\n','%0A'))
+          PY
+          cp "$RUNNER_TEMP/summary.txt" inventory-comparison.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-data-inventory-comparison
+          path: inventory-comparison.txt
+          if-no-files-found: warn
+          retention-days: 30
