@@ -25,59 +25,67 @@ jobs:
           cd cs
           git sparse-checkout set VSProjects/LC2018/Client
 
-      - name: build ecc 2 แบบ (regenerate / ใช้ของเดิม) + ทดสอบ Player.es
+      - name: build ecc 2 แบบ + ทดสอบ Player.es
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Continue"
-          $repo = (Get-Location).Path
-          $entities = "$repo\cs\VSProjects\LC2018\Client\Sources.VS2019.DX9\EntitiesMP"
-          $report = @()
+          $log = New-Object System.Collections.Generic.List[string]
+          function L([string]$s) { $script:log.Add($s); Write-Host $s }
+          try {
+            $repo = (Get-Location).Path
+            $entities = "$repo\cs\VSProjects\LC2018\Client\Sources.VS2019.DX9\EntitiesMP"
+            L "entities=$(Test-Path $entities)"
 
-          choco install winflexbison3 -y --no-progress | Out-Null
+            L "ติดตั้ง winflexbison3"
+            $chocoOut = choco install winflexbison3 -y --no-progress 2>&1
+            L "choco exit=$LASTEXITCODE bison=$((Get-Command win_bison -ErrorAction SilentlyContinue).Source)"
 
-          # เตรียมสองชุด: regen (สร้างใหม่จาก .y/.l) และ shipped (ใช้ Parser.cpp/Scanner.cpp ที่แนบมา)
-          $dirs = @{ regen = "$repo\eccwork-regen"; shipped = "$repo\eccwork-shipped" }
-          foreach ($k in $dirs.Keys) {
-            $d = $dirs[$k]
-            New-Item -ItemType Directory -Force $d | Out-Null
-            Copy-Item "$repo\ecc_fixed\*" $d -Recurse -Force
-          }
-          $inc = "$repo\eccinc\Ecc"
-          New-Item -ItemType Directory -Force $inc | Out-Null
-          Copy-Item "$repo\ecc_fixed\*.h" $inc -Force
-
-          Push-Location $dirs["regen"]
-          $b = & win_bison -d -o Parser.cpp Parser.y 2>&1
-          $f = & win_flex -o Scanner.cpp Scanner.l 2>&1
-          "bison exit=$LASTEXITCODE ; flex exit=$LASTEXITCODE" | Write-Host
-          Pop-Location
-
-          foreach ($k in @("regen", "shipped")) {
-            $d = $dirs[$k]
-            $out = "$repo\eccout-$k"
-            New-Item -ItemType Directory -Force $out | Out-Null
-            Push-Location $out
-            $args = @("/nologo", "/EHsc", "/O2", "/DYYMAXDEPTH=1000000", "/DYY_NO_UNISTD_H", "/Disatty(x)=0",
-                      "/I$d", "/I$repo\eccinc", "/Fe:ecc.exe", "$d\Main.cpp", "$d\Parser.cpp", "$d\Scanner.cpp")
-            $clOut = & cl @args 2>&1
-            $clExit = $LASTEXITCODE
-            Pop-Location
-            if ($clExit -ne 0 -or -not (Test-Path "$out\ecc.exe")) {
-              $msg = (($clOut | Select-String -Pattern "error" | Select-Object -First 2) -join " / ")
-              $report += "$k: CL_FAIL $msg"
-              continue
+            $inc = "$repo\eccinc\Ecc"
+            New-Item -ItemType Directory -Force $inc | Out-Null
+            Copy-Item "$repo\ecc_fixed\*.h" $inc -Force
+            $regen = "$repo\eccwork-regen"
+            $shipped = "$repo\eccwork-shipped"
+            foreach ($d in @($regen, $shipped)) {
+              New-Item -ItemType Directory -Force $d | Out-Null
+              Copy-Item "$repo\ecc_fixed\*" $d -Recurse -Force
             }
-            Push-Location $entities
-            $sw = [Diagnostics.Stopwatch]::StartNew()
-            $res = & "$out\ecc.exe" Player.es 2>&1
-            $code = $LASTEXITCODE
-            $sw.Stop()
+
+            Push-Location $regen
+            $bo = & win_bison -d -o Parser.cpp Parser.y 2>&1
+            L "bison exit=$LASTEXITCODE"
+            $fo = & win_flex -o Scanner.cpp Scanner.l 2>&1
+            L "flex exit=$LASTEXITCODE"
             Pop-Location
-            $size = 0
-            if (Test-Path "$entities\Player.cpp") { $size = (Get-Item "$entities\Player.cpp").Length }
-            $errLine = ($res | Select-Object -First 3) -join " / "
-            $report += "$k: exit=$code time=$([int]$sw.Elapsed.TotalSeconds)s size=$size msg=$errLine"
-            if (Test-Path "$entities\Player.cpp") { Remove-Item "$entities\Player.cpp" -Force }
+
+            foreach ($pair in @(@("regen", $regen), @("shipped", $shipped))) {
+              $k = $pair[0]; $d = $pair[1]
+              $out = "$repo\eccout-$k"
+              New-Item -ItemType Directory -Force $out | Out-Null
+              Push-Location $out
+              $clArgs = @("/nologo", "/EHsc", "/O2", "/DYYMAXDEPTH=1000000", "/DYY_NO_UNISTD_H", "/Disatty(x)=0",
+                          "/I$d", "/I$repo\eccinc", "/Fe:ecc.exe", "$d\Main.cpp", "$d\Parser.cpp", "$d\Scanner.cpp")
+              $clOut = & cl @clArgs 2>&1
+              $clExit = $LASTEXITCODE
+              Pop-Location
+              L "$k cl exit=$clExit built=$(Test-Path "$out\ecc.exe")"
+              if ($clExit -ne 0 -or -not (Test-Path "$out\ecc.exe")) {
+                $msg = (($clOut | Select-String -Pattern "error" | Select-Object -First 2) -join " / ")
+                L "$k CL_FAIL $msg"
+                continue
+              }
+              Push-Location $entities
+              $sw = [Diagnostics.Stopwatch]::StartNew()
+              $res = & "$out\ecc.exe" Player.es 2>&1
+              $code = $LASTEXITCODE
+              $sw.Stop()
+              Pop-Location
+              $size = 0
+              if (Test-Path "$entities\Player.cpp") { $size = (Get-Item "$entities\Player.cpp").Length }
+              $errLine = ($res | Select-Object -First 3) -join " / "
+              L "$k run exit=$code time=$([int]$sw.Elapsed.TotalSeconds)s size=$size msg=$errLine"
+              if (Test-Path "$entities\Player.cpp") { Remove-Item "$entities\Player.cpp" -Force }
+            }
+          } catch {
+            L ("EXC: " + $_.Exception.Message)
           }
-          Write-Output ("::error::ECCRESULT " + ($report -join " || "))
+          Write-Output ("::error::ECCLOG " + ($log -join " || "))
           exit 1
