@@ -29,7 +29,7 @@ for path in ['local/th/string/strclient_th.lod','local/th/string/characterchatfi
     print('TH_REQUIRED',path,'transferred=',path in paths_a,'golden=',path in paths_b)
 for root in ('scripts/','data/','fonts/','local/','classes/','shaders/'):
     print(f'ROOT {root}: transferred={sum(p.startswith(root) for p in paths_a)} golden={sum(p.startswith(root) for p in paths_b)}')
-for path in ['Scripts/GLSettings/GLSettings.lst','Scripts/Addons/SFX-AutoAdjust.ini','Data/nksp.gms','Fonts/Standard.fnt','Data/itemAll.lod']:
+for path in ['Scripts/GLSettings/GLSettings.lst','Scripts/Addons/SFX-AutoAdjust.ini','Data/nksp.gms','Fonts/Standard.fnt','Data/itemAll.lod','Data/ShopAll.lod','Data/Skills_th.lod','Data/MobAll.lod','Data/zoneflag.lod']:
     print(f'CHECK {path}: transferred={path.casefold() in paths_a} golden={path.casefold() in paths_b}')
 pattern=re.compile(rb'(?i)\b(?:Scripts|Data|Fonts|Local|Classes|Shaders)(?:\\\\|/)[a-z0-9_./\\-]+\.(?:ini|lst|gms|fnt|ecl|lod|txt|xml|lua|tex|tbn|dta)')
 refs={}
