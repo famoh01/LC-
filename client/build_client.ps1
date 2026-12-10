@@ -17,6 +17,7 @@ $logDir = Join-Path $repoRoot "buildlogs"
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $script:logDir = $logDir
 $script:sln = ""
+$script:preferredToolset = ""
 
 function Write-Anno([string]$msg) {
     $m = ($msg -replace '%', '%25' -replace "`r", ' ' -replace "`n", ' ')
@@ -102,7 +103,7 @@ function Invoke-Build {
     $boostCache = Join-Path $repoRoot "boost-cache"
     New-Item -ItemType Directory -Force $boostCache | Out-Null
     $libDir = Join-Path $clientRoot "Tools.Win32\Libraries\Client"
-    $needBoost = "libboost_thread-vc142-mt-x32-1_78.lib"
+    $needBoost = "libboost_thread-mt-x32-1_78.lib"   # ตรวจแบบไม่ระบุรุ่น vc14x
     if (-not (Test-Path (Join-Path $boostCache $needBoost))) {
         $tmp = Join-Path $env:RUNNER_TEMP "boost1478"
         New-Item -ItemType Directory -Force $tmp | Out-Null
@@ -150,22 +151,29 @@ function Invoke-Build {
                 "call `"$vcvars`" x86",
                 "cd /d `"$src`"",
                 "call bootstrap.bat",
-                "b2.exe -j4 --with-thread --with-system --with-chrono --with-date_time --with-filesystem --with-regex link=static runtime-link=shared threading=multi address-model=32 toolset=msvc stage"
+                "b2.exe -j4 --with-thread --with-system --with-chrono --with-date_time link=static runtime-link=shared threading=multi address-model=32 toolset=msvc stage",
+                "exit /b %ERRORLEVEL%"
             )
             Set-Content -Path $bat -Value $lines -Encoding ASCII
             & cmd /c $bat 2>&1 | Tee-Object -FilePath (Join-Path $logDir "boost-build.log") | Show-Logged
 
-            $built = @(Get-ChildItem (Join-Path $src "stage\lib") -Filter "libboost_*-vc142-mt-x32-1_78.lib" -ErrorAction SilentlyContinue)
+            $built = @(Get-ChildItem (Join-Path $src "stage\lib") -Filter "libboost_*-mt-x32-1_78.lib" -ErrorAction SilentlyContinue)
             Write-Host "   build ได้ $($built.Count) ไฟล์"
             $built | ForEach-Object { Copy-Item $_.FullName $boostCache -Force }
         }
     }
-    Get-ChildItem $boostCache -Filter "libboost_*-vc142-mt-x32-1_78.lib" -ErrorAction SilentlyContinue |
+    Get-ChildItem $boostCache -Filter "libboost_*-mt-x32-1_78.lib" -ErrorAction SilentlyContinue |
         ForEach-Object { Copy-Item $_.FullName $libDir -Force }
-    if (-not (Test-Path (Join-Path $libDir $needBoost))) {
-        throw "ไม่พบ $needBoost (Boost 1.78 x32) — ดู buildlogs/boost-build.log"
+    $threadLib = Get-ChildItem $libDir -Filter "libboost_thread-vc14?-mt-x32-1_78.lib" -ErrorAction SilentlyContinue |
+                 Select-Object -First 1
+    if (-not $threadLib) {
+        Get-Content (Join-Path $logDir "boost-build.log") -ErrorAction SilentlyContinue |
+            Select-String -Pattern 'error:|failed|exception' | Select-Object -First 6 |
+            ForEach-Object { Write-Anno ("[boost] " + $_.Line.Trim()) }
+        throw "ไม่พบ libboost_thread (Boost 1.78 x32) — ดู buildlogs/boost-build.log"
     }
-    Write-Host "== Boost 1.78 พร้อมใช้งาน: $((Get-ChildItem $boostCache -Filter 'libboost_*-vc142-mt-x32-1_78.lib').Count) ไฟล์"
+    if ($threadLib.Name -match "vc(\d{3})") { $script:preferredToolset = "v" + $Matches[1] }
+    Write-Host "== Boost 1.78 พร้อมใช้งาน (toolset ที่ตรงกัน: $($script:preferredToolset))"
 
     # 2) d3dx9.lib / d3dx9_43.dll จาก NuGet
     $dxLib = Join-Path $clientRoot "Tools.Win32\Libraries\DX9SDK\Lib\x86"
@@ -257,7 +265,9 @@ function Invoke-Build {
     $mainTargets = "Engine;EntitiesMP;GameMP;Shaders;Nksp"
 
     $built = $false
-    $toolset = "v142"
+    $toolset = $script:preferredToolset
+    if (-not $toolset) { $toolset = "v142" }
+    Write-Host "== ใช้ toolset $toolset (ให้ตรงกับ Boost ที่เตรียมไว้)"
     $rc1 = Invoke-MsBuild -Targets $libTargets -Toolset $toolset -Label "libs-$toolset"
     if ($rc1 -ne 0) { throw "build ไลบรารีพื้นฐานไม่ผ่าน (toolset $toolset)" }
     $rc2 = Invoke-MsBuild -Targets $mainTargets -Toolset $toolset -Label "main-$toolset"
@@ -267,8 +277,8 @@ function Invoke-Build {
         # ถ้าล้มเหลวเพราะ "ไม่มี toolset v142" เท่านั้น จึงลอง v143
         $mainLog = Get-Content (Join-Path $logDir "main-$toolset.log") -Raw -ErrorAction SilentlyContinue
         if ($mainLog -and ($mainLog -match 'MSB8020|MSB8036|platform toolset[^\r\n]*not')) {
-            Write-Warning "ไม่พบ toolset v142 — ลองใหม่ด้วย v143"
-            $toolset = "v143"
+            if ($toolset -eq "v143") { $toolset = "v142" } else { $toolset = "v143" }
+            Write-Warning "ไม่พบ toolset เดิม — ลองใหม่ด้วย $toolset"
             $rc1 = Invoke-MsBuild -Targets $libTargets -Toolset $toolset -Label "libs-$toolset"
             if ($rc1 -ne 0) { throw "build ไลบรารีพื้นฐานไม่ผ่าน (toolset $toolset)" }
             $rc2 = Invoke-MsBuild -Targets $mainTargets -Toolset $toolset -Label "main-$toolset"
