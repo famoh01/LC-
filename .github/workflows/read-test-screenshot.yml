@@ -19,11 +19,16 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Encode screenshot for investigation
         run: |
-          python3 - <<'PY'
-          import base64,pathlib
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+          /usr/bin/python3 - <<'PY'
+          import base64,pathlib,io
+          from PIL import Image
           p=pathlib.Path('report/desktop.png')
-          print('SCREENSHOT_BYTES',p.stat().st_size)
-          data=base64.b64encode(p.read_bytes()).decode()
+          img=Image.open(p).convert('RGB')
+          img.thumbnail((1024,768))
+          out=io.BytesIO(); img.save(out,format='JPEG',quality=60)
+          print('SCREENSHOT_BYTES',len(out.getvalue()))
+          data=base64.b64encode(out.getvalue()).decode()
           if len(data)>350000: raise ValueError('screenshot too large for annotations')
           for i in range(0,len(data),12000):
               print(f'::notice title=SCREENSHOT_{i//12000}::{data[i:i+12000]}')
