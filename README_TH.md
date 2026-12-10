@@ -20,7 +20,7 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 - **[LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip (124 MiB)](https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip)**
   → ไคลเอนต์ **วางทับเกมเดิม** (`install_over_client.ps1`) + เซิร์ฟเวอร์พร้อมเล่น + ผลทดสอบ 12/12 checks
   → ต้นฉบับไคลเอนต์ = `FamHawaii_Complete_TH2018.zip` ใน Drive (2.03 GiB)
-  → [คู่มือ `docs/FULLPACK_TEST_TH.md`](docs/FULLPACK_TEST_TH.md) · SHA256 `8b7d2bcfd81f...ca262e8b`
+  → [คู่มือ `docs/FULLPACK_TEST_TH.md`](docs/FULLPACK_TEST_TH.md) · SHA256 `3425f566afdc...2079db42`
 
 ### ⭐ โหลดที่นี่ (13:01 UTC)
 - **[ชุดเซิร์ฟเวอร์พร้อมเล่นจริง (100 MB)](https://github.com/famoh01/LC-/releases/download/th2018-server-playable-v1/LastChaos_TH2018_SERVER_Playable_Linux_x64.zip)**

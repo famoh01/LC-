@@ -98,8 +98,8 @@ cd     "02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64" && s
 
 **[⬇️ ดาวน์โหลด `LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip` (124 MiB)](https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip)**
 · [หน้า Release](https://github.com/famoh01/LC-/releases/tag/th2018-full-client-server-v1)
-· SHA256 `8b7d2bcfd81fe2e723b9080cff1b38d9e537ff046ce5a2f6591feb97ca262e8b`
-· 268 ไฟล์ / แตกแล้ว ~590 MiB · workflow `build-fullpack-and-test.yml` run **`48583865106` ✅**
+· SHA256 `3425f566afdc6d375945e710101407ae4c81365a9f6e7db08fc516642079db42`
+· 268 ไฟล์ / แตกแล้ว ~590 MiB · workflow `build-fullpack-and-test.yml` run **`48590041637` ✅**
 
 ### ไคลเอนต์ฉบับนั้นโหลดจากไหน (คำตอบ)
 `FamHawaii_Complete_TH2018.zip` ใน **Google Drive ของเจ้าของงาน**

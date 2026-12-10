@@ -26,7 +26,7 @@
 เจ้าของงานถามว่าไคลเอนต์ฉบับนั้นโหลดจากไหน → **`FamHawaii_Complete_TH2018.zip`** ใน Drive
 (ID `1hRBRsm6h5zhqT0SmnEXRW3LKSGrwGVAM`, 2,185,504,177 B) และให้โหลดมาทับไฟล์ที่คอมไพล์ก่อนทดสอบ
 - **[LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip (124 MiB)](https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip)**
-  workflow `build-fullpack-and-test.yml` run `48583865106` ✅ | SHA256 `8b7d2bcfd81f...ca262e8b`
+  workflow `build-fullpack-and-test.yml` run `48590041637` ✅ | SHA256 `3425f566afdc...2079db42`
 - ภายใน `01_CLIENT__วางทับบนเกมเดิม.../` (15 ไฟล์ + `sl.dta` + `Bin/` + `Data/ItemAll*.lod`),
   `install_over_client.ps1`, `client_origin.txt`, `02_SERVER__.../`, `03_ผลทดสอบ/`, คู่มือ
 - ทดสอบจริงบน runner: MariaDB + 6 ELF + **6/6 พอร์ต** + headless client ส่ง `MSG_LOGIN` แล้วได้ reply

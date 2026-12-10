@@ -104,8 +104,8 @@ sudo ./db/import_db.sh     # สร้าง 3 ฐาน + import + บัญช
 
 **ลิงก์โหลดแพ็ก:**
 <https://github.com/famoh01/LC-/releases/download/th2018-full-client-server-v1/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip>
-(129,785,353 B ≈ 124 MiB | SHA256 `8b7d2bcfd81fe2e723b9080cff1b38d9e537ff046ce5a2f6591feb97ca262e8b`
-| 268 ไฟล์ / แตกแล้ว ~590 MiB | workflow run `48583865106` ✅ 15:45 UTC)
+(129,786,961 B ≈ 124 MiB | SHA256 `3425f566afdc6d375945e710101407ae4c81365a9f6e7db08fc516642079db42`
+| 268 ไฟล์ / แตกแล้ว ~590 MiB | workflow run `48590041637` ✅ 16:15 UTC)
 
 workflow `build-fullpack-and-test.yml` ทำจริงบน `ubuntu-24.04` (ไม่ใช่แค่ตรวจชื่อไฟล์):
 
