@@ -25,7 +25,7 @@ jobs:
           cd cs
           git sparse-checkout set VSProjects/LC2018/Client
 
-      - name: build ecc 2 แบบ + ทดสอบ Player.es
+      - name: ทดสอบ ecc กับ 2 ไฟล์ที่ค้าง
         shell: pwsh
         run: |
           $log = New-Object System.Collections.Generic.List[string]
@@ -33,28 +33,16 @@ jobs:
           try {
             $repo = (Get-Location).Path
             $entities = "$repo\cs\VSProjects\LC2018\Client\Sources.VS2019.DX9\EntitiesMP"
-            L "entities=$(Test-Path $entities)"
-
-            L "ติดตั้ง winflexbison3"
-            $chocoOut = choco install winflexbison3 -y --no-progress 2>&1
-            L "choco exit=$LASTEXITCODE bison=$((Get-Command win_bison -ErrorAction SilentlyContinue).Source)"
-
+            choco install winflexbison3 -y --no-progress | Out-Null
             $inc = "$repo\eccinc\Ecc"
             New-Item -ItemType Directory -Force $inc | Out-Null
             Copy-Item "$repo\ecc_fixed\*.h" $inc -Force
-            $regen = "$repo\eccwork-regen"
-            $shipped = "$repo\eccwork-shipped"
-            foreach ($d in @($regen, $shipped)) {
-              New-Item -ItemType Directory -Force $d | Out-Null
-              Copy-Item "$repo\ecc_fixed\*" $d -Recurse -Force
-            }
-
-            Push-Location $regen
-            $bo = & win_bison -d -o Parser.cpp Parser.y 2>&1
-            L "bison exit=$LASTEXITCODE"
-            $fo = & win_flex -o Scanner.cpp Scanner.l 2>&1
-            L "flex exit=$LASTEXITCODE"
-            # แพตช์ Scanner.cpp ที่ flex สร้าง: เอา unistd.h ออกและแทน isatty
+            $work = "$repo\eccw"
+            New-Item -ItemType Directory -Force $work | Out-Null
+            Copy-Item "$repo\ecc_fixed\*" $work -Recurse -Force
+            Push-Location $work
+            & win_bison -d -o Parser.cpp Parser.y 2>&1 | Out-Null
+            & win_flex -o Scanner.cpp Scanner.l 2>&1 | Out-Null
             $sc = Get-Content Scanner.cpp -Raw
             $sc = $sc -replace '#include <unistd\.h>', ''
             $sc = $sc -replace 'isatty\s*\(', '_ecc_isatty('
@@ -62,37 +50,30 @@ jobs:
             Set-Content Scanner.cpp $sc -NoNewline
             Pop-Location
 
-            $pairs = @{ regen = $regen }
-            foreach ($k in $pairs.Keys) {
-              $d = $pairs[$k]
-              $out = "$repo\eccout-$k"
+            foreach ($variant in @(@("d1e6", "1000000"), @("d1e7", "10000000"))) {
+              $name = $variant[0]; $depth = $variant[1]
+              $out = "$repo\out-$name"
               New-Item -ItemType Directory -Force $out | Out-Null
               Push-Location $out
-              $clArgs = @("/nologo", "/EHsc", "/O2", "/DYYMAXDEPTH=1000000", "/DYY_NO_UNISTD_H", "/Disatty(x)=0",
-                          "/I$d", "/I$repo\eccinc", "/Fe:ecc.exe", "$d\Main.cpp", "$d\Parser.cpp", "$d\Scanner.cpp")
+              $clArgs = @("/nologo", "/EHsc", "/O2", "/DYYMAXDEPTH=$depth", "/DYY_NO_UNISTD_H",
+                          "/I$work", "/I$repo\eccinc", "/Fe:ecc.exe", "$work\Main.cpp", "$work\Parser.cpp", "$work\Scanner.cpp")
               $clOut = & cl @clArgs 2>&1
               $clExit = $LASTEXITCODE
               Pop-Location
-              L "$k cl exit=$clExit built=$(Test-Path "$out\ecc.exe")"
-              if ($clExit -ne 0 -or -not (Test-Path "$out\ecc.exe")) {
-                $msg = (($clOut | Select-String -Pattern "error" | Select-Object -First 2) -join " / ")
-                L "$k CL_FAIL $msg"
-                continue
-              }
-              Push-Location $entities
-              $ok = 0; $bad = 0; $badList = @()
-              foreach ($es in (Get-ChildItem -Filter *.es | Sort-Object Length -Descending)) {
-                $res = & "$out\ecc.exe" $es.Name 2>&1
+              L "$name cl=$clExit"
+              if ($clExit -ne 0) { L (($clOut | Select-String "error" | Select-Object -First 2) -join " / "); continue }
+              foreach ($f in @("PlayerAnimator.es", "Player.es")) {
+                Push-Location $entities
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                $res = & "$out\ecc.exe" $f 2>&1
                 $code = $LASTEXITCODE
-                $cpp = [IO.Path]::ChangeExtension($es.Name, ".cpp")
-                if ($code -eq 0 -and (Test-Path $cpp)) { $ok++ } else {
-                  $bad++
-                  if ($badList.Count -lt 4) { $badList += ($es.Name + "(" + $es.Length + ")=" + (($res | Select-Object -First 1) -replace ".*\((\d+)\)", "$1")) }
-                }
-                if (Test-Path $cpp) { Remove-Item $cpp -Force }
+                $sw.Stop()
+                $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
+                $size = 0
+                if (Test-Path $cpp) { $size = (Get-Item $cpp).Length; Remove-Item $cpp -Force }
+                Pop-Location
+                L "$name $f exit=$code t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: " + (($res | Select-Object -First 2) -join " / ")
               }
-              Pop-Location
-              L "$k es: ok=$ok bad=$bad first=$(($badList) -join ' ; ')"
             }
           } catch {
             L ("EXC: " + $_.Exception.Message)
