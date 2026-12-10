@@ -1,0 +1,36 @@
+name: build-launcher-experimental
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['launcher/**', '.github/workflows/build-launcher.yml']
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publisher tests
+        run: python -m unittest discover -s launcher -p test_make_patch.py -v
+      - name: Updater fixture tests
+        run: dotnet run --project launcher/FamLauncher.Tests/FamLauncher.Tests.csproj -c Release
+      - name: Build experimental launcher
+        run: dotnet publish launcher/FamLauncher/FamLauncher.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out/launcher
+      - name: Include configuration and guide
+        shell: pwsh
+        run: |
+          Copy-Item launcher/launcher.json out/launcher/launcher.json
+          Copy-Item launcher/README_TH.md out/launcher/README_TH.md
+          Copy-Item launcher/make_patch.py out/launcher/make_patch.py
+          Get-FileHash out/launcher/FamLauncher.exe -Algorithm SHA256 | Format-List | Out-File out/launcher/SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FamHawaii-Launcher-experimental-win-x64
+          path: out/launcher/
+          if-no-files-found: error
+          retention-days: 30
