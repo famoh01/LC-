@@ -1,0 +1,37 @@
+--- a/GameServer/MapAttr.cpp
++++ b/GameServer/MapAttr.cpp
+@@ -1,7 +1,7 @@
+ #include "stdhdrs.h"
+ 
+ #include <boost/shared_ptr.hpp>
+-#include <boost/scoped_ptr.hpp>
++#include <boost/scoped_array.hpp>
+ #include "Log.h"
+ #include "Server.h"
+ #include "MapAttr.h"
+@@ -71,13 +71,18 @@
+ 		return false;
+ 	}
+ 
+-	unsigned short* tAttr_buf = new unsigned short[req_attr_size];
+-	fread(tAttr_buf, sizeof(unsigned short), req_attr_size, fpAttr);
+-	boost::scoped_ptr<unsigned short> __auto_delete_attr(tAttr_buf);
+-
+-	unsigned short* tHeight_buf = new unsigned short[req_height_size];
+-	fread(tHeight_buf, sizeof(unsigned short), req_height_size, fpHeight);
+-	boost::scoped_ptr<unsigned short> __auto_delete_height(tHeight_buf);
++	unsigned short* tAttr_buf = new unsigned short[req_attr_size / sizeof(unsigned short)];
++	boost::scoped_array<unsigned short> __auto_delete_attr(tAttr_buf);
++	// fread counts elements, whereas req_attr_size is in bytes.
++	const size_t attr_count = req_attr_size / sizeof(unsigned short);
++	if (fread(tAttr_buf, sizeof(unsigned short), attr_count, fpAttr) != attr_count)
++		return false;
++
++	unsigned short* tHeight_buf = new unsigned short[req_height_size / sizeof(unsigned short)];
++	boost::scoped_array<unsigned short> __auto_delete_height(tHeight_buf);
++	const size_t height_count = req_height_size / sizeof(unsigned short);
++	if (fread(tHeight_buf, sizeof(unsigned short), height_count, fpHeight) != height_count)
++		return false;
+ 
+ 	unsigned short** tmp = new unsigned short*[w];
+ 	float** tmp2 = new float*[w];

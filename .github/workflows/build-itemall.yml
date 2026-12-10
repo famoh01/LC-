@@ -1,0 +1,75 @@
+name: build-itemall
+
+# งานที่ 3 — สร้าง data/ItemAll.lod (และ ItemAll_th.lod สำหรับ g_iCountry = THAILAND)
+# จากตาราง t_item ใน server_sql/01_data.sql.xz
+on:
+  push:
+    paths:
+      - 'tools/**'
+      - 'server_sql/**'
+      - '.github/workflows/build-itemall.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-itemall-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  itemall:
+    name: สร้าง ItemAll.lod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: เตรียมเครื่องมือ
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xz-utils g++ python3
+          python3 --version
+          g++ --version | head -1
+
+      - name: ดึงเฮดเดอร์โครงสร้าง stItem จากซอร์สไคลเอนต์
+        run: |
+          git init -q cs
+          cd cs
+          git remote add origin https://github.com/tx00100xt/LCSources-D3D9.git
+          git config core.sparseCheckout true
+          git sparse-checkout init --cone
+          git sparse-checkout set VSProjects/LC2018/Client/Sources.VS2019.DX9/Common
+          git fetch -q --depth 1 origin main
+          git checkout -q FETCH_HEAD
+          ls -l VSProjects/LC2018/Client/Sources.VS2019.DX9/Common/header/def_item.h \
+                VSProjects/LC2018/Client/Sources.VS2019.DX9/Common/header/def_base.h
+
+      - name: ตรวจ ABI ของ stItem (ต้องได้ sizeof = 449 ตาม #pragma pack(push,1))
+        run: |
+          g++ -std=c++11 -D__int64="long long" -Wno-invalid-offsetof \
+              -I cs/VSProjects/LC2018/Client/Sources.VS2019.DX9/Common/header \
+              tools/check_itemstruct.cpp -o /tmp/check_itemstruct
+          /tmp/check_itemstruct | tee abi_check.txt
+
+      - name: สร้าง ItemAll.lod
+        run: |
+          python3 tools/make_itemall_lod.py --sql server_sql/01_data.sql.xz --out dist \
+            | tee build_itemall_log.txt
+          ls -l dist
+
+      - name: ตรวจไฟล์ที่ได้เทียบกับฐานข้อมูล
+        run: |
+          cd tools
+          python3 verify_itemall_lod.py --sql ../server_sql/01_data.sql.xz \
+              --lod ../dist/ItemAll_th.lod | tee ../verify_itemall_log.txt
+
+      - name: อัปโหลด artifact client-itemAll-lod
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: |
+            dist/ItemAll.lod
+            dist/ItemAll_th.lod
+            build_itemall_log.txt
+            verify_itemall_log.txt
+            abi_check.txt
+          if-no-files-found: error
+          retention-days: 90

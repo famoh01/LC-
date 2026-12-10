@@ -1,0 +1,112 @@
+name: build-server
+
+# งานที่ 1 — คอมไพล์เซิร์ฟเวอร์ LastChaos TH2018 (Linux x64) เป็น artifact
+#   ซอร์ส : openlastchaos/lastchaos-source-server @ november-2018 (935b770)
+#   แพตช์ : server/patches/0001..0014 (patch -p1)
+#   build  : python3 build_server.py --source . --output out
+on:
+  push:
+    paths:
+      - 'server/**'
+      - '.github/workflows/build-server.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-server-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  server:
+    name: ubuntu-24.04 x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      SOURCE_REPO: https://github.com/openlastchaos/lastchaos-source-server
+      SOURCE_BRANCH: november-2018
+      SOURCE_COMMIT: 935b770fa857e67b705717d154b11b717741edeb
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ติดตั้งเครื่องมือและไลบรารี
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            g++ pkg-config patch xz-utils ccache \
+            libbotan-2-dev liblog4cxx-dev libjsoncpp-dev libmariadb-dev \
+            libcurl4-openssl-dev libssl-dev zlib1g-dev \
+            libboost-system-dev libboost-thread-dev libboost-filesystem-dev \
+            libboost-regex-dev libboost-chrono-dev libboost-date-time-dev \
+            libboost-serialization-dev
+          echo "--- pkg-config ที่ใช้ ---"
+          pkg-config --modversion botan-2 liblog4cxx jsoncpp mariadb libcurl openssl || true
+          g++ --version | head -1
+
+      - name: ดึงซอร์ส november-2018
+        run: |
+          git init -q src
+          cd src
+          git remote add origin "$SOURCE_REPO"
+          git fetch -q --depth 1 origin "$SOURCE_BRANCH"
+          git checkout -q "$SOURCE_COMMIT" || git checkout -q FETCH_HEAD
+          git rev-parse HEAD
+          echo "ไฟล์ทั้งหมด: $(find . -type f -not -path './.git/*' | wc -l)"
+
+      - name: ใส่แพตช์ 0001..0014
+        run: |
+          cd src
+          for p in ../server/patches/*.patch; do
+            echo "=== $(basename "$p")"
+            patch -p1 --forward --batch < "$p" || exit 1
+          done
+          find . -name '*.orig' -delete
+          find . -name '*.rej' -delete
+          echo "--- ไฟล์ที่ถูกแก้ ---"
+          git status --short | head -50
+
+      - name: เตรียม build_server.py
+        run: |
+          cp server/build_server.py src/build_server.py
+          grep -n "COMPONENTS = " src/build_server.py
+
+      - name: build (LoginServer Messenger Connector Helper SubHelper GameServer)
+        working-directory: src
+        run: python3 build_server.py --source . --output ../out --jobs 4
+
+      - name: ตรวจผลลัพธ์
+        run: |
+          ls -l out/bin
+          for b in LoginServer Messenger Connector Helper SubHelper GameServer; do
+            test -x "out/bin/$b" || { echo "MISSING: $b"; exit 1; }
+            file "out/bin/$b" || true
+          done
+          cat out/build_manifest.json
+
+      - name: รวม log ที่คอมไพล์ไม่ผ่าน
+        if: failure()
+        run: |
+          grep -l -i "error" out/logs/*.log 2>/dev/null | head -20 | while read -r f; do
+            echo "== $f"; grep -i -m30 "error" "$f" || true
+          done
+          for f in out/logs/*.link.log; do
+            [ -f "$f" ] || continue
+            echo "== $f"; grep -i -m40 "undefined reference\|error" "$f" || true
+          done
+
+      - name: อัปโหลด artifact เซิร์ฟเวอร์
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-bin-linux-x64
+          path: |
+            out/bin/
+            out/build_manifest.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: อัปโหลด log (ไว้วิเคราะห์)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-build-logs
+          path: out/logs/
+          if-no-files-found: warn
+          retention-days: 30

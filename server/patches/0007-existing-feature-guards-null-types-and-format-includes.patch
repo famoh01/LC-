@@ -1,0 +1,52 @@
+--- a/GameServer/doFuncAdmin.cpp
++++ b/GameServer/doFuncAdmin.cpp
+@@ -4607,7 +4607,8 @@
+ 	arg = AnyOneArg(arg, tmpBuf);
+ 	guildindex2 = atoi(tmpBuf);
+ 
+-	if (guildindex1 < 0 || guildindex2 < 0 || time < 0)
++	// This command has no time argument; time names the C library function.
++	if (guildindex1 < 0 || guildindex2 < 0)
+ 		return;
+ 
+ 	g1 = gserver->m_guildlist.findguild(guildindex1);
+--- a/GameServer/doFuncDurability.cpp
++++ b/GameServer/doFuncDurability.cpp
+@@ -81,7 +81,9 @@
+ {
+ 	RequestClient::repairDurability* packet = reinterpret_cast<RequestClient::repairDurability*>(msg->m_buf);
+ 
++#ifdef PREMIUM_CHAR
+ 	if (ch->m_premiumChar.isActive() == false)
++#endif
+ 	{
+ 		CNPC* pNpc = ch->m_pArea->FindProtoNPCInCell(ch, packet->npcIndex, false, 2);
+ 		if (pNpc == NULL)
+@@ -166,7 +168,9 @@
+ {
+ 	RequestClient::specialRepairDurability* packet = reinterpret_cast<RequestClient::specialRepairDurability*>(msg->m_buf);
+ 
++#ifdef PREMIUM_CHAR
+ 	if (ch->m_premiumChar.isActive() == false)
++#endif
+ 	{
+ 		CNPC* pNpc = ch->m_pArea->FindProtoNPCInCell(ch, packet->npcIndex, false, 2);
+ 		if (pNpc == NULL)
+--- a/GameServer/doFuncItem_useCashItem.cpp
++++ b/GameServer/doFuncItem_useCashItem.cpp
+@@ -1339,7 +1339,7 @@
+ 		return false;
+ 
+ 	CPet* pet = ch->GetPet();
+-	if (pet == false)
++	if (pet == NULL)
+ 		return false;
+ 
+ 	if( item->m_itemProto->getItemIndex() != PET_HPRECOVER_ITEM )
+--- a/GameServer/doFuncQuest.cpp
++++ b/GameServer/doFuncQuest.cpp
+@@ -1,3 +1,4 @@
++#include <boost/format.hpp>
+ #include "stdhdrs.h"
+ 
+ #include "Character.h"

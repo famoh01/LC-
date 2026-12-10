@@ -1,0 +1,94 @@
+name: probe-ecc
+
+on:
+  push:
+    paths:
+      - '_probe/**'
+      - '.github/workflows/_probe_ecc.yml'
+  workflow_dispatch:
+
+jobs:
+  ecc:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: โคลนซอร์สไคลเอนต์ (เฉพาะ EntitiesMP)
+        shell: pwsh
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/tx00100xt/LCSources-D3D9.git cs
+          cd cs
+          git sparse-checkout set VSProjects/LC2018/Client
+
+      - name: ทดสอบ YYMAXDEPTH หลายระดับ
+        shell: pwsh
+        run: |
+          $log = New-Object System.Collections.Generic.List[string]
+          function L { $t = (($args | ForEach-Object { [string]$_ }) -join ""); $script:log.Add($t); Write-Host $t }
+          try {
+            $repo = (Get-Location).Path
+            $entities = "$repo\cs\VSProjects\LC2018\Client\Sources.VS2019.DX9\EntitiesMP"
+            choco install winflexbison3 -y --no-progress | Out-Null
+            $inc = "$repo\eccinc\Ecc"
+            New-Item -ItemType Directory -Force $inc | Out-Null
+            Copy-Item "$repo\ecc_fixed\*.h" $inc -Force
+            $work = "$repo\eccw"
+            New-Item -ItemType Directory -Force $work | Out-Null
+            Copy-Item "$repo\ecc_fixed\*" $work -Recurse -Force
+            Push-Location $work
+            & win_bison -d -o Parser.cpp Parser.y *>$null
+            & win_flex -o Scanner.cpp Scanner.l *>$null
+            $sc = Get-Content Scanner.cpp -Raw
+            $sc = $sc -replace '#include <unistd\.h>', ''
+            $sc = $sc -replace 'isatty\s*\(', '_ecc_isatty('
+            $sc = "#define _ecc_isatty(x) 0`r`n" + $sc
+            Set-Content Scanner.cpp $sc -NoNewline
+            Pop-Location
+
+            # แพตช์ Main.cpp: หยุดทันทีที่เจอ error ตัวแรก เพื่อดูสาเหตุจริง
+            $main = Get-Content "$work\Main.cpp" -Raw
+            $main = $main -replace 'fprintf\( stderr, "%s\(%d\): Error: %s\\n", _strInputFileName, _iLinesCt, s\);',
+              'fprintf( stderr, "%s(%d): Error: %s\n", _strInputFileName, _iLinesCt, s); fflush(stderr); exit(EXIT_FAILURE);'
+            Set-Content "$work\Main.cpp" $main -NoNewline
+            L ("patched=" + ($main -match 'exit\(EXIT_FAILURE\);'))
+
+            $variants = @(
+              @{ n = "trivial"; defs = "/DYYSTYPE_IS_TRIVIAL=1 /DYYMAXDEPTH=1000000" },
+              @{ n = "initdepth"; defs = "/DYYINITDEPTH=200000 /DYYMAXDEPTH=1000000" }
+            )
+            foreach ($v in $variants) {
+              $out = "$repo\out-$($v.n)"
+              New-Item -ItemType Directory -Force $out | Out-Null
+              $vcvars = Join-Path (& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath) "VC\Auxiliary\Build\vcvarsall.bat"
+              $bat = "$repo\cl-$($v.n).bat"
+              Set-Content -Path $bat -Encoding ASCII -Value @(
+                "@echo off",
+                "call `"$vcvars`" x86",
+                "cd /d `"$out`"",
+                "cl /nologo /EHsc /O2 $($v.defs) /DYY_NO_UNISTD_H /I`"$work`" /I`"$repo\eccinc`" /Fe:ecc.exe `"$work\Main.cpp`" `"$work\Parser.cpp`" `"$work\Scanner.cpp`" /link /STACK:67108864",
+                "exit /b %ERRORLEVEL%"
+              )
+              & cmd /c $bat *> "$out\cl.log"
+              if (-not (Test-Path "$out\ecc.exe")) { L "$($v.n) CL_FAIL " ((Get-Content "$out\cl.log" | Select-String "error" | Select-Object -First 1) -join ""); continue }
+              foreach ($f in @("PlayerAnimator.es", "Player.es")) {
+                $eo = "$out\$f.o.txt"; $ee = "$out\$f.e.txt"
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                $proc = Start-Process -FilePath "$out\ecc.exe" -ArgumentList $f -WorkingDirectory $entities -Wait -PassThru -NoNewWindow -RedirectStandardOutput $eo -RedirectStandardError $ee
+                $sw.Stop()
+                $msg = ((Get-Content $ee -ErrorAction SilentlyContinue) | Select-Object -First 1)
+                $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
+                $size = 0
+                if (Test-Path "$entities\$cpp") { $size = (Get-Item "$entities\$cpp").Length; Remove-Item "$entities\$cpp" -Force }
+                L "$($v.n) $f exit=$($proc.ExitCode) t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: $msg"
+              }
+            }
+          } catch {
+            L ("EXC: " + $_.Exception.Message)
+          }
+          Write-Output ("::error::ECCLOG " + ($log -join " || "))
+          exit 1

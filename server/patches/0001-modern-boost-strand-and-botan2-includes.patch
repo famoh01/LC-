@@ -1,0 +1,23 @@
+--- a/ShareLib/rnsocketioserviceTcp.h
++++ b/ShareLib/rnsocketioserviceTcp.h
+@@ -202,7 +202,7 @@
+ 
+ 	int								unique_id_;			// 각 세션이 연결될때마다 부여받는 고유 번호
+ 
+-	boost::asio::strand				boost_strand_;
++	boost::asio::io_service::strand				boost_strand_;
+ };
+ 
+ inline bool	rnSocketIOServiceTcp::isInvalidAction()
+--- a/ShareLib/CheckPassword.cpp
++++ b/ShareLib/CheckPassword.cpp
+@@ -3,7 +3,8 @@
+ #ifndef WIN32
+ 
+ #include "md5.h"
+-#include <botan/botan.h>
++#include <algorithm>
++#include <cctype>
+ #include <botan/bcrypt.h>
+ bool CCheckPassword::checkPass(const std::string& pass, const std::string& dbpass)
+ {
