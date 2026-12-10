@@ -1,0 +1,40 @@
+name: inspect-user-client-archive
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/inspect-user-client.yml', 'tools/inspect_rar_listing.py']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download user-provided archive without executing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/inspect-client.rar"
+          url='https://drive.usercontent.google.com/download?id=1qAaQD8BlKDnsGBlntPEGcodSWc8KtnxS&export=download&confirm=t'
+          curl --fail --location --silent --show-error --connect-timeout 30 --max-time 1800 --retry 2 --max-filesize 4708304359 --output "$archive" "$url"
+          actual=$(stat -c %s "$archive")
+          echo "Bytes downloaded: $actual"
+          if [ "$actual" != '4708304359' ]; then
+            echo "::error::Download size differs from Drive metadata; response is not the expected archive."
+            exit 1
+          fi
+          echo 'e82e4973fcd399b2850c975c8ef25fb39bfeb553001a0264484220b70be01fd5  '"$archive" | sha256sum --check
+          echo '::notice::Archive bytes and SHA-256 match Drive metadata (not a malware or compatibility check).'
+      - name: Inspect RAR file inventory only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v 7zz >/dev/null; then SEVENZIP=7zz; elif command -v 7z >/dev/null; then SEVENZIP=7z; else echo '::error::7-Zip not installed'; exit 1; fi
+          "$SEVENZIP" l -slt -ba "$RUNNER_TEMP/inspect-client.rar" > "$RUNNER_TEMP/client-inventory.txt"
+          python3 tools/inspect_rar_listing.py "$RUNNER_TEMP/client-inventory.txt" | tee "$RUNNER_TEMP/inventory-summary.txt"
+          while IFS= read -r line; do
+            echo "::notice::$line"
+          done < "$RUNNER_TEMP/inventory-summary.txt"
+          { echo '## Client archive inventory (not a compatibility or malware test)'; echo '```'; cat "$RUNNER_TEMP/inventory-summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
