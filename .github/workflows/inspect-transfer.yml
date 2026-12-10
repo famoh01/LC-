@@ -1,5 +1,8 @@
 name: inspect-user-transfer
 on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/inspect-transfer.yml']
   workflow_dispatch:
     inputs:
       transfer_url:
@@ -10,6 +13,7 @@ permissions:
   contents: read
 jobs:
   inspect:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
