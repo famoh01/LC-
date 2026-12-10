@@ -80,7 +80,7 @@ jobs:
           Get-Process FamLauncher,Nksp,python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           if (Test-Path work/report/test-cert-thumbprint.txt) {
             $thumb=(Get-Content work/report/test-cert-thumbprint.txt -Raw).Trim()
-            Remove-Item "Cert:/CurrentUser/Root/$thumb" -Force -ErrorAction SilentlyContinue
+            Remove-Item "Cert:/LocalMachine/Root/$thumb" -Force -ErrorAction SilentlyContinue
           }
           if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
           if (Test-Path work/game) { Copy-Item launcher/launcher.json work/game/launcher.json -Force }

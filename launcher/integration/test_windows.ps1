@@ -11,7 +11,7 @@ function Save-Report { $report | ConvertTo-Json -Depth 6 | Set-Content (Join-Pat
 Save-Report
 $server = $null; $app = $null; $cert = $null; $rootStore = $null
 try {
-  # Self-signed localhost certificate is trusted only in this disposable CI user's store.
+  # Self-signed localhost certificate is trusted only in this disposable CI runner's machine store.
   $rsa = [System.Security.Cryptography.RSA]::Create(2048)
   $req = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=localhost', $rsa, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
   $san = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
@@ -26,7 +26,7 @@ try {
   $cert.Thumbprint | Set-Content (Join-Path $ReportDir 'test-cert-thumbprint.txt')
   $report.https='Adding temporary test certificate to runner trust store'
   Save-Report
-  $add = Start-Process certutil -ArgumentList @('-f','-user','-addstore','Root',('"'+$derFile+'"')) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $ReportDir 'certutil-out.txt') -RedirectStandardError (Join-Path $ReportDir 'certutil-err.txt')
+  $add = Start-Process certutil -ArgumentList @('-f','-addstore','Root',('"'+$derFile+'"')) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $ReportDir 'certutil-out.txt') -RedirectStandardError (Join-Path $ReportDir 'certutil-err.txt')
   if (-not $add.WaitForExit(15000)) { $add.Kill(); throw 'Installing test certificate timed out' }
   if ($add.ExitCode -ne 0) { throw "Installing test certificate failed: $($add.ExitCode); $(Get-Content (Join-Path $ReportDir 'certutil-out.txt') -Raw)" }
   $report.https='Certificate installed; starting local HTTPS'
@@ -93,7 +93,7 @@ try {
   Get-Process Nksp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
   if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue }
-  if ($cert) { & certutil -f -user -delstore Root $cert.Thumbprint | Out-Null }
+  if ($cert) { & certutil -f -delstore Root $cert.Thumbprint | Out-Null }
   if ($keyFile -and (Test-Path $keyFile)) { Remove-Item $keyFile -Force }
   # Do not ship a loopback test URL or certificate to users.
   Copy-Item launcher/launcher.json (Join-Path $GameDir 'launcher.json') -Force
