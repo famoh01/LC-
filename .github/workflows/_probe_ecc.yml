@@ -55,7 +55,7 @@ jobs:
             $out = "$repo\eccout-$($v.Name)"
             New-Item -ItemType Directory -Force $out | Out-Null
             Push-Location $out
-            $args = @("/nologo", "/EHsc", "/O2") + $v.Defs + @("/I$eccWork", "/I$repo\eccinc", "/Fe:ecc.exe",
+            $args = @("/nologo", "/EHsc", "/O2") + $v.Defs + @("/DYY_NO_UNISTD_H", "/I$eccWork", "/I$repo\eccinc", "/Fe:ecc.exe",
               "$eccWork\Main.cpp", "$eccWork\Parser.cpp", "$eccWork\Scanner.cpp")
             $clOut = & cl @args 2>&1
             if ($LASTEXITCODE -ne 0) {
