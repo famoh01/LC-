@@ -29,6 +29,9 @@ jobs:
       TAG: th2018-bundle-v1
       ZIPNAME: LastChaos_TH2018_Bundle_CLIENT_SERVER.zip
     steps:
+      - name: checkout (gh release ต้องการ git repo)
+        uses: actions/checkout@v4
+
       - name: โหลด artifact ฝั่งลูกค้า (build-client run 48527335147)
         uses: actions/download-artifact@v4
         with:
@@ -78,6 +81,16 @@ jobs:
             hit=$(find dl/server -type f -name 'build_manifest.json' -print -quit)
             if [ -n "$hit" ]; then cp -a "$hit" "$SERVER/build_manifest.json"; fi
           fi
+          rm -rf "$SERVER/bin"   # ตัดโฟลเดอร์ซ้ำออก ให้เหลือ 6 ไบนารีที่ root ชัด ๆ
+
+          # ItemAll อยู่ใน dist/ -> หยิบ .lod ขึ้น root แล้วตัด dist/ ออก
+          for f in ItemAll.lod ItemAll_th.lod; do
+            if [ ! -f "$ITEM/$f" ]; then
+              hit=$(find dl/itemall -type f -name "$f" -print -quit)
+              if [ -n "$hit" ]; then cp -a "$hit" "$ITEM/$f"; fi
+            fi
+          done
+          rm -rf "$ITEM/dist"
 
           cat > "$ROOT/README_อ่านก่อน_TH.txt" <<'TXT'
           LastChaos TH2018 (FamHawaii) — แพ็กรวมไฟล์ที่คอมไพล์เสร็จแล้ว
@@ -174,6 +187,7 @@ jobs:
             gh release edit "$TAG" --notes "$NOTES"
           else
             gh release create "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
               --title "LastChaos TH2018 — แพ็กรวม (ฝั่งลูกค้า + ฝั่งเซิร์ฟเวอร์)" \
               --notes "$NOTES" \
               --target "$GITHUB_SHA"
