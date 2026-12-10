@@ -299,6 +299,22 @@ function Invoke-Build {
     Write-Host "== ใช้ toolset $toolset (ให้ตรงกับ Boost ที่เตรียมไว้)"
     $rc1 = Invoke-MsBuild -Targets $libTargets -Toolset $toolset -Label "libs-$toolset"
     if ($rc1 -ne 0) { throw "build ไลบรารีพื้นฐานไม่ผ่าน (toolset $toolset)" }
+
+    # 4.1) ogg / vorbis: บางคอนฟิกไม่ถูก build ผ่าน solution target -> สั่ง build ที่ไฟล์ .vcxproj ตรง ๆ
+    foreach ($projRel in @("libogg\libogg_dynamic.vcxproj",
+                           "libvorbis\libvorbis_dynamic.vcxproj",
+                           "libvorbis\libvorbisfile_dynamic.vcxproj")) {
+        $projPath = Join-Path $srcRoot $projRel
+        if (-not (Test-Path $projPath)) { Write-Warning "ไม่พบ $projRel"; continue }
+        $tag = [IO.Path]::GetFileNameWithoutExtension($projRel)
+        Write-Host "`n===== MSBuild $projRel ====="
+        & msbuild $projPath "/nologo" "/v:m" "/m" `
+            "/p:Configuration=$Configuration" "/p:Platform=$Platform" `
+            "/p:PlatformToolset=$toolset" "/p:WindowsTargetPlatformVersion=10.0" `
+            "/p:SolutionDir=$srcRoot\" 2>&1 |
+            Tee-Object -FilePath (Join-Path $logDir "libs-$tag-$toolset.log") | Show-Logged
+        Write-Host "===== $tag exit = $LASTEXITCODE"
+    }
     $rc2 = Invoke-MsBuild -Targets $mainTargets -Toolset $toolset -Label "main-$toolset"
     if ($rc2 -eq 0) {
         $built = $true
