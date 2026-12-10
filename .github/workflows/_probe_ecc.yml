@@ -14,6 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
       - name: โคลนซอร์สไคลเอนต์ (เฉพาะ EntitiesMP)
         shell: pwsh
         run: |
@@ -53,7 +57,13 @@ jobs:
             Push-Location $out
             $args = @("/nologo", "/EHsc", "/O2") + $v.Defs + @("/I$eccWork", "/I$repo\eccinc", "/Fe:ecc.exe",
               "$eccWork\Main.cpp", "$eccWork\Parser.cpp", "$eccWork\Scanner.cpp")
-            & cl @args 2>&1 | Select-String -Pattern "error" | Select-Object -First 3 | ForEach-Object { Write-Host $_ }
+            $clOut = & cl @args 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              $msg = (($clOut | Select-String -Pattern "error" | Select-Object -First 2) -join " / ")
+              $report += "$($v.Name): CL_FAIL $msg"
+              Pop-Location
+              continue
+            }
             Pop-Location
             if (-not (Test-Path "$out\ecc.exe")) { $report += "$($v.Name): CL_FAIL"; continue }
             Copy-Item "$out\ecc.exe" "$entities\ecc-$($v.Name).exe" -Force
