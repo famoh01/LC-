@@ -21,6 +21,28 @@
 > และสคริปต์ build ยืนยัน `สร้างครบทุกไฟล์ที่ต้องการ (PE x86 ทั้ง 9 ไฟล์)`
 > ใช้เวลา 10:39–11:07 UTC (~27 นาที) บน `windows-2022`
 
+## 1.1 ⭐ แพ็กรวมไฟล์เดียว (แนะนำ — โหลดอันนี้จบ)
+
+**[⬇️ ดาวน์โหลด `LastChaos_TH2018_Bundle_CLIENT_SERVER.zip` (11.8 MB)](https://github.com/famoh01/LC-/releases/download/th2018-bundle-v1/LastChaos_TH2018_Bundle_CLIENT_SERVER.zip)**
+
+หน้า Release: <https://github.com/famoh01/LC-/releases/tag/th2018-bundle-v1>
+→ **กดลิงก์แล้วโหลดได้เลย ไม่ต้องหาหัวข้อ Artifacts ในหน้า Actions** (เหมาะกับมือถือ)
+
+แตก zip แล้วเจอ `LastChaos_TH2018/` มี 3 โฟลเดอร์ **ตั้งชื่อบอกฝั่งชัดเจน** + `README_อ่านก่อน_TH.txt`:
+
+| โฟลเดอร์ใน zip | คือฝั่ง | สิ่งที่อยู่ข้างใน |
+|---|---|---|
+| `01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI` | **ฝั่งลูกค้า** — Windows 32-bit, G_THAI | 9 ไฟล์ตามสเปก + `lib*.dll`, `D3DX9_43.dll` ฯลฯ (15 ไฟล์) → วางในโฟลเดอร์เกม |
+| `02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64` | **ฝั่งเซิร์ฟเวอร์** — Linux x64 | `LoginServer`, `Messenger`, `Connector`, `Helper`, `SubHelper`, `GameServer` + `build_manifest.json` |
+| `03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม` | ใช้คู่กับฝั่งลูกค้า | `ItemAll.lod`, `ItemAll_th.lod` (ไทยใช้ `_th`) + log → copy ไป `data/` ของเกม |
+
+- SHA256: `b62942a8a9542563e54f6682405a41420d754454a3eec38e7f64b4bfb302bdd1`
+  ([ไฟล์ .sha256](https://github.com/famoh01/LC-/releases/download/th2018-bundle-v1/LastChaos_TH2018_Bundle_CLIENT_SERVER.zip.sha256))
+- สร้างโดย workflow `bundle-artifacts.yml` run **`48541186513` ✅** — ดึง artifact เดิมมารวมบน `ubuntu-24.04`
+  **ไม่ได้คอมไพล์ใหม่** จึงไม่กิน windows runner และได้ไบนารีชุดเดียวกับที่เขียวทุกประการ
+- สำรองเป็น artifact: [LastChaos-TH2018-Bundle](https://github.com/famoh01/LC-/actions/runs/48541186513/artifacts/16402009289)
+- ⚠️ ใน zip ห้ามลบ `lib*.dll` ออกจากโฟลเดอร์ไคลเอนต์ เพราะ `Engine` โหลด `libvorbisfile.dll` ตอนเล่นเสียง OGG
+
 ### วิธีดาวน์โหลด (สำคัญ)
 
 1. เปิดเบราว์เซอร์ไปที่ <https://github.com/famoh01/LC-/actions>
