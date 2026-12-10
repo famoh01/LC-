@@ -34,3 +34,17 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
                 raise ValueError('unexpectedly large string table')
             raw = archive.read(item)
             print(item.filename, 'bytes=', len(raw), 'sha256=', hashlib.sha256(raw).hexdigest(), inspect(raw))
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    seed=b';!k.az"MAEjhgasbube18340-fZ,;asAOJM.joqwAsefFsFjd'
+    assert len(seed)==49
+    for item in archive.infolist():
+        if item.filename.replace('\\','/').lower() in ('data/etc/ps.dat', 'ps.dat'):
+            raw=archive.read(item)
+            if len(raw)<4: print(item.filename, 'truncated'); continue
+            length=struct.unpack_from('<i',raw)[0]
+            if length<0 or length!=len(raw)-4: print(item.filename, 'invalid length',length,len(raw)); continue
+            plain=bytes((((x^seed[(length+23*i)%49]) >> ((length-i)%8+1)) | ((x^seed[(length+23*i)%49]) << (8-((length-i)%8+1)))) & 255 for i,x in enumerate(raw[4:]))
+            for line in plain.splitlines():
+                if b'g_iCountry' in line: print('PERSISTENT_COUNTRY',item.filename,repr(line))
+            print('PERSISTENT_CONFIG',item.filename,'bytes',length,'country_mentions',plain.count(b'g_iCountry'))
