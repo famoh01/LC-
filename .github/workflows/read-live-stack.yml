@@ -15,14 +15,13 @@ jobs:
         with:
           name: thai-country-client-startup-report
           path: report
-          run-id: '48644321813'
+          run-id: '48645636506'
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Surface main thread stack
         run: |
           python3 - <<'PY'
           from pathlib import Path
           text=Path('report/live-stack.txt').read_text(errors='replace')
-          text=text.split("cdb: Reading initial command",1)[-1]
-          text=text.split('   1  Id:',1)[0]
+          text=text.rsplit("DISASSEMBLY_LOD",1)[-1]
           print('::notice::'+text.replace('%','%25').replace('\r','').replace('\n',' | ')[:20000])
           PY
