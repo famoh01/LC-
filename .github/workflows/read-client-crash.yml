@@ -13,7 +13,7 @@ jobs:
         with:
           name: client-crash-debug-report
           path: report
-          run-id: '48636939364'
+          run-id: '48639669676'
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Report exception and stack
         run: |
@@ -21,8 +21,8 @@ jobs:
           from pathlib import Path
           p=Path('report/cdb-out.txt')
           text=p.read_text(encoding='utf-8',errors='replace')
-          marker='start    end        module name'
-          text=text.split(marker)[0]
+          marker='ORIGINAL_EXCEPTION_POINTERS'
+          text=text.rsplit(marker,1)[-1].split('start    end        module name')[0]
           lines=text.splitlines()
           print('::notice::'+(' | '.join(lines[-100:])).replace('%','%25').replace('\r','%0D').replace('\n','%0A'))
           PY
