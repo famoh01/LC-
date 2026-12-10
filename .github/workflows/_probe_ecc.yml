@@ -50,33 +50,32 @@ jobs:
             Set-Content Scanner.cpp $sc -NoNewline
             Pop-Location
 
-            # build ecc ครั้งเดียว (YYMAXDEPTH ใหญ่)
-            $out = "$repo\out-ecc"
-            New-Item -ItemType Directory -Force $out | Out-Null
-            Push-Location $out
-            $clArgs = @("/nologo", "/EHsc", "/O2", "/DYYMAXDEPTH=1000000", "/DYY_NO_UNISTD_H",
-                        "/I$work", "/I$repo\eccinc", "/Fe:ecc.exe", "$work\Main.cpp", "$work\Parser.cpp", "$work\Scanner.cpp")
-            $clOut = & cl @clArgs 2>&1
-            $clExit = $LASTEXITCODE
-            Pop-Location
-            if ($clExit -ne 0) { L "CL_FAIL " (($clOut | Select-String "error" | Select-Object -First 1) -join ""); throw "cl fail" }
-
-            $orig = [IO.File]::ReadAllText("$entities\PlayerAnimator.es")
-            $lines = $orig -split "`r`n"
-            $firstExhaust = -1
-            foreach ($n in (1..53 | ForEach-Object { $_ * 50 })) {
-              if ($n -ge $lines.Count) { break }
-              $body = ($lines[0..($n-1)] -join "`r`n") + "`r`n};`r`n};`r`n};`r`n"
-              [IO.File]::WriteAllText("$entities\Probe.es", $body)
-              $eo = "$out\p.o.txt"; $ee = "$out\p.e.txt"
-              $proc = Start-Process -FilePath "$out\ecc.exe" -ArgumentList "Probe.es" -WorkingDirectory $entities -Wait -PassThru -NoNewWindow -RedirectStandardOutput $eo -RedirectStandardError $ee
-              $msg = ((Get-Content $ee -ErrorAction SilentlyContinue) | Select-Object -First 1)
-              $exhaust = $msg -like "*memory exhausted*"
-              L "prefix=$n exhaust=$exhaust :: $msg"
-              if ($exhaust) { $firstExhaust = $n; break }
+            foreach ($arch in @("x86", "x64")) {
+              $out = "$repo\out-$arch"
+              New-Item -ItemType Directory -Force $out | Out-Null
+              $vcvars = Join-Path (& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath) "VC\Auxiliary\Build\vcvarsall.bat"
+              $bat = "$repo\cl-$arch.bat"
+              Set-Content -Path $bat -Encoding ASCII -Value @(
+                "@echo off",
+                "call `"$vcvars`" $arch",
+                "cd /d `"$out`"",
+                "cl /nologo /EHsc /O2 /DYYMAXDEPTH=1000000 /DYY_NO_UNISTD_H /I`"$work`" /I`"$repo\eccinc`" /Fe:ecc.exe `"$work\Main.cpp`" `"$work\Parser.cpp`" `"$work\Scanner.cpp`"",
+                "exit /b %ERRORLEVEL%"
+              )
+              & cmd /c $bat *> "$out\cl.log"
+              if (-not (Test-Path "$out\ecc.exe")) { L "$arch CL_FAIL " ((Get-Content "$out\cl.log" | Select-String "error" | Select-Object -First 1) -join ""); continue }
+              foreach ($f in @("PlayerAnimator.es", "Player.es")) {
+                $eo = "$out\$f.o.txt"; $ee = "$out\$f.e.txt"
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                $proc = Start-Process -FilePath "$out\ecc.exe" -ArgumentList $f -WorkingDirectory $entities -Wait -PassThru -NoNewWindow -RedirectStandardOutput $eo -RedirectStandardError $ee
+                $sw.Stop()
+                $msg = ((Get-Content $ee -ErrorAction SilentlyContinue) | Select-Object -First 1)
+                $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
+                $size = 0
+                if (Test-Path "$entities\$cpp") { $size = (Get-Item "$entities\$cpp").Length; Remove-Item "$entities\$cpp" -Force }
+                L "$arch $f exit=$($proc.ExitCode) t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: $msg"
+              }
             }
-            L "FIRST_EXHAUST=$firstExhaust"
-            Remove-Item "$entities\Probe.es" -Force -ErrorAction SilentlyContinue
           } catch {
             L ("EXC: " + $_.Exception.Message)
           }
