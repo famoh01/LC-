@@ -28,11 +28,14 @@ jobs:
         env:
           TRANSFER_URL: ${{ inputs.transfer_url }}
         run: |
-          set -o pipefail
-          python3 tools/inspect_transfr.py | tee "$RUNNER_TEMP/transfer-summary.txt"
+          set +e
+          python3 -u tools/inspect_transfr.py > "$RUNNER_TEMP/transfer-summary.txt" 2>&1
+          status=$?
           python3 - <<'PY'
-          import os, pathlib
+          import os, pathlib, re
           text=pathlib.Path(os.environ['RUNNER_TEMP'], 'transfer-summary.txt').read_text()
-          text=' | '.join(line for line in text.splitlines() if not line.startswith('BUTTON:'))
+          text=re.sub(r'https?://[^\\s\'\"<>]+', '[URL redacted]', text)
+          text=' | '.join(text.splitlines())[-10000:]
           print('::notice::'+text.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
           PY
+          exit "$status"
