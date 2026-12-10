@@ -20,6 +20,13 @@ for line in rar_listing.read_text(encoding='utf-8', errors='replace').splitlines
         if path.casefold().startswith('goldeng-mcl/'):
             paths_b.add(path[len('goldeng-mcl/'):].casefold())
 print('ZIP_FILES:',len(paths_a),'RAR_ENTRIES:',len(paths_b))
+for label, paths in [('transferred', paths_a), ('golden', paths_b)]:
+    local_counts=Counter(p.split('/')[1] for p in paths if p.startswith('local/') and len(p.split('/'))>1)
+    names=sorted(p for p in paths if ('strclient' in p or (p.startswith('local/th/string/') and p.endswith(('.lod','.dat')))))
+    print('LOCAL_FOLDERS',label,dict(local_counts))
+    print('STRING_CANDIDATES',label, ' | '.join(names[:80]))
+for path in ['local/th/string/strclient_th.lod','local/th/string/characterchatfilter.dat','local/th/string/immoralword_th.dat','local/th/string/immoralcharactername_th.dat']:
+    print('TH_REQUIRED',path,'transferred=',path in paths_a,'golden=',path in paths_b)
 for root in ('scripts/','data/','fonts/','local/','classes/','shaders/'):
     print(f'ROOT {root}: transferred={sum(p.startswith(root) for p in paths_a)} golden={sum(p.startswith(root) for p in paths_b)}')
 for path in ['Scripts/GLSettings/GLSettings.lst','Scripts/Addons/SFX-AutoAdjust.ini','Data/nksp.gms','Fonts/Standard.fnt','Data/itemAll.lod']:
