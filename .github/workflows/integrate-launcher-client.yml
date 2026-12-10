@@ -111,7 +111,7 @@ jobs:
             Remove-Item "Cert:/LocalMachine/Root/$thumb" -Force -ErrorAction SilentlyContinue
           }
           if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
-          if (Test-Path work/game) { Copy-Item launcher/integration/launcher-overlay.json work/game/launcher.jsonlauncher.json -Force }
+          if (Test-Path work/game) { Copy-Item launcher/integration/launcher-overlay.json work/game/launcher.json -Force }
       - name: Publish diagnostics to job summary
         if: always()
         shell: pwsh
