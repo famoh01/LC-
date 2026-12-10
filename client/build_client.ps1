@@ -322,6 +322,20 @@ function Invoke-Build {
 
     $wanted = @("Nksp.exe", "Engine.dll", "EntitiesMP.dll", "GameMP.dll", "Shaders.dll",
                 "ogg.dll", "vorbis.dll", "vorbisfile.dll", "d3dx9_43.dll")
+
+    # โปรเจกต์ ogg/vorbis วางไฟล์ไว้ที่ <project>\Release และคัดลอกเองด้วย $(InputName)
+    # ซึ่งบางเวอร์ชันของ MSBuild ไม่มี macro นี้ -> คัดลอกซ้ำให้แน่ใจ
+    foreach ($n in $wanted) {
+        if (-not (Test-Path (Join-Path $binDir $n))) {
+            $hit = Get-ChildItem $srcRoot -Recurse -Filter $n -ErrorAction SilentlyContinue |
+                   Where-Object { $_.FullName -notlike "*\Bin\*" } | Select-Object -First 1
+            if ($hit) {
+                Copy-Item $hit.FullName $binDir -Force
+                Write-Host "   คัดลอก $n จาก $($hit.DirectoryName)"
+            }
+        }
+    }
+
     $missing = @($wanted | Where-Object { -not (Test-Path (Join-Path $binDir $_)) })
     if ($missing.Count -gt 0) {
         throw ("ขาดไฟล์: " + ($missing -join ', '))

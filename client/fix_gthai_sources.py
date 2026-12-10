@@ -55,10 +55,18 @@ def fix_uimanager(data: bytes) -> bytes:
     return pat.sub(repl, data)
 
 
+def fix_nksp_rc(data: bytes) -> bytes:
+    """Nksp.rc อ้าง afxres.h (MFC) ซึ่งไม่ได้ติดตั้ง -> ใช้ winres.h ของ Windows SDK แทน"""
+    if b'"afxres.h"' not in data:
+        return data
+    return data.replace(b'#include "afxres.h"', b'#include <winres.h>')
+
+
 TARGETS = [
     (SRC + "/Engine/Contents/Base/UINoticeNew.cpp", fix_uinoticenew),
     (SRC + "/Engine/Contents/function/TargetInfoNewUI.cpp", fix_targetinfo),
     (SRC + "/Engine/Interface/UIManager.cpp", fix_uimanager),
+    (SRC + "/Nksp/Nksp.rc", fix_nksp_rc),
 ]
 
 
