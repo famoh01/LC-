@@ -331,6 +331,44 @@ function Invoke-Build {
         }
     }
 
+    # 4.2) ถ้า ogg/vorbis ยังไม่ถูกสร้างจาก msbuild ให้คอมไพล์เองด้วย cl (ซอร์สเล็ก ~10 วินาที)
+    if (-not (Test-Path (Join-Path $binDir "ogg.dll")) -or
+        -not (Test-Path (Join-Path $binDir "vorbis.dll")) -or
+        -not (Test-Path (Join-Path $binDir "vorbisfile.dll"))) {
+        $oggDir = Join-Path $srcRoot "libogg"
+        $vorDir = Join-Path $srcRoot "libvorbis"
+        if ((Test-Path $oggDir) -and (Test-Path $vorDir)) {
+            $oggObj = Join-Path $repoRoot "oggobj"
+            New-Item -ItemType Directory -Force $oggObj | Out-Null
+            Write-Host "`n== คอมไพล์ ogg / vorbis / vorbisfile ด้วย cl เอง"
+            Push-Location $oggObj
+            try {
+                & cl /nologo /O2 /MD /LD "/D_USRDLL" "/DLIBOGG_EXPORTS" "/I$oggDir\include" `
+                    "$oggDir\src\bitwise.c" "$oggDir\src\framing.c" `
+                    "/Fe:$binDir\ogg.dll" "/link" "/DEF:$oggDir\ogg.def" "/IMPLIB:$oggObj\libogg.lib" 2>&1 |
+                    Tee-Object -FilePath (Join-Path $logDir "ogg-cl.log") | Show-Logged
+                Write-Host "   ogg.dll exit=$LASTEXITCODE"
+
+                $vorNames = @("analysis","bitrate","block","codebook","envelope","floor0","floor1","info",
+                              "lookup","lpc","lsp","mapping0","mdct","psy","registry","res0","sharedbook",
+                              "smallft","synthesis","vorbisenc","window")
+                $vorSrc = $vorNames | ForEach-Object { "$vorDir\lib\$_.c" }
+                & cl /nologo /O2 /MD /LD "/D_USRDLL" "/I$vorDir\include" "/I$oggDir\include" @vorSrc `
+                    "/Fe:$binDir\vorbis.dll" "/link" "/DEF:$vorDir\vorbis.def" `
+                    "/IMPLIB:$oggObj\libvorbis.lib" "$oggObj\libogg.lib" 2>&1 |
+                    Tee-Object -FilePath (Join-Path $logDir "vorbis-cl.log") | Show-Logged
+                Write-Host "   vorbis.dll exit=$LASTEXITCODE"
+
+                & cl /nologo /O2 /MD /LD "/D_USRDLL" "/I$vorDir\include" "/I$oggDir\include" `
+                    "$vorDir\lib\vorbisfile.c" "/Fe:$binDir\vorbisfile.dll" "/link" `
+                    "/DEF:$vorDir\vorbisfile.def" "/IMPLIB:$oggObj\libvorbisfile.lib" `
+                    "$oggObj\libvorbis.lib" "$oggObj\libogg.lib" 2>&1 |
+                    Tee-Object -FilePath (Join-Path $logDir "vorbisfile-cl.log") | Show-Logged
+                Write-Host "   vorbisfile.dll exit=$LASTEXITCODE"
+            } finally { Pop-Location }
+        }
+    }
+
     Write-Host "`n== ไฟล์ใน Bin =="
     Get-ChildItem $binDir -File | Sort-Object Name | ForEach-Object {
         Write-Host ("   {0,-28} {1,12}" -f $_.Name, $_.Length)
