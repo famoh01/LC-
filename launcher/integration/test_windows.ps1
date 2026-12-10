@@ -26,7 +26,7 @@ try {
   $cert.Thumbprint | Set-Content (Join-Path $ReportDir 'test-cert-thumbprint.txt')
   $report.https='Adding temporary test certificate to runner trust store'
   Save-Report
-  $add = Start-Process certutil -ArgumentList @('-f','-user','-addstore','Root',('+$certFile+')) -PassThru -WindowStyle Hidden
+  $add = Start-Process certutil -ArgumentList @('-f','-user','-addstore','Root',('"'+$derFile+'"')) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $ReportDir 'certutil-out.txt') -RedirectStandardError (Join-Path $ReportDir 'certutil-err.txt')
   if (-not $add.WaitForExit(15000)) { $add.Kill(); throw 'Installing test certificate timed out' }
   if ($add.ExitCode -ne 0) { throw "Installing test certificate failed: $($add.ExitCode); $(Get-Content (Join-Path $ReportDir 'certutil-out.txt') -Raw)" }
   $report.https='Certificate installed; starting local HTTPS'
