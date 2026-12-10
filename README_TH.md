@@ -14,6 +14,28 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 (งาน 1 run `48412658723` / `48522205387`, งาน 3 run `48412659192` / `48522205481`,
 งาน 2 run **`48527335147`** บน branch `arena/0842e8b5-lc` เขียว 11:07 UTC /
 `48517844347` รอบก่อนหน้า)
+
+---
+
+## ⭐ ล่าสุด (10 ธ.ค. 23:4x UTC) — ชุดไคลเอนต์ "พร้อมเล่น"
+
+**[⬇️ LastChaos_TH2018_Client_Ready_v1.zip](https://github.com/famoh01/LC-/releases/download/th2018-client-ready-v1/LastChaos_TH2018_Client_Ready_v1.zip)**
+(7.6 MB) · [หน้า Release](https://github.com/famoh01/LC-/releases/tag/th2018-client-ready-v1)
+
+ไคลเอนต์ที่คอมไพล์เอง (15 ไฟล์) + `install_client.ps1` + `เล่นเกม.bat` + `ItemAll*.lod`
+เอาไป **ทับบนข้อมูลเกม** ที่มีอยู่แล้ว (`FamHawaii_Complete_TH2018.zip` 2.03 GiB) ไม่ต้องโหลดข้อมูลเกมซ้ำ
+
+แก้ 3 สาเหตุที่ทำให้ก่อนหน้านี้ "เปิดเกมไม่ขึ้น" — ยืนยันจากการรันจริงบน Windows runner:
+
+| อาการ | สาเหตุ | แก้ |
+|---|---|---|
+| `This program could not be run itself` | `Nksp.exe` ต้องได้อาร์กิวเมนต์ `fkzktlfgod!` (launcher ส่งให้) | เปิดด้วย `เล่นเกม.bat` |
+| `MobHelp file is not correct` | บิลด์ `G_THAI` เปิด `data\mobhelp_th.lod` แต่ชุดข้อมูลมีแต่ `mobhelp.lod` | installer เติมไฟล์ `_th` ที่ขาดด้วยไฟล์กลาง (`TH_MISSING 3 → 0`) |
+| เกมหาไฟล์ข้อมูลไม่เจอ | Engine หาไฟล์จากโฟลเดอร์ของ exe — เดิม exe อยู่ใน `Bin\` | ติดตั้ง exe ที่ **root ของเกม** |
+
+คู่มือ: [`docs/CLIENT_READY_TH.md`](docs/CLIENT_READY_TH.md) ·
+เครื่องมือใหม่: `tools/list_th_variants.py`, `tools/check_client_data.py`, `tools/client_strings_scan.py`
+
 รายงานและลิงก์ดาวน์โหลดดูที่ [`docs/REPORT_TH.md`](docs/REPORT_TH.md)
 
 ### ⭐⭐⭐ โหลดอันนี้ (ล่าสุด 15:45 UTC — แพ็กเดียว ทดสอบรันจริงแล้ว)
