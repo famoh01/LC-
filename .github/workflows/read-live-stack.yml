@@ -1,0 +1,28 @@
+name: read-live-client-stack
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/read-live-stack.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: thai-country-client-startup-report
+          path: report
+          run-id: '48644321813'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Surface main thread stack
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          text=Path('report/live-stack.txt').read_text(errors='replace')
+          text=text.split("cdb: Reading initial command",1)[-1]
+          text=text.split('   1  Id:',1)[0]
+          print('::notice::'+text.replace('%','%25').replace('\r','').replace('\n',' | ')[:20000])
+          PY
