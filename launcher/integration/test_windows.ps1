@@ -6,7 +6,7 @@ $GameDir = (Resolve-Path $GameDir).Path
 $Snapshot = (Resolve-Path $Snapshot).Path
 New-Item -ItemType Directory -Force $ReportDir | Out-Null
 $ReportDir = (Resolve-Path $ReportDir).Path
-$report = [ordered]@{ scope='Compiled client overlay only; not a full client or login test'; https='not tested'; launcher='not tested'; repair='not tested'; game='not tested'; ui=@(); errors=@() }
+$report = [ordered]@{ scope='Compiled client overlay only; not a full client or login test'; https='not tested'; launcher='not tested'; repair='not tested'; game='not tested'; gameUi=@(); ui=@(); errors=@() }
 function Save-Report { $report | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $ReportDir 'result.json') -Encoding utf8 }
 Save-Report
 $server = $null; $app = $null; $cert = $null; $rootStore = $null
@@ -91,6 +91,18 @@ try {
   }
   if (-not $observed) { $report.game='No child process observed within 10 seconds; may have exited too quickly or failed to start' }
   Start-Sleep -Seconds 5
+  if ($observed) {
+    try {
+      $gameCondition=[System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$found[0].Id)
+      $gameWindows=$root.FindAll([System.Windows.Automation.TreeScope]::Children,$gameCondition)
+      foreach ($gw in $gameWindows) {
+        $report.gameUi += "Window: $($gw.Current.Name)"
+        $children=$gw.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+        foreach ($child in $children) { if ($child.Current.Name) { $report.gameUi += "$($child.Current.ControlType.ProgrammaticName): $($child.Current.Name)" } }
+      }
+    } catch { $report.gameUi += "Could not inspect game UI: $($_.Exception.Message)" }
+    Save-Report
+  }
   try { Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$startTime; Id=1000,1001,1002} -ErrorAction Stop | Select-Object -First 10 TimeCreated,Id,Message | Out-String -Width 250 | Set-Content (Join-Path $ReportDir 'application-events.txt') -Encoding utf8 } catch { 'No application event records found' | Set-Content (Join-Path $ReportDir 'application-events.txt') }
 } catch {
   $report.errors += $_.Exception.ToString()
@@ -105,4 +117,4 @@ try {
   Save-Report
   $report | ConvertTo-Json -Depth 6 | Write-Output
 }
-if ($report.errors.Count -gt 0 -or $report.repair -notlike 'PASS*') { exit 1 }
+if ($report.errors.Count -gt 0 -or $report.repair -notlike 'PASS*' -or $report.game -notlike 'Nksp process observed*') { exit 1 }

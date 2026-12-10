@@ -92,7 +92,7 @@ jobs:
             Get-Content work/report/result.json -Raw | Write-Output
             "``````json`n$(Get-Content work/report/result.json -Raw)`n``````" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
             $result = Get-Content work/report/result.json -Raw | ConvertFrom-Json
-            Write-Output "::notice::HTTPS=$($result.https); Launcher=$($result.launcher); Repair=$($result.repair); Game=$($result.game)"
+            Write-Output "::notice::HTTPS=$($result.https); Launcher=$($result.launcher); Repair=$($result.repair); Game=$($result.game); gameUI=$($result.gameUi -join ' | ')"
             if ($result.errors) { Write-Output "::error::Integration diagnostic: $($result.errors -join ' | ')" }
           }
       - name: Upload diagnostic overlay
