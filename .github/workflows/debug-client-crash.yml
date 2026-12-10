@@ -69,7 +69,7 @@ jobs:
             $out=Join-Path (Resolve-Path work/report).Path 'cdb-out.txt'
             $err=Join-Path (Resolve-Path work/report).Path 'cdb-err.txt'
             $env:_NT_SYMBOL_PATH=Join-Path $env:RUNNER_TEMP 'symbols'
-            $d=Start-Process -FilePath $cdb -ArgumentList @('-z',('"'+$dump.FullName+'"'),'-c','".exr -1; .ecxr; kv; .echo ORIGINAL_EXCEPTION_POINTERS; dd @ebx L2; .exr poi(@ebx); .cxr poi(@ebx+4); kv; lm; q"') -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            $d=Start-Process -FilePath $cdb -ArgumentList @('-z',('"'+$dump.FullName+'"'),'-c','".exr -1; .ecxr; kv; .echo ORIGINAL_EXCEPTION_POINTERS; dd @ebx L2; .exr poi(@ebx); .cxr poi(@ebx+4); .echo THROWN_ERROR_TEXT; dd @ebx L2; da poi(@ebx); kv; lm; q"') -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
             if (!$d.WaitForExit(90000)) { Stop-Process -Id $d.Id -Force -ErrorAction SilentlyContinue; throw 'Dump analysis timed out' }
             Write-Output "::notice::Debugger analysis exit $($d.ExitCode)"
           } finally {

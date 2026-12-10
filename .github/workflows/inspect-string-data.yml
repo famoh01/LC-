@@ -1,0 +1,36 @@
+name: inspect-client-string-data
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/inspect-string-data.yml', 'tools/server_diagnostics/inspect_client_strings.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Parse string tables without running supplied executables
+        run: |
+          set -euo pipefail
+          zip=$(find dl -name '*.zip' -type f -print -quit)
+          echo '348a832649985187a1ea695320bc4af3306bcff0eed1341c06a4dde0e107f741  '"$zip" | sha256sum -c
+          python3 tools/server_diagnostics/inspect_client_strings.py "$zip" | tee string-inspection.txt
+          echo "::notice::$(tr '\n' '|' < string-inspection.txt)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-string-table-inspection
+          path: string-inspection.txt
+          if-no-files-found: warn
