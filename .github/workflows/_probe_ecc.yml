@@ -50,6 +50,13 @@ jobs:
             Set-Content Scanner.cpp $sc -NoNewline
             Pop-Location
 
+            # แพตช์ Main.cpp: หยุดทันทีที่เจอ error ตัวแรก เพื่อดูสาเหตุจริง
+            $main = Get-Content "$work\Main.cpp" -Raw
+            $main = $main -replace 'fprintf\( stderr, "%s\(%d\): Error: %s\\n", _strInputFileName, _iLinesCt, s\);',
+              'fprintf( stderr, "%s(%d): Error: %s\n", _strInputFileName, _iLinesCt, s); fflush(stderr); exit(EXIT_FAILURE);'
+            Set-Content "$work\Main.cpp" $main -NoNewline
+            L ("patched=" + ($main -match 'exit\(EXIT_FAILURE\);'))
+
             foreach ($arch in @("x86", "x64")) {
               $out = "$repo\out-$arch"
               New-Item -ItemType Directory -Force $out | Out-Null
