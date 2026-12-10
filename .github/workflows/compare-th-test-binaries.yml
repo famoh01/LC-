@@ -1,0 +1,38 @@
+name: compare-client-bin-hashes
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/compare-th-test-binaries.yml', 'launcher/integration/th_test_bin_hashes.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compare SHA256 of client DLLs and EXE
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          expected=json.load(open('launcher/integration/th_test_bin_hashes.json'))
+          files={p.name.lower():p for p in pathlib.Path('dl/client').rglob('*') if p.is_file()}
+          results=[]
+          for name,sha in sorted(expected.items()):
+              path=files.get(name.lower())
+              result='not in compiled artifact'
+              if path:
+                  h=hashlib.sha256(path.read_bytes()).hexdigest()
+                  result='IDENTICAL' if sha==h else 'DIFFERENT'
+              results.append(f'{name}: {result}')
+          text=' | '.join(results)
+          print(text)
+          print('::notice::'+text)
+          PY
