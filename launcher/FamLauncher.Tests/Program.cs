@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using FamLauncher.Core;
 
 static class Tests
@@ -21,14 +22,17 @@ static class Tests
         string root = Path.Combine(Path.GetTempPath(), "famtest-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var handler = new FixtureHandler(data);
+            var handler = new FixtureHandler(data, JsonSerializer.SerializeToUtf8Bytes(manifest));
             using var client = new HttpClient(handler);
             var updater = new Updater(client, root, new Uri("https://example.test/manifest.json"));
-            await updater.Apply(manifest, "Bin/Nksp.exe", null, CancellationToken.None);
+            Throws(() => new Updater(client, root, new Uri("http://example.test/manifest.json")));
+            var fetched = await updater.Fetch("Bin/Nksp.exe", CancellationToken.None);
+            Assert(fetched.Version == "test" && fetched.Files.Count == 1, "manifest fetch failed");
+            await updater.Apply(fetched, "Bin/Nksp.exe", null, CancellationToken.None);
             string dest = Path.Combine(root, "Bin", "Nksp.exe");
             Assert(File.ReadAllBytes(dest).SequenceEqual(data), "download incorrect");
             await updater.Apply(manifest, "Bin/Nksp.exe", null, CancellationToken.None);
-            Assert(handler.Calls == 1, "unchanged file was downloaded again");
+            Assert(handler.FileCalls == 1, "unchanged file was downloaded again");
             File.WriteAllText(dest, "corrupt");
             handler.Data = Encoding.UTF8.GetBytes("bad");
             try { await updater.Apply(manifest, "Bin/Nksp.exe", null, CancellationToken.None); throw new Exception("bad hash accepted"); }
@@ -45,11 +49,12 @@ static class Tests
 }
 sealed class FixtureHandler : HttpMessageHandler
 {
-    public byte[] Data; public int Calls;
-    public FixtureHandler(byte[] data) => Data = data;
+    public byte[] Data; public byte[] Manifest; public int FileCalls;
+    public FixtureHandler(byte[] data, byte[] manifest) { Data = data; Manifest = manifest; }
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Calls++;
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request, Content = new ByteArrayContent(Data) });
+        bool isManifest = request.RequestUri!.AbsolutePath.EndsWith("/manifest.json");
+        if (!isManifest) FileCalls++;
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request, Content = new ByteArrayContent(isManifest ? Manifest : Data) });
     }
 }
