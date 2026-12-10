@@ -3,6 +3,13 @@ name: build-client-ready-pack
 # ใช้เฉพาะเมื่อ verify-client-launch เขียวแล้วเท่านั้น
 on:
   workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths:
+      - '.github/workflows/build-client-ready-pack.yml'
+      - 'docs/CLIENT_READY_TH.md'
+      - 'docs/CLIENT_READY_RELEASE_NOTES.md'
+      - 'packaging/install_client.ps1'
 
 permissions:
   contents: write
