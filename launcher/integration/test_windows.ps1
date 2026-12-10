@@ -46,7 +46,7 @@ try {
   if (-not $reachable) { $server.Refresh(); $serverError = Get-Content (Join-Path $ReportDir 'server-err.txt') -Raw -ErrorAction SilentlyContinue; throw "Local HTTPS fixture did not start or certificate was not trusted. serverExited=$($server.HasExited); listeners=$($conn.Count); serverCommand=$serverCommand; serverError=$serverError; clientError=$lastHttpError" }
   $report.https='PASS (loopback with temporary certificate)'
   Save-Report
-  $config = @{ manifestUrl=$url; gameExecutable='Bin/Nksp.exe'; gameArguments=@() } | ConvertTo-Json
+  $config = @{ manifestUrl=$url; gameExecutable='Bin/Nksp.exe'; gameArguments=@('fkzktlfgod!') } | ConvertTo-Json
   [IO.File]::WriteAllText((Join-Path $GameDir 'launcher.json'), $config, [Text.UTF8Encoding]::new($false))
   $engine = Join-Path $GameDir 'Bin/Engine.dll'
   $before = (Get-FileHash $engine -Algorithm SHA256).Hash
@@ -113,7 +113,7 @@ try {
   if ($cert) { & certutil -f -delstore Root $cert.Thumbprint | Out-Null }
   if ($keyFile -and (Test-Path $keyFile)) { Remove-Item $keyFile -Force }
   # Do not ship a loopback test URL or certificate to users.
-  Copy-Item launcher/launcher.json (Join-Path $GameDir 'launcher.json') -Force
+  Copy-Item launcher/integration/launcher-overlay.json (Join-Path $GameDir 'launcher.json') -Force
   Save-Report
   $report | ConvertTo-Json -Depth 6 | Write-Output
 }

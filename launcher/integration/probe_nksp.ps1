@@ -7,7 +7,7 @@ $exe=Join-Path $GameDir 'Bin/Nksp.exe'
 $report=[ordered]@{scope='Direct process probe only: no complete assets or server'; started=$false; observed='not started'; exitCode=$null; mainWindowTitle=$null; responding=$null; logFiles=@(); error=$null}
 $p=$null
 try {
-  $p=Start-Process $exe -WorkingDirectory (Join-Path $GameDir 'Bin') -PassThru
+  $p=Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $GameDir 'Bin') -PassThru
   $report.started=$true
   Start-Sleep -Seconds 15
   $p.Refresh()
