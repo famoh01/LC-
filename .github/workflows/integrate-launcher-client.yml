@@ -1,0 +1,100 @@
+name: integrate-launcher-client-diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths:
+      - 'launcher/integration/**'
+      - '.github/workflows/integrate-launcher-client.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download compiled client files
+        uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download compiled ItemAll
+        uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: dl/item
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download compiled launcher
+        uses: actions/download-artifact@v4
+        with:
+          name: FamHawaii-Launcher-experimental-win-x64
+          path: dl/launcher
+          run-id: '48610545095'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Assemble diagnostic overlay
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $client = (Get-ChildItem dl/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1).Directory.FullName
+          if (!$client) { throw 'Client artifact missing Nksp.exe' }
+          New-Item -ItemType Directory -Force work/source/Bin,work/source/Data,work/game/Bin,work/game/Data,work/report | Out-Null
+          Copy-Item "$client/*" work/source/Bin/ -Recurse -Force
+          $lods = @(Get-ChildItem dl/item -Filter 'ItemAll*.lod' -Recurse -File)
+          if (!$lods.Count) { throw 'ItemAll artifact missing' }
+          $lods | ForEach-Object { Copy-Item $_.FullName work/source/Data/ -Force }
+          python launcher/make_patch.py work/source work/snapshot --version overlay-diagnostic-1
+          if ($LASTEXITCODE -ne 0) { throw 'Could not build patch fixture' }
+          Copy-Item work/source/Bin/* work/game/Bin/ -Recurse -Force
+          Copy-Item work/source/Data/* work/game/Data/ -Recurse -Force
+          Copy-Item dl/launcher/FamLauncher.exe work/game/ -Force
+          Copy-Item launcher/launcher.json work/game/ -Force
+          @'
+          DIAGNOSTIC OVERLAY ONLY. NOT A COMPLETE GAME CLIENT. NOT READY FOR PLAYERS.
+          Includes the compiled Win32 client binaries, ItemAll data, and experimental launcher.
+          Missing full game assets. ManifestUrl is intentionally blank. No patch host configured.
+          Test results do not establish Windows game startup, login, or server compatibility.
+          Do not copy over a production installation. See diagnostic result and launcher/README_TH.md.
+          '@ | Set-Content work/game/NOT_A_FULL_CLIENT.txt -Encoding utf8
+          Copy-Item launcher/README_TH.md work/game/LAUNCHER_README_TH.md
+          Get-ChildItem work/source -Recurse -File | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 } | ConvertTo-Json | Set-Content work/report/source-hashes.json
+      - name: Test HTTPS repair, launcher UI, and attempt Nksp process
+        shell: pwsh
+        run: ./launcher/integration/test_windows.ps1 -GameDir work/game -Snapshot work/snapshot -ReportDir work/report
+      - name: Restore files changed by diagnostic
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
+          if (Test-Path work/game) { Copy-Item launcher/launcher.json work/game/launcher.json -Force }
+      - name: Publish diagnostics to job summary
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path work/report/result.json) {
+            Get-Content work/report/result.json -Raw | Write-Output
+            "``````json`n$(Get-Content work/report/result.json -Raw)`n``````" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            $result = Get-Content work/report/result.json -Raw | ConvertFrom-Json
+            Write-Output "::notice::HTTPS=$($result.https); Launcher=$($result.launcher); Repair=$($result.repair); Game=$($result.game)"
+            if ($result.errors) { Write-Output "::error::Integration diagnostic: $($result.errors -join ' | ')" }
+          }
+      - name: Upload diagnostic overlay
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-client-plus-launcher-INCOMPLETE-overlay
+          path: work/game/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-client-launcher-diagnostic
+          path: work/report/
+          if-no-files-found: warn
+          retention-days: 30
