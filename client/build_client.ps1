@@ -259,7 +259,10 @@ function Invoke-Build {
 
     $scannerCpp = Join-Path $eccWork "Scanner.cpp"
     $t = [System.IO.File]::ReadAllText($scannerCpp)
-    $t = $t -replace "#include <unistd\.h>\s*\r?\n", "#include <io.h>`r`n"
+    $t = $t -replace "#include <unistd\.h>\s*\r?\n", ""
+    # Windows ไม่มี isatty — ใช้ค่าคงที่ 0 (โหมดไม่ interactive ซึ่งถูกต้องสำหรับอ่านไฟล์)
+    $t = $t -replace "isatty\s*\(", "_ecc_isatty("
+    if ($t -notmatch "#define _ecc_isatty") { $t = "#define _ecc_isatty(x) 0`r`n" + $t }
     [System.IO.File]::WriteAllText($scannerCpp, $t, $utf8)
 
     # 3.3) include root ให้ #include "Ecc/xxx.h" ทำงาน
@@ -272,7 +275,9 @@ function Invoke-Build {
     Push-Location $eccOut
     try {
         Write-Host "== คอมไพล์ ecc.exe"
-        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/I$eccWork" "/I$eccInc" /Fe:ecc.exe `
+        # YYSTYPE_IS_TRIVIAL จำเป็นมาก: ถ้าไม่ define bison จะไม่เปิด stack relocation
+        # ทำให้ไฟล์ .es ใหญ่ (Player.es/PlayerAnimator.es) ล้มด้วย "memory exhausted"
+        & cl /nologo /EHsc /O2 "/DYYMAXDEPTH=1000000" "/DYYSTYPE_IS_TRIVIAL=1" "/DYY_NO_UNISTD_H" "/I$eccWork" "/I$eccInc" /Fe:ecc.exe `
             "$eccWork\Main.cpp" "$eccWork\Parser.cpp" "$eccWork\Scanner.cpp" 2>&1 |
             Tee-Object -FilePath (Join-Path $logDir "ecc-cl.log") | Show-Logged
         if ($LASTEXITCODE -ne 0) { throw "คอมไพล์ ecc.exe ไม่สำเร็จ (exit $LASTEXITCODE)" }
