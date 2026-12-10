@@ -1,0 +1,30 @@
+name: read-test-screenshot
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/read-test-screenshot.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: thai-country-client-startup-report
+          path: report
+          run-id: '48643644866'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Encode screenshot for investigation
+        run: |
+          python3 - <<'PY'
+          import base64,pathlib
+          p=pathlib.Path('report/desktop.png')
+          print('SCREENSHOT_BYTES',p.stat().st_size)
+          data=base64.b64encode(p.read_bytes()).decode()
+          if len(data)>350000: raise ValueError('screenshot too large for annotations')
+          for i in range(0,len(data),12000):
+              print(f'::notice title=SCREENSHOT_{i//12000}::{data[i:i+12000]}')
+          PY
