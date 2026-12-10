@@ -400,8 +400,12 @@ jobs:
             libboost-regex1.83.0 libboost-chrono1.83.0 libboost-date-time1.83.0 \
             libboost-serialization1.83.0 \
             xz-utils procps iproute2 netcat-openbsd
-          sudo service mariadb start
-          sudo mysql -e "SELECT VERSION();"
+          # โค้ด TH2018 query ชื่อตาราง `t_cashItemdate` (I ใหญ่) แต่สคีมาอัปสตรีมใช้ `t_cashitemdate`
+          # MariaDB บน Linux แยกตัวพิมพ์ → GameServer จะ "Cannot Connect DB!!" และตาย
+          # ตั้ง lower_case_table_names=1 ก่อน import (ยังไม่มีข้อมูล จึงปลอดภัย)
+          printf '[mysqld]\nlower_case_table_names=1\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc-case.cnf >/dev/null
+          sudo service mariadb restart
+          sudo mysql -e "SELECT VERSION(); SHOW VARIABLES LIKE 'lower_case_table_names';"
           echo "== ตรวจไลบรารีของไบนารี =="
           SRV="LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease"
           ldd "$SRV/Gameserver/GameServer" | grep -i 'not found' && { echo "::error::ขาดไลบรารี"; exit 1; } || echo "OK: ไม่มี not found"
