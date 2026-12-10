@@ -1,0 +1,331 @@
+name: build-playable-server
+
+# ประกอบ "ชุดเซิร์ฟเวอร์พร้อมเล่นจริง" (Linux x64)
+#  1) ไบนารี 6 ตัว จาก artifact server-bin-linux-x64 (run 48522205387) — ELF x86-64, G_THAI/LC_TLD=4
+#  2) โครงสร้างรันไทม์ (newStobm.bin, log.xml, LogFiles/, data/*.sat/.sht, socket_config.json)
+#     จากแพ็กอ้างอิง Last-Chaos-Thai-Windows-Server-Pack.zip (Drive) หรือ
+#     OllyBaru/Last-Chaos@main (public fallback)
+#  3) สคีมา DB ครบ 3 ชุด จาก openlastchaos/lastchaos-database
+#  4) สคริปต์ import/start/stop + คู่มือภาษาไทย
+# ปล่อยเป็น Release asset ให้กดโหลดได้ตรง ๆ
+
+on:
+  push:
+    paths:
+      - '.github/workflows/build-playable-server.yml'
+      - 'docs/SERVER_PLAYABLE_TH.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: build-playable-server
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ประกอบชุดเซิร์ฟเวอร์พร้อมเล่น
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: th2018-server-playable-v1
+      ZIPNAME: LastChaos_TH2018_SERVER_Playable_Linux_x64.zip
+      DRIVE_ID: 1_loQvHfLcBGl2SLOBs74aDf3ORpS8zuz
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ไบนารีเซิร์ฟเวอร์ TH2018 ที่คอมไพล์แล้ว
+        uses: actions/download-artifact@v4
+        with:
+          name: server-bin-linux-x64
+          path: dl/server
+          run-id: '48522205387'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: ดึงแพ็กอ้างอิง (Drive → fallback GitHub)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ref
+          ok=0
+          for u in \
+            "https://drive.usercontent.google.com/download?id=${DRIVE_ID}&export=download&confirm=t" \
+            "https://drive.google.com/uc?export=download&id=${DRIVE_ID}&confirm=t" ; do
+            echo "ลอง: $u"
+            if curl -sSL --fail --retry 2 --max-time 600 -o ref/pack.zip "$u" && \
+               unzip -t ref/pack.zip >/dev/null 2>&1 ; then ok=1; break; fi
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::warning::โหลดแพ็กจาก Drive ไม่สำเร็จ -> ใช้ public fallback OllyBaru/Last-Chaos"
+            curl -sSL --fail --retry 2 --max-time 600 \
+              -o ref/pack.zip https://codeload.github.com/OllyBaru/Last-Chaos/zip/refs/heads/main
+          fi
+          unzip -q -o ref/pack.zip -d ref/x
+          echo "===== โครงสร้างแพ็กอ้างอิง (3 ชั้นแรก) ====="
+          find ref/x -maxdepth 3 -type d | head -40
+          echo "===== จำนวนไฟล์ / ขนาด ====="
+          find ref/x -type f | wc -l
+          du -sh ref/x
+          echo "===== ไฟล์ .exe / .bat / .ini / .bin / .json / .sql ที่พบ ====="
+          find ref/x -type f | grep -i -E '\.(exe|bat|ini|bin|json|sql|xml)$' | head -60 || true
+          echo "===== MD5 ของแพ็กอ้างอิง ====="
+          md5sum ref/pack.zip
+
+      - name: ดึงสคีมาฐานข้อมูลจาก openlastchaos/lastchaos-database
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dl/db
+          curl -sSL --fail --retry 2 --max-time 300 \
+            -o dl/db/dbrepo.zip https://codeload.github.com/openlastchaos/lastchaos-database/zip/refs/heads/master
+          unzip -q -o dl/db/dbrepo.zip -d dl/db/x
+          find dl/db/x -name '*.sql' -printf '%f %s bytes\n' | sort
+
+      - name: ประกอบแพ็ก + แก้คอนฟิกให้รันได้จริง
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="LastChaos_TH2018_SERVER"
+          RT="$STAGE/ServerRelease"
+          mkdir -p "$STAGE/db" "$STAGE/docs"
+
+          # --- หาโฟลเดอร์รันไทม์จากแพ็กอ้างอิง ---
+          SRC=$(dirname "$(find ref/x -name 'StartServers.bat' -print -quit)")
+          echo "runtime source: $SRC"
+          cp -a "$SRC" "$RT"
+
+          # --- ลบของ Windows ทิ้ง (ใช้ไบนารี Linux ของเราแทน) ---
+          find "$RT" -type f \( -iname '*.exe' -o -iname '*.dll' -o -iname '*.lib' \
+                              -o -iname '*.exp' -o -iname '*.bsc' -o -iname '*.bat' \
+                              -o -iname '*.log' \) -delete
+          rm -rf "$RT/Billing"
+          find "$RT" -type d -name LogFiles -exec sh -c 'mkdir -p "$1"; rm -f "$1"/*' _ {} \;
+
+          # --- วางไบนารี ELF ของเราลงตำแหน่งที่โค้ดอ่าน (getcwd เป็นฐาน) ---
+          B=$(find dl/server -type f -name GameServer -print -quit | xargs dirname)
+          cp -a "$B/LoginServer"  "$RT/Login/LoginServer"
+          cp -a "$B/Messenger"    "$RT/Messenger/Messenger"
+          cp -a "$B/Connector"    "$RT/Connector/Connector"
+          cp -a "$B/Helper"       "$RT/Helper/Helper"
+          cp -a "$B/SubHelper"    "$RT/SubHelper/SubHelper"
+          cp -a "$B/GameServer"   "$RT/Gameserver/GameServer"
+          chmod +x "$RT"/{Login/LoginServer,Messenger/Messenger,Connector/Connector,Helper/Helper,SubHelper/SubHelper,Gameserver/GameServer}
+          find dl/server -name build_manifest.json -exec cp -a {} "$STAGE/build_manifest.json" \;
+
+          # --- แก้ newStobm.bin ให้เป็น LAN/localhost + DB ของแพ็กนี้ ---
+          python3 - <<'PY'
+          import os, re, glob
+          rt = "LastChaos_TH2018_SERVER/ServerRelease"
+          dbmap = {
+              "User DB":"lc_auth", "Auth DB":"lc_auth", "Event DB":"lc_auth",
+              "LocalLog DB":"lc_auth", "Post DB":"lc_auth",
+              "Data DB":"lc_data", "Catalog DB":"lc_data",
+              "Char DB":"lc_db",
+          }
+          port_fix = {
+              "Server":{"Port":"4101"},
+              "Connector Server":{"Port":"4006"},
+              "Messenger Server":{"Port":"4112"},
+              "Helper Server":{"Port":"3000"},
+              "SubHelper Server":{"Port":"50401"},
+              "User Server":{"Port":"4102"},
+          }
+          for p in glob.glob(rt + "/**/newStobm.bin", recursive=True):
+              raw = open(p, "rb").read().decode("latin-1")
+              out, sec = [], ""
+              for line in raw.splitlines():
+                  s = line.strip()
+                  if s.startswith("[") and s.endswith("]"):
+                      sec = s[1:-1]
+                      out.append(line); continue
+                  m = re.match(r'^(\s*[A-Za-z_0-9]+\s*=\s*)(.*)$', line)
+                  if not m:
+                      out.append(line); continue
+                  k, v = m.group(1).strip().rstrip("=").strip(), m.group(2)
+                  if k.upper() == "IP" or k.upper().startswith("EX_IP"):
+                      v = "127.0.0.1"
+                  elif k == "DBName" and sec in dbmap:
+                      v = dbmap[sec]
+                  elif k in ("User", "Password") and sec.endswith("DB"):
+                      v = "lc" if k == "User" else "lc1234"
+                  elif "Gameserver" in p and sec in port_fix and k in port_fix[sec]:
+                      v = port_fix[sec][k]
+                  out.append(k + "=" + v)
+              open(p, "wb").write(("\n".join(out) + "\n").encode("latin-1"))
+              print("patched:", p)
+          PY
+          # ให้ Connector ชี้มาที่ GameServer พอร์ตเดียวกัน (4101)
+          python3 - <<'PY'
+          import re
+          p="LastChaos_TH2018_SERVER/ServerRelease/Connector/newStobm.bin"
+          s=open(p,encoding="latin-1").read()
+          s=re.sub(r'(EX_PORT_\d+)=.*', r'\1=4101', s)
+          open(p,"w",encoding="latin-1").write(s)
+          PY
+
+          # --- ไฟล์ฐานข้อมูล ---
+          cp -a server_sql/01_data.sql.xz "$STAGE/db/"
+          find dl/db/x -name 'newproject_db.sql'          -exec cp -a {} "$STAGE/db/" \;
+          find dl/db/x -name 'newproject_db_auth.sql'     -exec cp -a {} "$STAGE/db/" \;
+          find dl/db/x -name 'newproject_db-t_lcball.sql' -exec cp -a {} "$STAGE/db/" \;
+          cp -a docs/SERVER_PLAYABLE_TH.md "$STAGE/0_อ่านก่อน_TH.md"
+          cp -a docs/SERVER_PLAYABLE_TH.md "$STAGE/README_TH.md"
+          mkdir -p "$STAGE/client"
+
+          # --- ไฟล์ชี้ IP เซิร์ฟเวอร์ของไคลเอนต์ (sl.dta) ---
+          cat > "$STAGE/client/make_sl_dta.py" <<'EOP'
+          #!/usr/bin/env python3
+          # สร้าง sl.dta ตามรูปแบบที่ Engine/Network/CommunicationInterface.cpp::ReadInfo() อ่าน
+          # ฟิลด์: ชื่อเซิร์ฟเวอร์  IP  พอร์ต  จำนวนผู้เล่นเต็ม  จำนวนผู้เล่น busy
+          import struct, sys
+          ip = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
+          line = ("FamHawaii " + ip + " 4001 1000 0").encode("ascii")
+          out = bytearray()
+          out += b"\x00" * 6                 # 6 ไบต์แรกข้าม, key เริ่มที่ไบต์ที่ 6
+          out += struct.pack("<i", 0)       # iKey
+          out += b"\x00"                    # key สำหรับถอดรหัสชื่อ
+          out += struct.pack("<i", 1)       # ServerNum_encoded = 1 + iKey(0)
+          ikey = 1                          # หลังอ่าน iKey = ServerNum_encoded
+          out += struct.pack("<i", len(line) + ikey)
+          key = 0
+          for ch in line:
+              data = (ch + key) & 0xFF
+              out.append(data)
+              key = data
+          open("sl.dta", "wb").write(out)
+          print("สร้าง sl.dta แล้ว ->", ip, ":4001 (วางข้าง Nksp.exe)")
+          EOP
+          chmod +x "$STAGE/client/make_sl_dta.py"
+          (cd "$STAGE/client" && ./make_sl_dta.py 127.0.0.1)
+
+          cat > "$STAGE/set_ip.sh" <<'EOS'
+          #!/bin/bash
+          # ใช้เมื่อเซิร์ฟเวอร์อยู่คนละเครื่องกับไคลเอนต์: ./set_ip.sh 192.168.1.50
+          set -euo pipefail
+          IP="${1:?usage: ./set_ip.sh <IP หรือ hostname>}"
+          cd "$(dirname "$0")"
+          find ServerRelease -name 'newStobm.bin' -print0 | \
+            xargs -0 sed -i -E "s/^IP=.*/IP=$IP/; s/^(EX_IP_[0-9]+)=.*/\1=$IP/"
+          (cd client && ./make_sl_dta.py "$IP")
+          echo "แก้ IP เป็น $IP แล้ว — ก็อป client/sl.dta ไปวางข้าง Nksp.exe ด้วย"
+          EOS
+          chmod +x "$STAGE/set_ip.sh"
+
+          cat > "$STAGE/db/import_db.sh" <<'EOS'
+          #!/bin/bash
+          # รันด้วย sudo บน Ubuntu 24.04 (MariaDB/MySQL) — สร้าง 3 ฐานข้อมูล + user lc
+          set -euo pipefail
+          cd "$(dirname "$0")"
+          echo "== สร้างฐานข้อมูล lc_auth / lc_data / lc_db =="
+          sudo mysql <<'SQL'
+          CREATE DATABASE IF NOT EXISTS lc_auth DEFAULT CHARACTER SET utf8;
+          CREATE DATABASE IF NOT EXISTS lc_data DEFAULT CHARACTER SET utf8;
+          CREATE DATABASE IF NOT EXISTS lc_db   DEFAULT CHARACTER SET utf8;
+          CREATE USER IF NOT EXISTS 'lc'@'localhost' IDENTIFIED BY 'lc1234';
+          CREATE USER IF NOT EXISTS 'lc'@'127.0.0.1' IDENTIFIED BY 'lc1234';
+          GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'localhost';
+          GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'localhost';
+          GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'localhost';
+          GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'127.0.0.1';
+          GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'127.0.0.1';
+          GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'127.0.0.1';
+          FLUSH PRIVILEGES;
+          SQL
+          echo "== import lc_auth (bg_user / t_users / log) =="
+          sudo mysql lc_auth < newproject_db_auth.sql
+          echo "== import lc_db (t_characters / t_inven / t_guild) =="
+          sudo mysql lc_db < newproject_db.sql
+          sudo mysql lc_db < newproject_db-t_lcball.sql
+          echo "== import lc_data (t_item / t_npc / t_shop / t_zonedata) =="
+          [ -f 01_data.sql ] || xz -dk 01_data.sql.xz
+          sudo mysql lc_data < 01_data.sql
+          echo "== สร้างบัญชีทดสอบ test / 1234 =="
+          sudo mysql lc_auth -e "INSERT INTO bg_user (user_id,passwd,active_time,create_date) VALUES ('test','1234',NOW(),NOW()) ON DUPLICATE KEY UPDATE passwd='1234';"
+          echo "เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234"
+          EOS
+          chmod +x "$STAGE/db/import_db.sh"
+
+          cat > "$STAGE/start_all.sh" <<'EOS'
+          #!/bin/bash
+          # ต้อง cd เข้าโฟลเดอร์ย่อยก่อนรันเสมอ (โค้ดใช้ getcwd() หา newStobm.bin)
+          set -u
+          ROOT="$(cd "$(dirname "$0")" && pwd)/ServerRelease"
+          run() { d="$1"; b="$2"; echo "start $d/$b"; (cd "$ROOT/$d" && nohup "./$b" >> "LogFiles/$b.stdout.log" 2>&1 &) ; sleep 2; }
+          run Messenger  Messenger
+          run Helper     Helper
+          run SubHelper  SubHelper
+          run Connector  Connector
+          run Login      LoginServer
+          run Gameserver GameServer
+          echo "---- ตรวจสถานะ ----"
+          "$ROOT/../check.sh"
+          EOS
+          chmod +x "$STAGE/start_all.sh"
+
+          cat > "$STAGE/stop_all.sh" <<'EOS'
+          #!/bin/bash
+          for p in GameServer LoginServer Connector SubHelper Helper Messenger; do
+            pkill -f "ServerRelease/.*/$p" 2>/dev/null || pkill -x "$p" 2>/dev/null || true
+          done
+          echo "หยุดเซิร์ฟเวอร์แล้ว"
+          EOS
+          chmod +x "$STAGE/stop_all.sh"
+
+          cat > "$STAGE/check.sh" <<'EOS'
+          #!/bin/bash
+          echo "== โปรเซส =="
+          ps -eo pid,comm,args | grep -E 'LoginServer|Messenger|Connector|Helper|SubHelper|GameServer' | grep -v grep || echo "(ยังไม่มีโปรเซส)"
+          echo "== พอร์ตที่ฟัง =="
+          ss -lntup 2>/dev/null | grep -E ':(4001|4112|4006|3000|50401|4102|4101)\b' || echo "(ยังไม่มีพอร์ต)"
+          echo "== log ล่าสุด =="
+          find "$(dirname "$0")/ServerRelease" -path '*/LogFiles/*' -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -6 | cut -d' ' -f2- | while read f; do echo "--- $f"; tail -5 "$f"; done
+          EOS
+          chmod +x "$STAGE/check.sh"
+
+          echo "===== ตรวจความครบถ้วน ====="
+          for f in Login/LoginServer Messenger/Messenger Connector/Connector Helper/Helper SubHelper/SubHelper Gameserver/GameServer; do
+            test -x "$RT/$f" || { echo "::error::ขาดไบนารี $f"; exit 1; }
+          done
+          for f in Login/newStobm.bin Messenger/newStobm.bin Connector/newStobm.bin Helper/newStobm.bin SubHelper/newStobm.bin Gameserver/data/newStobm.bin Gameserver/data/socket_config.json; do
+            test -s "$RT/$f" || { echo "::error::ขาดคอนฟิก $f"; exit 1; }
+          done
+          n=$(find "$RT/Gameserver/data" -type f | wc -l)
+          echo "ไฟล์ข้อมูลแผนที่/เกม: $n"
+          echo "::notice::SERVER PLAYABLE: 6 ELF + 6 config + $n data files + 3 DB schema"
+
+          zip -r -9 "$ZIPNAME" "$STAGE"
+          sha256sum "$ZIPNAME" | tee "$ZIPNAME.sha256"
+          ls -lh "$ZIPNAME"
+
+      - name: อัปโหลดเป็น Release (ลิงก์โหลดตรง)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 "$ZIPNAME.sha256")
+          NOTES="ชุดเซิร์ฟเวอร์ LastChaos TH2018 **พร้อมรันจริง** ✅
+
+          **รันบน Linux x64 เท่านั้น** (Ubuntu 24.04 / WSL2 / VPS) — ไบนารีเป็น ELF 64-bit
+          ถ้าใช้เครื่อง Windows ให้ติดตั้ง **WSL2 Ubuntu 24.04** แล้วรันในนั้น
+
+          ใน zip:
+          - \`ServerRelease/\` : 6 ไบนารี TH2018 ของเรา + newStobm.bin ที่แก้ให้เป็น 127.0.0.1 + log.xml + LogFiles/ + data/ (แผนที่/เกม)
+          - \`db/\` : SQL ครบ 3 ฐานข้อมูล (lc_auth / lc_data / lc_db) + import_db.sh
+          - \`start_all.sh\` / \`stop_all.sh\` / \`check.sh\`
+          - \`0_อ่านก่อน_TH.md\` : คู่มือภาษาไทยแบบขั้นตอนเดียวจบ
+
+          ลำดับสั้น ๆ: ติดตั้งไลบรารี → \`sudo ./db/import_db.sh\` → \`./start_all.sh\` → เปิด \`Nksp.exe\` (ชี้ IP เครื่องเซิร์ฟเวอร์) → ล็อกอิน \`test / 1234\`
+
+          SHA256: \`$SHA\` | ต้นทางไบนารี: build-server run 48522205387"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "LastChaos TH2018 — ชุดเซิร์ฟเวอร์พร้อมเล่น (Linux x64)" \
+              --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIPNAME"
