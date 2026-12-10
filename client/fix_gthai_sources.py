@@ -63,12 +63,17 @@ TARGETS = [
 
 
 def main() -> int:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     if len(sys.argv) < 2:
         print("usage: python client/fix_gthai_sources.py <cs path>")
         return 2
     root = Path(sys.argv[1])
     if not root.is_dir():
-        print(f"[fix] ไม่พบโฟลเดอร์ {root}")
+        print(f"[fix] missing directory: {root}")
         return 2
 
     missing = 0
@@ -76,7 +81,7 @@ def main() -> int:
     for rel, fn in TARGETS:
         p = root / rel
         if not p.is_file():
-            print(f"[fix] ไม่พบไฟล์ {rel}")
+            print(f"[fix] missing file: {rel}")
             missing += 1
             continue
         before = p.read_bytes()
@@ -84,11 +89,11 @@ def main() -> int:
         if after != before:
             p.write_bytes(after)
             changed += 1
-            print(f"[fix] แก้แล้ว: {rel}")
+            print(f"[fix] patched: {rel}")
         else:
-            print(f"[fix] ผ่าน (ไม่ต้องแก้): {rel}")
+            print(f"[fix] unchanged (already ok): {rel}")
 
-    print(f"[fix] สรุป: แก้ {changed} ไฟล์, ไม่พบ {missing} ไฟล์")
+    print(f"[fix] summary: patched={changed} missing={missing}")
     return 1 if missing else 0
 
 

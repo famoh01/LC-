@@ -93,6 +93,7 @@ function Invoke-Build {
     $py = (Get-Command python -ErrorAction SilentlyContinue)
     if (-not $py) { $py = (Get-Command py -ErrorAction SilentlyContinue) }
     if (-not $py) { throw "ไม่พบ python สำหรับรัน fix_gthai_sources.py" }
+    $env:PYTHONIOENCODING = "utf-8"
     Write-Host "== แก้ซอร์ส G_THAI ด้วย $($py.Source)"
     & $py.Source $fixScript (Join-Path $repoRoot "cs") 2>&1 |
         Tee-Object -FilePath (Join-Path $logDir "fix-gthai.log") | Show-Logged
