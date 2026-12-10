@@ -54,9 +54,15 @@ jobs:
             L "bison exit=$LASTEXITCODE"
             $fo = & win_flex -o Scanner.cpp Scanner.l 2>&1
             L "flex exit=$LASTEXITCODE"
+            # แพตช์ Scanner.cpp ที่ flex สร้าง: เอา unistd.h ออกและแทน isatty
+            $sc = Get-Content Scanner.cpp -Raw
+            $sc = $sc -replace '#include <unistd\.h>', ''
+            $sc = $sc -replace 'isatty\s*\(', '_ecc_isatty('
+            $sc = "#define _ecc_isatty(x) 0`r`n" + $sc
+            Set-Content Scanner.cpp $sc -NoNewline
             Pop-Location
 
-            foreach ($pair in @(@("regen", $regen), @("shipped", $shipped))) {
+            foreach ($pair in @(@("regen", $regen))) {
               $k = $pair[0]; $d = $pair[1]
               $out = "$repo\eccout-$k"
               New-Item -ItemType Directory -Force $out | Out-Null
