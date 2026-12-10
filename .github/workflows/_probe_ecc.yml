@@ -65,14 +65,16 @@ jobs:
               foreach ($f in @("PlayerAnimator.es", "Player.es")) {
                 Push-Location $entities
                 $sw = [Diagnostics.Stopwatch]::StartNew()
-                $res = & "$out\ecc.exe" $f 2>&1
+                $so = "$out\$f.out.txt"; $se = "$out\$f.err.txt"
+                & "$out\ecc.exe" $f 1> $so 2> $se
                 $code = $LASTEXITCODE
                 $sw.Stop()
+                $res = @(Get-Content $so -ErrorAction SilentlyContinue) + @(Get-Content $se -ErrorAction SilentlyContinue)
                 $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
                 $size = 0
                 if (Test-Path $cpp) { $size = (Get-Item $cpp).Length; Remove-Item $cpp -Force }
                 Pop-Location
-                L "$name $f exit=$code t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: " + (($res | Select-Object -First 2) -join " / ")
+                L "$name $f exit=$code t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: " + (($res | Select-Object -First 2) -join " / ") + " [lines=" + $res.Count + "]"
               }
             }
           } catch {
