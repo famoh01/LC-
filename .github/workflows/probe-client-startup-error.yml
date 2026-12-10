@@ -1,0 +1,156 @@
+name: probe-client-startup-error
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/probe-client-startup-error.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  # ---------------------------------------------------------------- strings --
+  # Cheap: only the 7 MB compiled-client artifact. Shows which data paths the
+  # build we produced actually asks for.
+  strings:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan data-path literals
+        run: |
+          set -o pipefail
+          python3 tools/client_strings_scan.py dl/client > scan.txt 2>&1 || true
+          python3 - <<'PY'
+          import pathlib
+          text = pathlib.Path('scan.txt').read_text(errors='replace')
+          lines = text.splitlines()
+          header = [l for l in lines if not '\t' in l]
+          body = [l for l in lines if '\t' in l]
+          print('::notice::' + ' | '.join(header)[:2000])
+          chunk = ''
+          count = 0
+          for line in body:
+              line = line.replace('%', '%25').replace('\r', '')
+              if len(chunk) + len(line) + 4 > 5500:
+                  print('::notice::' + chunk)
+                  chunk = ''
+                  count += 1
+                  if count >= 8:
+                      break
+              chunk += line + ' ;; '
+          if chunk and count < 8:
+              print('::notice::' + chunk)
+          PY
+
+  # ---------------------------------------------------------------- dialog ---
+  # Decisive: run the client that the previous session assembled (compiled
+  # binaries + the owner's own game data) and read the text of the "Error!"
+  # message box instead of guessing which file is missing.
+  dialog:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch assembled client snapshot
+        uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Unpack without executing anything
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          if (!$zip) { throw 'Snapshot archive not found' }
+          Write-Output ("::notice::snapshot " + $zip.Name + " bytes=" + $zip.Length)
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          $exe = Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1
+          if (!$exe) { throw 'Nksp.exe not found in snapshot' }
+          $root = $exe.Directory.Parent.FullName
+          Write-Output ("::notice::exe=" + $exe.FullName)
+          $data = Get-ChildItem $root -Directory | Select-Object -ExpandProperty Name
+          Write-Output ("::notice::gameRoot folders=" + ($data -join ','))
+          $help = Get-ChildItem $root -Recurse -File -Filter '*help*' -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName.Substring($root.Length + 1) }
+          Write-Output ("::notice::files matching *help*: " + (($help | Select-Object -First 40) -join ' , '))
+          $lod = Get-ChildItem $root -Recurse -File -Filter '*.lod' -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '(?i)action|skill|npchelp|npcname' } |
+            ForEach-Object { $_.FullName.Substring($root.Length + 1) }
+          Write-Output ("::notice::action/skill/npchelp lod present: " + (($lod | Select-Object -First 40) -join ' , '))
+      - name: Run client and read its dialog text
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1
+          $p = Start-Process $exe.FullName -WorkingDirectory $exe.Directory.FullName -PassThru
+          $found = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 2
+            if ($p.HasExited) { break }
+            $texts = & pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id
+            $joined = ($texts -join ' ')
+            if ($joined -match '(?i)error|fail|cannot|not found|missing|open') {
+              $found = $true
+              $texts | Out-File report/dialogs.txt -Encoding utf8
+              break
+            }
+          }
+          if ($found) {
+            $lines = Get-Content report/dialogs.txt
+            $chunk = ''
+            foreach ($line in $lines) {
+              $safe = $line.Replace('%', '%25')
+              if ($chunk.Length + $safe.Length + 4 -gt 5500) { Write-Output ('::notice::' + $chunk); $chunk = '' }
+              $chunk += $safe + ' || '
+            }
+            if ($chunk) { Write-Output ('::notice::' + $chunk) }
+          } else {
+            Write-Output '::notice::no dialog text captured'
+            if (!$p.HasExited) { Write-Output '::notice::client still alive without an error dialog' }
+          }
+          if (!$p.HasExited) {
+            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+            try {
+              $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+              $graphics = [Drawing.Graphics]::FromImage($bitmap)
+              $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+              $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+              $graphics.Dispose(); $bitmap.Dispose()
+            } catch { Write-Output "::warning::screen capture failed: $($_.Exception.Message)" }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          } else {
+            Write-Output ("::notice::client exited code=" + $p.ExitCode)
+          }
+          $log = Get-ChildItem work/client -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            $tail = (Get-Content $log.FullName -Tail 25 -ErrorAction SilentlyContinue | Out-String)
+            $tail = $tail.Replace('%', '%25').Replace("`r", '').Replace("`n", ' | ')
+            if ($tail.Length -gt 5000) { $tail = $tail.Substring($tail.Length - 5000) }
+            Write-Output ('::notice::Nksp.log tail: ' + $tail)
+            Copy-Item $log.FullName report/Nksp.log -Force
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-startup-dialog-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 3
