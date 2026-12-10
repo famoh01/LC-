@@ -190,6 +190,15 @@ function Invoke-Build {
     if ($threadLib.Name -match "vc(\d{3})") { $script:preferredToolset = "v" + $Matches[1] }
     Write-Host "== Boost พร้อม: $($threadLib.Name) -> toolset $($script:preferredToolset)"
 
+    # เผื่อบางโปรเจกต์ค้นหาใน $(SolutionDir)..\Bin และกันปัญหา path ไม่ตรง
+    $binDir = Join-Path $clientRoot "Bin"
+    New-Item -ItemType Directory -Force $binDir | Out-Null
+    Get-ChildItem $boostCache -Filter "*.lib" -ErrorAction SilentlyContinue |
+        ForEach-Object { Copy-Item $_.FullName $binDir -Force }
+    $nLib = @(Get-ChildItem $libDir -Filter "libboost_*1_78.lib" -ErrorAction SilentlyContinue).Count
+    $nBin = @(Get-ChildItem $binDir -Filter "libboost_*1_78.lib" -ErrorAction SilentlyContinue).Count
+    Write-Output "::notice::BOOST toolset=$($script:preferredToolset) libs=$nLib bin=$nBin dir=$libDir"
+
     # 2) d3dx9.lib / d3dx9_43.dll จาก NuGet
     $dxLib = Join-Path $clientRoot "Tools.Win32\Libraries\DX9SDK\Lib\x86"
     New-Item -ItemType Directory -Force $dxLib | Out-Null
