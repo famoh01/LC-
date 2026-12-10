@@ -1,0 +1,108 @@
+name: verify-client-login-screen
+# ตรวจว่าหลังจากผ่านด่านข้อมูลแล้ว ไคลเอนต์ไปถึงหน้าจอล็อกอินหรือไม่
+# (อ่านชื่อหน้าต่าง/ล็อกของเกมเป็นข้อความ ไม่ต้องพึ่งภาพ)
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/verify-client-login-screen.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  login:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install payload into game root
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'extract failed' }
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' |
+            Where-Object { $_.FullName -notlike '*\Data\*' } | ForEach-Object { Copy-Item $_.FullName $flat -Force }
+          Get-ChildItem payload -Recurse -File -Filter 'ItemAll*.lod' | ForEach-Object { Copy-Item $_.FullName (Join-Path $flat 'Data') -Force }
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          pwsh -NoProfile -File packaging/install_client.ps1 -GameDir work/client -PayloadDir $flat -ServerIp 127.0.0.1 |
+            Tee-Object -FilePath report/install.txt
+          if ($LASTEXITCODE) { throw 'installer failed' }
+          Get-Content report/install.txt -Tail 12 | ForEach-Object { Write-Output ('::notice::install ' + $_.Replace('%', '%25')) }
+      - name: Launch and describe what the game shows
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $exe = Join-Path (Resolve-Path work/client).Path 'Nksp.exe'
+          $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Split-Path $exe) -PassThru
+          $lastTexts = @()
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { Write-Output ("::notice::exited code=" + $p.ExitCode); break }
+            $lastTexts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+          }
+          $p.Refresh()
+          if (!$p.HasExited) {
+            Write-Output ("::notice::ALIVE for 120s responding=" + $p.Responding + " mainWindow='" + $p.MainWindowTitle + "'")
+          }
+          foreach ($line in $lastTexts) {
+            $safe = $line.Replace('%', '%25')
+            if ($safe.Length -gt 500) { $safe = $safe.Substring(0, 500) }
+            Write-Output ('::notice::WND ' + $safe)
+          }
+          $lastTexts | Out-File report/windows.txt -Encoding utf8
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'login.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          $log = Get-ChildItem work/client -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            Copy-Item $log.FullName report/Nksp.log -Force
+            $lines = Get-Content $log.FullName -Tail 30
+            foreach ($line in $lines) {
+              $safe = $line.Replace('%', '%25')
+              if ($safe.Length -gt 400) { $safe = $safe.Substring(0, 400) }
+              Write-Output ('::notice::LOG ' + $safe)
+            }
+          }
+          if (!$p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-login-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5

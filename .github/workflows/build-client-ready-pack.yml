@@ -1,0 +1,118 @@
+name: build-client-ready-pack
+# ประกอบ "ชุดไคลเอนต์พร้อมเล่น" (ทับลงบนข้อมูลเกมของผู้ใช้) แล้วปล่อยเป็น Release
+# ใช้เฉพาะเมื่อ verify-client-launch เขียวแล้วเท่านั้น
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  TAG: th2018-client-ready-v1
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: dl/client
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: dl/item
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stage pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="LastChaos_TH2018_Client_Ready"
+          mkdir -p "$STAGE/payload/Data"
+          find dl/client -type f \( -iname '*.exe' -o -iname '*.dll' \) -exec cp -f {} "$STAGE/payload/" \;
+          find dl/item -type f -iname 'ItemAll*.lod' -exec cp -f {} "$STAGE/payload/Data/" \;
+          cp packaging/install_client.ps1 "$STAGE/"
+          cp docs/CLIENT_READY_TH.md "$STAGE/README_อ่านก่อน_TH.md"
+          cat > "$STAGE/เล่นเกม.bat" <<'EOF'
+          @echo off
+          chcp 65001 >nul
+          cd /d "%~dp0"
+          start "" "Nksp.exe" fkzktlfgod!
+          EOF
+          python3 tools/list_th_variants.py "$STAGE/payload/Engine.dll" "$STAGE/payload/th_variants.json" | tee variant-list.txt
+          # sl.dta ชี้ 127.0.0.1:4001 (installer เขียนใหม่ให้ถ้าใส่ -ServerIp)
+          python3 - <<'PY'
+          import struct
+          line = b"FamHawaii 127.0.0.1 4001 1000 0"
+          out = bytearray(b"\x00" * 6)
+          out += struct.pack("<i", 0)
+          out += b"\x00"
+          out += struct.pack("<i", 1)
+          out += struct.pack("<i", len(line) + 1)
+          key = 0
+          for ch in line:
+              data = (ch + key) & 0xFF
+              out.append(data)
+              key = data
+          open("sl.dta", "wb").write(out)
+          PY
+          cp sl.dta "$STAGE/sl.dta"
+          # ---- ตรวจความครบถ้วนก่อนปล่อย ----
+          test -f "$STAGE/payload/Nksp.exe" || { echo "::error::ขาด Nksp.exe"; exit 1; }
+          test -f "$STAGE/payload/Engine.dll" || { echo "::error::ขาด Engine.dll"; exit 1; }
+          test -f "$STAGE/payload/Data/ItemAll.lod" || { echo "::error::ขาด ItemAll.lod"; exit 1; }
+          test -f "$STAGE/payload/Data/ItemAll_th.lod" || { echo "::error::ขาด ItemAll_th.lod"; exit 1; }
+          echo "ไฟล์ payload: $(find "$STAGE/payload" -type f | wc -l)"
+          file "$STAGE/payload/Nksp.exe" | grep -q 'PE32' || { echo "::error::Nksp.exe ไม่ใช่ PE32"; exit 1; }
+          ZIP="LastChaos_TH2018_Client_Ready_v1.zip"
+          zip -r -9 "$ZIP" "$STAGE" >/dev/null
+          sha256sum "$ZIP" | tee "$ZIP.sha256"
+          ls -lh "$ZIP"
+          echo "ZIPNAME=$ZIP" >> "$GITHUB_ENV"
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 "$ZIPNAME.sha256")
+          NOTES=$(cat <<EOF
+          ชุดไคลเอนต์ **พร้อมเล่น** (ทับบนข้อมูลเกมที่คุณมีอยู่แล้ว) — ไฟล์เดียวจบ
+
+          ## สิ่งที่แก้จากรอบก่อน (ทำไมก่อนหน้านี้เปิดเกมไม่ขึ้น)
+          1. **ตำแหน่ง Nksp.exe** — Engine หาไฟล์ข้อมูลจากโฟลเดอร์ของ exe (\`_fnmApplicationPath\`)
+             เดิมแพ็กเอา exe ไปไว้ใน \`Bin\\\` ทำให้หา \`Bin\\data\\npchelp_th.lod\` ไม่เจอ
+             → รอบนี้ติดตั้งที่ **root ของเกม** (ระดับเดียวกับ \`Data\\\`, \`Local\\\`, \`Fonts\\\`)
+          2. **ไฟล์ \`_th\` ที่ชุดข้อมูลไม่มี** — บิลด์ G_THAI เปิด \`data\\mobhelp_th.lod\` ก่อน
+             (ชุดข้อมูลมีแต่ \`mobhelp.lod\`) ทำให้ขึ้น \`MobHelp file is not correct\`
+             → installer เติมไฟล์ที่ขาดด้วยไฟล์กลางให้อัตโนมัติ (รายการสร้างจาก literal ใน Engine.dll)
+          3. **ต้องเปิดด้วยอาร์กิวเมนต์** — \`Nksp.exe\` ไม่ยอมรันเดี่ยว ๆ (ขึ้น
+             "This program could not be run itself") เพราะรอ IPC จาก launcher
+             → ใช้ \`เล่นเกม.bat\` ที่แนบมา (เรียก \`Nksp.exe fkzktlfgod!\` ให้)
+
+          ## วิธีใช้
+          \`\`\`powershell
+          powershell -ExecutionPolicy Bypass -File .\\install_client.ps1 -GameDir "C:\\FamHawaii_Complete_TH2018" -ServerIp 127.0.0.1
+          \`\`\`
+          แล้วเปิด \`เล่นเกม.bat\` → ล็อกอิน \`test / 1234\`
+          (เซิร์ฟเวอร์: release \`th2018-server-playable-v1\`, รันบน Linux/WSL2)
+
+          SHA256: \`$SHA\`
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "LastChaos TH2018 — ชุดไคลเอนต์พร้อมเล่น (ทับบนข้อมูลเกม)" \
+              --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIPNAME"
