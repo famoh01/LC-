@@ -9,6 +9,7 @@ import socket
 import struct
 import subprocess
 import zlib
+from server_list import parse_player_num
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--helper', required=True)
@@ -66,4 +67,10 @@ for label, password, encrypted in [('plaintext control','1234',False),('bad pass
             raise SystemExit('Bad-password rejection was not the expected result')
     elif typ != types['MSG_LOGINSERV_PLAYER']:
         raise SystemExit('Correct credentials did not reach the server-list response')
+    else:
+        server = parse_player_num(result)
+        online = [item for item in server['subservers'] if item['address'] == '127.0.0.1' and item['port'] == 4101]
+        print(f'Parsed server list: server={server["server"]} subservers={len(server["subservers"])} configured-loopback-endpoints={len(online)}', flush=True)
+        if not online:
+            raise SystemExit('Login succeeded but server list has no expected local game endpoint')
 print('PASS: isolated login server accepted test account and rejected a bad password; Windows game/login not tested',flush=True)

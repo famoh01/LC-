@@ -41,6 +41,7 @@ jobs:
           (cd work/src && patch -p1 < ../../server/patches/0003-lp64-seed-md5-and-monotonic-wait-keys.patch)
           g++ -std=gnu++11 -Iwork/src/ShareLib tools/server_diagnostics/seed256.cpp work/src/ShareLib/SEED_256_KISA.cpp -o work/seed256
           work/seed256 types
+          python3 -m unittest discover -s tools/server_diagnostics -p 'test_*.py'
       - name: Import test database into disposable runner only
         run: |
           set -euo pipefail
