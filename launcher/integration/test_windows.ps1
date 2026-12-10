@@ -34,11 +34,11 @@ try {
   $port=18443
   $server = Start-Process python -ArgumentList @('launcher/integration/https_server.py',('"'+$Snapshot+'"'),('"'+$certFile+'"'),('"'+$keyFile+'"'),$port) -PassThru -RedirectStandardOutput (Join-Path $ReportDir 'server-out.txt') -RedirectStandardError (Join-Path $ReportDir 'server-err.txt')
   $url = "https://localhost:$port/manifest.json"
-  $reachable = $false
+  $reachable = $false; $lastHttpError = ''
   for ($i=0; $i -lt 30; $i++) {
-    try { $res = Invoke-WebRequest $url -TimeoutSec 2; if ($res.StatusCode -eq 200) { $reachable=$true; break } } catch { Start-Sleep -Seconds 1 }
+    try { $res = Invoke-WebRequest $url -TimeoutSec 2; if ($res.StatusCode -eq 200) { $reachable=$true; break } } catch { $lastHttpError = $_.Exception.ToString(); Start-Sleep -Seconds 1 }
   }
-  if (-not $reachable) { $server.Refresh(); $serverError = Get-Content (Join-Path $ReportDir 'server-err.txt') -Raw -ErrorAction SilentlyContinue; throw "Local HTTPS fixture did not start or certificate was not trusted. serverExited=$($server.HasExited); serverError=$serverError" }
+  if (-not $reachable) { $server.Refresh(); $serverError = Get-Content (Join-Path $ReportDir 'server-err.txt') -Raw -ErrorAction SilentlyContinue; throw "Local HTTPS fixture did not start or certificate was not trusted. serverExited=$($server.HasExited); serverError=$serverError; clientError=$lastHttpError" }
   $report.https='PASS (loopback with temporary certificate)'
   Save-Report
   $config = @{ manifestUrl=$url; gameExecutable='Bin/Nksp.exe'; gameArguments=@() } | ConvertTo-Json
