@@ -29,7 +29,7 @@ jobs:
         shell: pwsh
         run: |
           $log = New-Object System.Collections.Generic.List[string]
-          function L([string[]]$s) { $t = ($s -join ""); $script:log.Add($t); Write-Host $t }
+          function L { $t = (($args | ForEach-Object { [string]$_ }) -join ""); $script:log.Add($t); Write-Host $t }
           try {
             $repo = (Get-Location).Path
             $entities = "$repo\cs\VSProjects\LC2018\Client\Sources.VS2019.DX9\EntitiesMP"
