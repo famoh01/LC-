@@ -62,6 +62,12 @@ jobs:
           if (!(Test-Path $candidate) -or (Test-Path $target)) { throw 'Unexpected skill candidate state' }
           Copy-Item $candidate $target
           Write-Output "::notice::Diagnostic copy skills.lod -> Skills_th.lod SHA256=$((Get-FileHash $candidate -Algorithm SHA256).Hash); compatibility not yet established"
+          $action=Join-Path (Resolve-Path work/client).Path 'Data/actions.lod'
+          $actionThai=Join-Path (Resolve-Path work/client).Path 'Data/actions_th.lod'
+          if (!(Test-Path $action)) { throw 'Generic actions candidate missing' }
+          if (Test-Path $actionThai) { throw 'Thai action dataset already exists; refusing to overwrite' }
+          Copy-Item $action $actionThai
+          Write-Output "::notice::Diagnostic copy actions.lod -> Actions_th.lod SHA256=$((Get-FileHash $action -Algorithm SHA256).Hash); compatibility not established"
           $exe=Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1
           if (!$exe -or $exe.Directory.Name -ine 'Bin') { throw 'Compiled client executable missing or unexpected path' }
           $dumpdir=(Resolve-Path work/dumps).Path
