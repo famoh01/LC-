@@ -16,6 +16,14 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 `48517844347` รอบก่อนหน้า)
 รายงานและลิงก์ดาวน์โหลดดูที่ [`docs/REPORT_TH.md`](docs/REPORT_TH.md)
 
+### ⭐ โหลดที่นี่ (เพิ่ม 13:01 UTC)
+- **[ชุดเซิร์ฟเวอร์พร้อมเล่นจริง (100 MB)](https://github.com/famoh01/LC-/releases/download/th2018-server-playable-v1/LastChaos_TH2018_SERVER_Playable_Linux_x64.zip)**
+  → 6 ไบนารี + คอนฟิก + แผนที่ + ฐานข้อมูล 3 ชุด + start/stop + `sl.dta` + คู่มือไทย
+  → **รันบน Linux x64 / Ubuntu 24.04** (บน Windows ใช้ WSL2) · ล็อกอิน `test / 1234`
+  → [คู่มือ `docs/SERVER_PLAYABLE_TH.md`](docs/SERVER_PLAYABLE_TH.md)
+- **[แพ็กรวม CLIENT+SERVER 18 MB](https://github.com/famoh01/LC-/releases/download/th2018-bundle-v1/LastChaos_TH2018_Bundle_CLIENT_SERVER.zip)**
+  (เฉพาะไฟล์ที่คอมไพล์ + SQL + คู่มือ)
+
 ---
 
 ## งานที่ 1 — เซิร์ฟเวอร์ (Linux)

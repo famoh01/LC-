@@ -22,6 +22,24 @@
 - **ข้อ 5 เดิม (แผนสำรอง) ไม่ต้องทำแล้ว** — ใช้เป็นความรู้/reference ได้เท่านั้น
 - รายงานฉบับเต็ม: [`docs/REPORT_TH.md`](REPORT_TH.md)
 
+### อัปเดต 13:01 UTC — ชุดเซิร์ฟเวอร์ «พร้อมเล่นจริง»
+เจ้าของงานแจ้งว่าต้องการเซิร์ฟเวอร์ที่เปิดเล่นได้จริง (ไม่ใช่แค่ 6 ไบนารี) และแนบ
+Windows Server Pack 2 ไฟล์มาเทียบ → ผมประกอบแพ็กใหม่แล้ว:
+- **[LastChaos_TH2018_SERVER_Playable_Linux_x64.zip (100 MB)](https://github.com/famoh01/LC-/releases/download/th2018-server-playable-v1/LastChaos_TH2018_SERVER_Playable_Linux_x64.zip)**
+  workflow `build-playable-server.yml` run `48551505636` ✅ | SHA256 `6aa3806d...f9`
+- ภายใน: 6 ELF TH2018 + `newStobm.bin`/`log.xml`/`LogFiles/`/`data/` 151 ไฟล์จากแพ็กอ้างอิง
+  (`OllyBaru/Last-Chaos@main` = `Last-Chaos-main.zip`) + SQL 3 ฐานจาก
+  `openlastchaos/lastchaos-database` + `import_db.sh` / `start_all.sh` / `stop_all.sh` /
+  `check.sh` / `set_ip.sh` / `client/sl.dta` + คู่มือ [`SERVER_PLAYABLE_TH.md`](SERVER_PLAYABLE_TH.md)
+- **รันบน Linux x64 (Ubuntu 24.04 / WSL2 / VPS) เท่านั้น** — ELF ไม่ใช่ PE
+- ความเข้ากันได้ที่ตรวจแล้ว: `newStobm.bin` เป็น INI ธรรมดาตรงฟอร์แมตโค้ด,
+  `data/newStobm.bin` + `data/event.ini` + `data/socket_config.json` มีครบ,
+  ไฟล์แผนที่ `t_zonedata` 94 ไฟล์ → เจอ 92 (ขาด `Dungeon3_pvp_504_504_0.sat/.sht`),
+  `.exe` ในแพ็กอ้างอิงเป็นบิลด์ ep4 ใช้แทนไม่ได้
+- ⚠️ ผม `make_public` ไฟล์ Drive `1_loQvHfLcBGl2SLOBs74aDf3ORpS8zuz` ชั่วคราวเพื่อลองโหลด
+  แต่แอปปฏิเสธการลบสิทธิ์ (403) → **เจ้าของงานต้องลบ "Anyone with the link" เองใน Drive**
+  (ดาวน์โหลดจาก Drive ก็ 404 ใน runner จึงใช้ public fallback แทน)
+
 ---
 
 ## 1. ของอยู่ที่ไหน

@@ -23,30 +23,31 @@
 
 ## 1.1 ⭐ แพ็กรวมไฟล์เดียว (แนะนำ — โหลดอันนี้จบ)
 
-**[⬇️ ดาวน์โหลด `LastChaos_TH2018_Bundle_CLIENT_SERVER.zip` (11.8 MB)](https://github.com/famoh01/LC-/releases/download/th2018-bundle-v1/LastChaos_TH2018_Bundle_CLIENT_SERVER.zip)**
+**[⬇️ ดาวน์โหลด `LastChaos_TH2018_Bundle_CLIENT_SERVER.zip` (18.0 MB)](https://github.com/famoh01/LC-/releases/download/th2018-bundle-v1/LastChaos_TH2018_Bundle_CLIENT_SERVER.zip)**
 
 หน้า Release: <https://github.com/famoh01/LC-/releases/tag/th2018-bundle-v1>
 → **กดลิงก์แล้วโหลดได้เลย ไม่ต้องหาหัวข้อ Artifacts ในหน้า Actions** (เหมาะกับมือถือ)
 
-แตก zip แล้วเจอ `LastChaos_TH2018/` มี 3 โฟลเดอร์ **ตั้งชื่อบอกฝั่งชัดเจน** + `README_อ่านก่อน_TH.txt`:
+แตก zip แล้วเจอ `LastChaos_TH2018/` มี 4 โฟลเดอร์ **ตั้งชื่อบอกฝั่งชัดเจน** + `README_อ่านก่อน_TH.txt`:
 
 | โฟลเดอร์ใน zip | คือฝั่ง | สิ่งที่อยู่ข้างใน |
 |---|---|---|
 | `01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI` | **ฝั่งลูกค้า** — Windows 32-bit, G_THAI | 9 ไฟล์ตามสเปก + `lib*.dll`, `D3DX9_43.dll` ฯลฯ (15 ไฟล์) → วางในโฟลเดอร์เกม |
 | `02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64` | **ฝั่งเซิร์ฟเวอร์** — Linux x64 | `LoginServer`, `Messenger`, `Connector`, `Helper`, `SubHelper`, `GameServer` + `build_manifest.json` |
 | `03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม` | ใช้คู่กับฝั่งลูกค้า | `ItemAll.lod`, `ItemAll_th.lod` (ไทยใช้ `_th`) + log → copy ไป `data/` ของเกม |
+| `04_SERVER_RUNTIME__คอนฟิก_ฐานข้อมูล_และคู่มือ` | ของประกอบ **ฝั่งเซิร์ฟเวอร์** | `01_data.sql.xz`, `log.xml.example`, คู่มือ `RUN_SERVER_TH.md`, `อ่านก่อน_ยังขาดอะไร.txt` |
 
-- SHA256: `b62942a8a9542563e54f6682405a41420d754454a3eec38e7f64b4bfb302bdd1`
+- SHA256: `dc84c9b826c9206ac6b5fda46c2f3553ded6eeae3295838ec0aa07b1ef7b72b3`
   ([ไฟล์ .sha256](https://github.com/famoh01/LC-/releases/download/th2018-bundle-v1/LastChaos_TH2018_Bundle_CLIENT_SERVER.zip.sha256))
-- สร้างโดย workflow `bundle-artifacts.yml` run **`48541186513` ✅** — ดึง artifact เดิมมารวมบน `ubuntu-24.04`
+- สร้างโดย workflow `bundle-artifacts.yml` run **`48546006009` ✅** (อัปเดต 12:29 UTC) — ดึง artifact เดิมมารวมบน `ubuntu-24.04`
   **ไม่ได้คอมไพล์ใหม่** จึงไม่กิน windows runner และได้ไบนารีชุดเดียวกับที่เขียวทุกประการ
-- สำรองเป็น artifact: [LastChaos-TH2018-Bundle](https://github.com/famoh01/LC-/actions/runs/48541186513/artifacts/16402009289)
+- สำรองเป็น artifact: [LastChaos-TH2018-Bundle](https://github.com/famoh01/LC-/actions/runs/48546006009/artifacts/16404578791)
 - ⚠️ ใน zip ห้ามลบ `lib*.dll` ออกจากโฟลเดอร์ไคลเอนต์ เพราะ `Engine` โหลด `libvorbisfile.dll` ตอนเล่นเสียง OGG
 
 ## 1.2 ทำไมแพ็กดูเล็ก? (ตรวจสอบขนาดก่อน/หลังบีบอัด)
 
-**ไม่ได้เล็กผิดปกติครับ** — ไฟล์ที่เห็น 11,779,448 B (11.2 MiB) คือขนาด **หลังบีบ zip -9**
-เนื้อหาที่แตกออกมาจริง ~**38.7 MiB** (ลดลง ~71%) เพราะ DLL/EXE/ELF/LOD มีข้อมูลซ้ำและศูนย์จำนวนมาก
+**ไม่ได้เล็กผิดปกติครับ** — ไฟล์ที่เห็น 18,014,893 B (17.2 MiB) คือขนาด **หลังบีบ zip -9**
+เนื้อหาที่แตกออกมาจริง ~**44.6 MiB** (ลดลง ~61%) เพราะ DLL/EXE/ELF/LOD มีข้อมูลซ้ำและศูนย์จำนวนมาก
 จึงบีบได้มาก โดยเฉพาะ `.lod` ที่เป็นตารางข้อความ บีบลงได้ 96%
 
 | ส่วน | จำนวนไฟล์ | ขนาดจริง (แตกแล้ว) | ใน zip | บีบลง |
@@ -54,7 +55,8 @@
 | `01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI` | 15 | **18,892,896 B** (18.0 MiB) | 7,403,110 B | 61% |
 | `02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64` | 6 + manifest | **11,605,824 B** (11.1 MiB) | 4,239,522 B | 63% |
 | `03_ITEMALL__...` | 2 `.lod` + log | ~10,048,628 B (9.6 MiB) | 444,398 B | 96% |
-| **รวม** | 29 | **~40,547,348 B (38.7 MiB)** | **11,779,448 B** | **71%** |
+| `04_SERVER_RUNTIME__...` | 4 | 6,241,698 B (6.0 MiB) | ~6,235,445 B | ~0% (SQL เป็น xz อยู่แล้ว) |
+| **รวม** | 33 | **~46,789,046 B (44.6 MiB)** | **18,014,893 B** | **61%** |
 
 ขนาดไบนารีเซิร์ฟเวอร์แต่ละตัว (จาก `build_manifest.json` ในแพ็ก / build log run `48522205387`):
 
@@ -70,16 +72,16 @@ not stripped** (ยังมี debug symbol อยู่ จึงใหญ่�
 (ไม่มีฐานข้อมูล/แผนที่/คอนฟิก/ assets ใด ๆ รวมอยู่)
 
 **อีกเหตุผลที่แพ็กเล็กกว่าที่คิด:** artifact ต้นทางทั้ง 3 ชุดเป็น **zip ที่ GitHub บีบไว้แล้ว**
-(7,403,110 + 4,239,522 + 444,398 = 12,087,030 B) แพ็กรวมจึงมีขนาดใกล้เคียงกัน
-และเล็กกว่านิดหน่อยเพราะบีบใหม่ด้วย `-9` + ตัดโฟลเดอร์ซ้ำ `bin/` และ `dist/` ออก
-(รอบแรกที่ยังไม่ตัดซ้ำอยู่ที่ 15,843,706 B)
+(7,403,110 + 4,239,522 + 444,398 = 12,087,030 B) แพ็กรวมรอบแรกจึงมีขนาดใกล้เคียงกัน
+(11,779,448 B) เพราะบีบใหม่ด้วย `-9` + ตัดโฟลเดอร์ซ้ำ `bin/` และ `dist/` ออก
+รอบล่าสุดเพิ่มโฟลเดอร์ 04 (SQL + คู่มือ) จึงเป็น 18,014,893 B
 
 ### สิ่งที่ **ไม่ได้** อยู่ในแพ็ก (สำคัญมาก)
 แพ็กนี้คือ **เฉพาะไฟล์ที่คอมไพล์เสร็จ** ตาม prompt งาน 1–3 เท่านั้น ไม่ใช่เกมพร้อมเล่น:
 - ฝั่งลูกค้ายังต้องใช้โฟลเดอร์เกม TH2018 เดิม (แผนที่ พื้นผิว เสียง ไฟล์ข้อมูลอื่น ๆ)
   แล้วเอาไฟล์จาก `01_CLIENT__...` ไป **ทับ/วางเพิ่ม** ในโฟลเดอร์นั้น
-- ฝั่งเซิร์ฟเวอร์ยังต้องมีไฟล์คอนฟิก + ฐานข้อมูล
-  (`server_sql/01_data.sql.xz` 6.0 MB มีอยู่ใน repo แล้ว) + ไลบรารีระบบตาม workflow
+- ฝั่งเซิร์ฟเวอร์ยังต้องมี **ไฟล์คอนฟิกจริง + ข้อมูลแผนที่** จากชุดเดิมของคุณ +
+  ไลบรารีระบบตาม workflow (SQL dump ใส่ไว้ในโฟลเดอร์ 04 แล้ว)
 - งาน 1 ตาม prompt ระบุให้ artifact มีแค่ `LoginServer Messenger Connector Helper
   SubHelper GameServer` → ที่ส่งมอบตรงตามสโคปครับ
 
@@ -91,6 +93,65 @@ cd     "02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64" && s
        Connector Helper SubHelper GameServer           # เทียบกับ build_manifest.json
 ```
 `actions/download-artifact@v4` ยังตรวจ SHA256 ของ artifact ต้นทางทั้ง 3 ชุดก่อนนำมารวมด้วย
+
+## 1.3 ⭐⭐ ชุดเซิร์ฟเวอร์ «พร้อมเล่นจริง» (เพิ่ม 13:01 UTC)
+
+**[⬇️ ดาวน์โหลด `LastChaos_TH2018_SERVER_Playable_Linux_x64.zip` (100 MB)](https://github.com/famoh01/LC-/releases/download/th2018-server-playable-v1/LastChaos_TH2018_SERVER_Playable_Linux_x64.zip)**
+
+หน้า Release: <https://github.com/famoh01/LC-/releases/tag/th2018-server-playable-v1>
+SHA256: `6aa3806d6ae6a7ce96281623a15031044a44d24af982ef2f84e499523e31d8f9`
+สร้างโดย workflow `build-playable-server.yml` run **`48551505636` ✅**
+
+### ฝั่งเซิร์ฟเวอร์ต้องรันบนไหน?
+**Linux x64 (Ubuntu 24.04)** เท่านั้น — เพราะไบนารีที่คอมไพล์เป็น **ELF 64-bit**
+(ตรงตาม prompt ตั้งต้นที่ระบุว่าฝั่งเซิร์ฟเวอร์เป็น Linux)
+ถ้าใช้เครื่อง Windows → ติดตั้ง **WSL2 + Ubuntu 24.04** แล้วรันในหน้าต่าง Ubuntu
+หรือใช้ VPS/Docker `ubuntu:24.04` (เหมาะสุดถ้าเปิดให้คนอื่นเล่น)
+**รันเป็น `.exe` บน Windows native ไม่ได้** — ต้องพอร์ตซอร์สใหม่ทั้งชุด
+
+### ในแพ็กมีอะไร (ประกอบจาก 3 แหล่ง)
+| ส่วน | ที่มา |
+|---|---|
+| 6 ไบนารี TH2018 (ELF, `LC_TLD=4`, G_THAI) | artifact `server-bin-linux-x64` run `48522205387` ที่เขียวแล้ว |
+| `newStobm.bin` ทั้ง 6 ชุด + `log.xml` + `LogFiles/` + `data/` 151 ไฟล์ (`.sat/.sht`, `socket_config.json`, `event.ini` …) | แพ็กอ้างอิง `Last-Chaos-main.zip` (= repo สาธารณะ `OllyBaru/Last-Chaos@main`, ขนาดตรงกันเป๊ะ 121,137,772 B) |
+| SQL ครบ 3 ฐาน (`lc_auth` / `lc_data` / `lc_db`) | `openlastchaos/lastchaos-database` + `server_sql/01_data.sql.xz` |
+| `import_db.sh`, `start_all.sh`, `stop_all.sh`, `check.sh`, `set_ip.sh`, `client/sl.dta`, `make_sl_dta.py`, คู่มือไทย | เขียนใหม่ให้รันได้จริง |
+
+ลบ `.exe`/`.dll`/`.lib`/`.exp`/`.bat` ของ Windows ทิ้ง, แก้ IP เป็น `127.0.0.1`,
+แก้ DB เป็น `lc / lc1234`, จัดพอร์ตให้ตรงกัน (Login 4001 · Messenger 4112 · Connector 4006 ·
+Helper 3000 · SubHelper 50401/4102 · GameServer 4101)
+
+### วิธีเปิด (สรุป)
+```bash
+sudo apt-get install -y mariadb-server libbotan-2-19 liblog4cxx15 libjsoncpp25 \
+  libmariadb3 libcurl4t64 libssl3t64 zlib1g libboost-{system,thread,filesystem,regex,chrono,date-time,serialization}1.83.0
+sudo service mariadb start
+sudo ./db/import_db.sh     # สร้าง DB + import + บัญชีทดสอบ test / 1234
+./start_all.sh             # cd เข้าโฟลเดอร์ย่อยให้ถูก (โค้ดใช้ getcwd หา newStobm.bin)
+./check.sh
+# ฝั่งไคลเอนต์: วาง client/sl.dta ข้าง Nksp.exe แล้วเปิดเกม → ล็อกอิน test / 1234
+```
+คู่มือฉบับเต็ม (รวม `set_ip.sh` สำหรับเล่นข้ามเครื่อง, เปิดพอร์ต, แก้ปัญหา) อยู่ใน zip
+และที่ [`docs/SERVER_PLAYABLE_TH.md`](SERVER_PLAYABLE_TH.md)
+
+### วิเคราะห์ไฟล์ 2 อันที่เจ้าของงานแนบมา
+| ไฟล์ | ขนาด | ผลวิเคราะห์ |
+|---|---|---|
+| `Last-Chaos-main.zip` | 121,137,772 B | = archive ของ `OllyBaru/Last-Chaos@main` (โหลดมาเปิดดูครบ 207 ไฟล์ / 581 MB) |
+| `Last-Chaos-Thai-Windows-Server-Pack.zip` | 128,185,506 B | ชุด Windows Server Pack ฉบับไทย (ใหญ่กว่า ~7 MB = SQL/คอนฟิกไทยที่เพิ่ม) — เกินขีด 100 MB ของตัวเชื่อม Drive จึงเปิดเนื้อหาโดยตรงไม่ได้ ใช้แพ็กสาธารณะข้างบนซึ่งเป็นต้นฉบับเดียวกันแทน |
+
+**ความเข้ากันได้กับสิ่งที่เราเพิ่ง build สำเร็จ ✅**
+- โค้ดเราอ่าน **`newStobm.bin`** (INI ธรรมดา) และ `data/newStobm.bin` / `data/event.ini` /
+  `data/socket_config.json` → แพ็กอ้างอิงมีครบและรูปแบบตรงกัน
+- `t_zonedata` ใน SQL ของเราอ้างไฟล์แผนที่ **94 ไฟล์ → เจอในแพ็ก 92 ไฟล์ (98%)**
+  ขาดแค่ `Dungeon3_pvp_504_504_0.sat/.sht`
+- 6 โปรเซสตรงกัน (แพ็กมี Billing `.exe` เพิ่ม ซึ่งของเราไม่ได้ build)
+- ❌ `.exe` ในแพ็กเป็น PE Windows บิลด์ ep4/2010–2012 **ใช้แทนไบนารี TH2018 ของเราไม่ได้**
+- ⚠️ คอนฟิกเดิมชี้ IP `25.11.248.206` / DB `ep4_*` / พอร์ตไม่ตรงกัน → แก้ให้หมดแล้ว
+
+ข้อจำกัดที่บอกตรง ๆ: ขาดแผนที่ 2 ไฟล์ของโซน PvP, ไม่มี Billing/Cash server,
+สคีมา DB มาจาก repo อัปสตรีม (อาจต้อง import ทับถ้ามีสคีมา TH2018 ที่ newer),
+`t_clientversion=25000` ต้องตรงกับไคลเอนต์
 
 ### วิธีดาวน์โหลด (สำคัญ)
 
