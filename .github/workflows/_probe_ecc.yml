@@ -57,20 +57,24 @@ jobs:
             Set-Content "$work\Main.cpp" $main -NoNewline
             L ("patched=" + ($main -match 'exit\(EXIT_FAILURE\);'))
 
-            foreach ($arch in @("x86", "x64")) {
-              $out = "$repo\out-$arch"
+            $variants = @(
+              @{ n = "trivial"; defs = "/DYYSTYPE_IS_TRIVIAL=1 /DYYMAXDEPTH=1000000" },
+              @{ n = "initdepth"; defs = "/DYYINITDEPTH=200000 /DYYMAXDEPTH=1000000" }
+            )
+            foreach ($v in $variants) {
+              $out = "$repo\out-$($v.n)"
               New-Item -ItemType Directory -Force $out | Out-Null
               $vcvars = Join-Path (& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath) "VC\Auxiliary\Build\vcvarsall.bat"
-              $bat = "$repo\cl-$arch.bat"
+              $bat = "$repo\cl-$($v.n).bat"
               Set-Content -Path $bat -Encoding ASCII -Value @(
                 "@echo off",
-                "call `"$vcvars`" $arch",
+                "call `"$vcvars`" x86",
                 "cd /d `"$out`"",
-                "cl /nologo /EHsc /O2 /DYYMAXDEPTH=1000000 /DYY_NO_UNISTD_H /I`"$work`" /I`"$repo\eccinc`" /Fe:ecc.exe `"$work\Main.cpp`" `"$work\Parser.cpp`" `"$work\Scanner.cpp`"",
+                "cl /nologo /EHsc /O2 $($v.defs) /DYY_NO_UNISTD_H /I`"$work`" /I`"$repo\eccinc`" /Fe:ecc.exe `"$work\Main.cpp`" `"$work\Parser.cpp`" `"$work\Scanner.cpp`" /link /STACK:67108864",
                 "exit /b %ERRORLEVEL%"
               )
               & cmd /c $bat *> "$out\cl.log"
-              if (-not (Test-Path "$out\ecc.exe")) { L "$arch CL_FAIL " ((Get-Content "$out\cl.log" | Select-String "error" | Select-Object -First 1) -join ""); continue }
+              if (-not (Test-Path "$out\ecc.exe")) { L "$($v.n) CL_FAIL " ((Get-Content "$out\cl.log" | Select-String "error" | Select-Object -First 1) -join ""); continue }
               foreach ($f in @("PlayerAnimator.es", "Player.es")) {
                 $eo = "$out\$f.o.txt"; $ee = "$out\$f.e.txt"
                 $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -80,7 +84,7 @@ jobs:
                 $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
                 $size = 0
                 if (Test-Path "$entities\$cpp") { $size = (Get-Item "$entities\$cpp").Length; Remove-Item "$entities\$cpp" -Force }
-                L "$arch $f exit=$($proc.ExitCode) t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: $msg"
+                L "$($v.n) $f exit=$($proc.ExitCode) t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: $msg"
               }
             }
           } catch {

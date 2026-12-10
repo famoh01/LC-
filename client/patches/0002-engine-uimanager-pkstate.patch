@@ -8,7 +8,7 @@ index 5be0bafa..6fc61dfb 100644
  		{
 +			int nPKState = pInfo->GetTargetPKState(eTARGET_REAL);
  #ifdef NEW_CHAO_SYS
- 			//¸¶¿ì½º ¿À¹ö			
+ 			//ï¿½ï¿½ï¿½ì½º ï¿½ï¿½ï¿½ï¿½			
  			BOOL buseblindchao = TRUE;
 @@ -2364,8 +2365,6 @@ void CUIManager::RenderObjectNamePopup( CProjection3D* pprProjection )
  				}

@@ -4,7 +4,7 @@ index 8811def8..316e7356 100644
 +++ b/VSProjects/LC2018/Client/Sources.VS2019.DX9/Engine/Contents/Base/UINoticeNew.cpp
 @@ -1703,7 +1703,7 @@ void CUINoticeNew::initialize()
  #if (defined(G_THAI))
- 	//nMaxNotice = 3;             //º¯°æ ¿äÃ»À¸·Î 4°³·Î ±×´ë·Î µÐ´Ù. modified by sam 101021
+ 	//nMaxNotice = 3;             //ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ 4ï¿½ï¿½ï¿½ï¿½ ï¿½×´ï¿½ï¿½ ï¿½Ð´ï¿½. modified by sam 101021
  	nChargeBtnPos = BTN_SIZE+10; // wooss 050926 
 -	nHeight = BTN_SIZE * 3;
 +	SetHeight( BTN_SIZE * 3 );   // Thai build fix: nHeight is not a member of CUINoticeNew
