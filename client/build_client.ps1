@@ -98,6 +98,52 @@ function Invoke-Build {
         }
     }
 
+    # 1.8) Boost 1.78 (v142 / x32) สำหรับ MSVC auto-link (boost/thread.hpp, asio)
+    $boostCache = Join-Path $repoRoot "boost-cache"
+    New-Item -ItemType Directory -Force $boostCache | Out-Null
+    $libDir = Join-Path $clientRoot "Tools.Win32\Libraries\Client"
+    $needBoost = "libboost_thread-vc142-mt-x32-1_78.lib"
+    if (-not (Test-Path (Join-Path $boostCache $needBoost))) {
+        $tmp = Join-Path $env:RUNNER_TEMP "boost1478"
+        New-Item -ItemType Directory -Force $tmp | Out-Null
+        $ok = $false
+        try {
+            $exe = Join-Path $env:RUNNER_TEMP "boost_1_78_0-msvc-14.2-32.exe"
+            Write-Host "== ดาวน์โหลด Boost 1.78 binaries (msvc-14.2, 32-bit)"
+            Invoke-WebRequest -Uri "https://sourceforge.net/projects/boost/files/boost-binaries/1.78.0/boost_1_78_0-msvc-14.2-32.exe/download" `
+                -OutFile $exe -MaximumRetryCount 3 -RetryIntervalSec 10
+            Write-Host "== แตกไฟล์ด้วย 7z"
+            7z x $exe "-o$tmp" -y | Out-Null
+            $found = @(Get-ChildItem $tmp -Recurse -Filter "libboost_*-vc142-mt-x32-1_78.lib")
+            Write-Host "   พบไลบรารี $($found.Count) ไฟล์"
+            if ($found.Count -gt 0) { $found | ForEach-Object { Copy-Item $_.FullName $boostCache -Force }; $ok = $true }
+        } catch { Write-Warning "ดาวน์โหลด Boost binaries ไม่สำเร็จ: $($_.Exception.Message)" }
+
+        if (-not $ok) {
+            Write-Host "== fallback: build Boost 1.78 จากซอร์ส (b2, x32, static, /MD)"
+            $zip = Join-Path $env:RUNNER_TEMP "boost_1_78_0.7z"
+            Invoke-WebRequest -Uri "https://archives.boost.io/release/1.78.0/source/boost_1_78_0.7z" -OutFile $zip
+            7z x $zip "-o$tmp" -y | Out-Null
+            $src = Join-Path $tmp "boost_1_78_0"
+            Push-Location $src
+            try {
+                cmd /c "bootstrap.bat vc142" 2>&1 | Tee-Object -FilePath (Join-Path $logDir "boost-bootstrap.log") | Show-Logged
+                $b2args = @("--with-thread", "--with-system", "--with-chrono", "--with-date_time",
+                            "--with-filesystem", "--with-regex", "--with-serialization",
+                            "link=static", "runtime-link=shared", "threading=multi",
+                            "address-model=32", "toolset=msvc-14.2", "stage")
+                & cmd /c "b2.exe $($b2args -join ' ')" 2>&1 |
+                    Tee-Object -FilePath (Join-Path $logDir "boost-b2.log") | Show-Logged
+            } finally { Pop-Location }
+            Get-ChildItem (Join-Path $src "stage\lib") -Filter "*.lib" -ErrorAction SilentlyContinue |
+                ForEach-Object { Copy-Item $_.FullName $boostCache -Force }
+        }
+    }
+    Get-ChildItem $boostCache -Filter "libboost_*-vc142-mt-x32-1_78.lib" -ErrorAction SilentlyContinue |
+        ForEach-Object { Copy-Item $_.FullName $libDir -Force }
+    if (-not (Test-Path (Join-Path $libDir $needBoost))) { throw "ไม่พบ $needBoost (Boost 1.78 x32)" }
+    Write-Host "== Boost 1.78 พร้อมใช้งาน: $((Get-ChildItem $boostCache -Filter 'libboost_*-vc142-mt-x32-1_78.lib').Count) ไฟล์"
+
     # 2) d3dx9.lib / d3dx9_43.dll จาก NuGet
     $dxLib = Join-Path $clientRoot "Tools.Win32\Libraries\DX9SDK\Lib\x86"
     New-Item -ItemType Directory -Force $dxLib | Out-Null

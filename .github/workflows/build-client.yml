@@ -36,6 +36,12 @@ jobs:
       - name: setup-msbuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: cache Boost 1.78 (x32, v142)
+        uses: actions/cache@v4
+        with:
+          path: boost-cache
+          key: boost-1.78-msvc142-x32-v1
+
       - name: msvc dev shell (x86)
         uses: ilammy/msvc-dev-cmd@v1
         with:
