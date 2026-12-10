@@ -56,12 +56,12 @@ jobs:
           if ($LASTEXITCODE) { throw 'Could not create Thai country test config' }
           Copy-Item $config work/original-ps.dat
           Copy-Item $copy $config -Force
-          # Diagnostic only: test supplied Thai .bin as the missing .lod; compatibility is NOT established.
-          $candidate=Join-Path (Resolve-Path work/client).Path 'Data/skills_th.bin'
+          # Diagnostic only: test supplied generic .lod as the missing Thai .lod; compatibility is NOT established.
+          $candidate=Join-Path (Resolve-Path work/client).Path 'Data/skills.lod'
           $target=Join-Path (Resolve-Path work/client).Path 'Data/skills_th.lod'
           if (!(Test-Path $candidate) -or (Test-Path $target)) { throw 'Unexpected skill candidate state' }
           Copy-Item $candidate $target
-          Write-Output "::notice::Diagnostic copy skills_th.bin -> Skills_th.lod SHA256=$((Get-FileHash $candidate -Algorithm SHA256).Hash); compatibility not yet established"
+          Write-Output "::notice::Diagnostic copy skills.lod -> Skills_th.lod SHA256=$((Get-FileHash $candidate -Algorithm SHA256).Hash); compatibility not yet established"
           $exe=Get-ChildItem work/client -Filter Nksp.exe -Recurse -File | Select-Object -First 1
           if (!$exe -or $exe.Directory.Name -ine 'Bin') { throw 'Compiled client executable missing or unexpected path' }
           $dumpdir=(Resolve-Path work/dumps).Path
