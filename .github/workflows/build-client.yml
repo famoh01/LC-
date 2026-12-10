@@ -63,7 +63,23 @@ jobs:
             Copy-Item "$bin\*.exe" $out -Force -ErrorAction SilentlyContinue
             Copy-Item "$bin\*.dll" $out -Force -ErrorAction SilentlyContinue
           }
-          Get-ChildItem $out -File | ForEach-Object { "{0,-28} {1,12}" -f $_.Name, $_.Length }
+          # เก็บ DLL ทุกตัวไว้ (รวม libogg/libvorbis/libvorbisfile ที่ Engine โหลดจริง)
+          # แต่ต้องยืนยันว่ามีครบ 9 ไฟล์ตามสเปกก่อนอัปโหลด artifact
+          $wanted = @("Nksp.exe", "Engine.dll", "EntitiesMP.dll", "GameMP.dll", "Shaders.dll",
+                      "ogg.dll", "vorbis.dll", "vorbisfile.dll", "d3dx9_43.dll")
+          foreach ($n in $wanted) {
+            if (-not (Get-ChildItem $out -File | Where-Object { $_.Name -ieq $n })) {
+              throw "artifact ขาดไฟล์: $n"
+            }
+          }
+          Get-ChildItem $out -File | Sort-Object Name | ForEach-Object { "{0,-28} {1,12}" -f $_.Name, $_.Length }
+          $okList = @($wanted | ForEach-Object {
+            $n = $_
+            $f = Get-ChildItem $out -File | Where-Object { $_.Name -ieq $n } | Select-Object -First 1
+            "$n=$($f.Length)"
+          }) -join " "
+          $count = @(Get-ChildItem $out -File).Count
+          Write-Output "::notice::client-win32-thai: $count ไฟล์, ครบ 9/9 ตามสเปก | $okList"
 
       - name: อัปโหลด artifact client-win32-thai
         if: always()

@@ -41,6 +41,45 @@ function Emit-Diagnostics {
     }
 }
 
+function Test-PeBinary([string]$path) {
+    # ตรวจว่าเป็น PE 32-bit จริง (MZ + PE\0\0 + IMAGE_FILE_MACHINE_I386)
+    # กันกรณีไฟล์ถูกสร้างแต่เขียนไม่เสร็จ / ไฟล์ 0 ไบต์
+    try {
+        if (-not (Test-Path -LiteralPath $path)) { return $false }
+        $b = [System.IO.File]::ReadAllBytes($path)
+        if ($b.Length -lt 64) { return $false }
+        if ($b[0] -ne 0x4D -or $b[1] -ne 0x5A) { return $false }
+        $peOff = [BitConverter]::ToInt32($b, 0x3C)
+        if ($peOff -lt 0 -or ($peOff + 6) -gt $b.Length) { return $false }
+        if ($b[$peOff] -ne 0x50 -or $b[$peOff + 1] -ne 0x45 -or
+            $b[$peOff + 2] -ne 0x00 -or $b[$peOff + 3] -ne 0x00) { return $false }
+        $machine = [BitConverter]::ToUInt16($b, $peOff + 4)
+        return ($machine -eq 0x014C)
+    } catch { return $false }
+}
+
+function Emit-AudioLogDetail {
+    # รวมท้าย log ของ 3 โปรเจกต์เสียง + log cl ไว้ใน annotation เดียว
+    # (เพดาน annotation ของ check-run มีจำกัด จึงไม่เดินทีละบรรทัด)
+    $pats = @("libs-libogg_dynamic-*.log", "libs-libvorbis_dynamic-*.log",
+              "libs-libvorbisfile_dynamic-*.log", "ogg-cl.log", "vorbis-cl.log", "vorbisfile-cl.log")
+    $parts = @()
+    foreach ($pat in $pats) {
+        $f = Get-ChildItem $logDir -Filter $pat -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $f) { continue }
+        $t = Get-Content $f.FullName -Raw -ErrorAction SilentlyContinue
+        if (-not $t) { continue }
+        if ($t.Length -gt 1200) { $t = $t.Substring($t.Length - 1200) }
+        $t = ($t -replace "`r", " " -replace "`n", " | ").Trim()
+        $parts += ("[" + $f.Name + "] " + $t)
+    }
+    if ($parts.Count -gt 0) {
+        $m = (($parts -join "  ||  ") -replace '%', '%25')
+        if ($m.Length -gt 8000) { $m = $m.Substring(0, 8000) }
+        Write-Output "::error::$m"
+    }
+}
+
 function Show-Logged {
     # อ่านจาก pipeline (Tee-Object) แล้วเขียนออกจอ โดยไม่รั่วเข้า return value
     param([Parameter(ValueFromPipeline = $true)]$Line)
@@ -379,11 +418,13 @@ function Invoke-Build {
 
     # โปรเจกต์ ogg/vorbis วางไฟล์ไว้ที่ <project>\Release และคัดลอกเองด้วย $(InputName)
     # ซึ่งบางเวอร์ชันของ MSBuild ไม่มี macro นี้ -> คัดลอกซ้ำให้แน่ใจ
-    # โปรเจกต์ ogg/vorbis สร้างชื่อไฟล์เป็น lib*_dynamic.dll แต่ตัวเกมโหลดชื่อสั้น
+    # ชื่อจริงที่ vcxproj สร้างคือ libogg.dll / libvorbis.dll / libvorbisfile.dll
+    # (ProjectName = libogg ฯลฯ) ไม่ใช่ libogg_dynamic.dll อย่างที่เคยสันนิษฐาน
+    # แต่ตัวเกมต้องการชื่อสั้น ogg.dll / vorbis.dll / vorbisfile.dll
     $rename = @{
-        "ogg.dll"        = @("ogg.dll", "libogg_dynamic.dll")
-        "vorbis.dll"     = @("vorbis.dll", "libvorbis_dynamic.dll")
-        "vorbisfile.dll" = @("vorbisfile.dll", "libvorbisfile_dynamic.dll")
+        "ogg.dll"        = @("libogg.dll", "libogg_dynamic.dll", "ogg.dll")
+        "vorbis.dll"     = @("libvorbis.dll", "libvorbis_dynamic.dll", "vorbis.dll")
+        "vorbisfile.dll" = @("libvorbisfile.dll", "libvorbisfile_dynamic.dll", "vorbisfile.dll")
     }
     foreach ($n in $wanted) {
         if (Test-Path (Join-Path $binDir $n)) { continue }
@@ -401,11 +442,20 @@ function Invoke-Build {
         }
     }
 
-    $missing = @($wanted | Where-Object { -not (Test-Path (Join-Path $binDir $_)) })
+    # ตรวจทั้งชื่อไฟล์และความถูกต้องของ PE (x86) — ถ้า cl สำรองเขียนไฟล์ไม่เสร็จจะจับได้ตรงนี้
+    $missing = @($wanted | Where-Object {
+        $p = Join-Path $binDir $_
+        -not (Test-Path -LiteralPath $p) -or -not (Test-PeBinary $p)
+    })
     if ($missing.Count -gt 0) {
-        throw ("ขาดไฟล์: " + ($missing -join ', '))
+        throw ("ขาดไฟล์หรือไฟล์ไม่ใช่ PE x86: " + ($missing -join ', '))
     }
-    Write-Host "`nสร้างครบทุกไฟล์ที่ต้องการ"
+    $summary = @($wanted | ForEach-Object {
+        $f = Get-Item (Join-Path $binDir $_)
+        "$($f.Name)=$($f.Length)"
+    }) -join " "
+    Write-Output "::notice::CLIENT 9/9 OK: $summary"
+    Write-Host "`nสร้างครบทุกไฟล์ที่ต้องการ (PE x86 ทั้ง 9 ไฟล์)"
     return $built
 }
 
@@ -417,5 +467,6 @@ try {
     Write-Host "`n!!! ล้มเหลว: $($_.Exception.Message)"
     Write-Anno ("ล้มเหลว: " + $_.Exception.Message)
     Emit-Diagnostics
+    Emit-AudioLogDetail
     exit 1
 }
