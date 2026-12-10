@@ -62,8 +62,9 @@ jobs:
             Set-Content Scanner.cpp $sc -NoNewline
             Pop-Location
 
-            foreach ($pair in @(@("regen", $regen))) {
-              $k = $pair[0]; $d = $pair[1]
+            $pairs = @{ regen = $regen }
+            foreach ($k in $pairs.Keys) {
+              $d = $pairs[$k]
               $out = "$repo\eccout-$k"
               New-Item -ItemType Directory -Force $out | Out-Null
               Push-Location $out
