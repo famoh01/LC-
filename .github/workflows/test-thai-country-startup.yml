@@ -94,7 +94,7 @@ jobs:
               $stackerr=Join-Path (Resolve-Path work/report).Path 'live-stack-err.txt'
               $env:_NT_SYMBOL_PATH=Join-Path $env:RUNNER_TEMP 'symbols'
               New-Item -ItemType Directory -Force $env:_NT_SYMBOL_PATH | Out-Null
-              $debugger=Start-Process $cdb -ArgumentList @('-p',"$($p.Id)",'-c','"~* kv; qd"') -PassThru -RedirectStandardOutput $stack -RedirectStandardError $stackerr
+              $debugger=Start-Process $cdb -ArgumentList @('-p',"$($p.Id)",'-c','"~0s; kv; .echo DISASSEMBLY_LOD; uf Engine!CWorld::LoadLOD; .echo STACK_ASCII; db 0019f000 L1000; qd"') -PassThru -RedirectStandardOutput $stack -RedirectStandardError $stackerr
               if (!$debugger.WaitForExit(60000)) { Stop-Process -Id $debugger.Id -Force -ErrorAction SilentlyContinue; Write-Output '::warning::Live stack collection timed out' }
               if (Test-Path $stack) {
                 $stackText=Get-Content $stack -Raw
