@@ -89,6 +89,23 @@ jobs:
           }
           if (!(Test-Path work/game/Fonts/Standard.fnt)) { throw 'Game font missing' }
           Write-Output "::notice::Client assets extracted; compiled Bin and ItemAll overlaid and verified by SHA-256. Original source archive remains unchanged."
+      - name: Pack diagnostic client snapshot before running the game
+        shell: pwsh
+        run: |
+          @'
+          DIAGNOSTIC ONLY - NOT READY FOR PLAYERS
+          Compiled Bin and ItemAll have been overlaid on the user-supplied client data.
+          This build is not proven compatible, has no configured production update server,
+          and has not passed a real game login test. It is not malware-scanned.
+          The user-supplied installer was excluded. Server is not included.
+          Do not import the old experimental server database into a live database.
+          '@ | Set-Content work/game/DIAGNOSTIC-NOT-READY.txt -Encoding utf8
+          New-Item -ItemType Directory -Force work/package | Out-Null
+          7z a -tzip -mx=1 work/package/TH2018-client-DIAGNOSTIC-NOT-READY.zip ./work/game/* | Out-Null
+          if ($LASTEXITCODE) { throw 'Could not package diagnostic client' }
+          $zip=Get-Item work/package/*.zip
+          $hash=(Get-FileHash $zip.FullName -Algorithm SHA256).Hash
+          Write-Output "::notice::Diagnostic client ZIP size=$($zip.Length); SHA-256=$hash; not ready for players."
       - name: Restrict game process networking during startup diagnostic
         shell: pwsh
         run: |
@@ -106,6 +123,28 @@ jobs:
         run: |
           if (Test-Path work/source/Bin/Engine.dll) { Copy-Item work/source/Bin/Engine.dll work/game/Bin/Engine.dll -Force }
           if (Test-Path work/game/Bin/Nksp.exe) { ./launcher/integration/probe_nksp.ps1 -GameDir work/game -ReportDir work/report }
+      - name: Test an 800x600 window on the disposable runner
+        if: always()
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $display='work/game/Data/etc/DisplaySize.txt'
+          if ((Test-Path work/game/Bin/Nksp.exe) -and (Test-Path work/report/nksp-probe.json)) {
+            Copy-Item work/report/nksp-probe.json work/report/nksp-probe-original.json -Force
+            if (Test-Path work/report/game-Nksp.log) { Copy-Item work/report/game-Nksp.log work/report/game-Nksp-original.log -Force }
+            $old=$null
+            if (Test-Path $display) { $old=[IO.File]::ReadAllBytes((Resolve-Path $display).Path) }
+            New-Item -ItemType Directory -Force (Split-Path $display) | Out-Null
+            [IO.File]::WriteAllText((Join-Path (Get-Location) $display), '800 600 0', [Text.Encoding]::ASCII)
+            try {
+              ./launcher/integration/probe_nksp.ps1 -GameDir work/game -ReportDir work/report
+              Copy-Item work/report/nksp-probe.json work/report/nksp-probe-800x600.json -Force
+            } finally {
+              if ($null -eq $old) { Remove-Item $display -Force -ErrorAction SilentlyContinue }
+              else { [IO.File]::WriteAllBytes((Resolve-Path $display).Path, $old) }
+              Copy-Item work/report/nksp-probe-original.json work/report/nksp-probe.json -Force
+            }
+          }
       - name: Clean up and report
         if: always()
         shell: pwsh
@@ -132,6 +171,14 @@ jobs:
               exit 1
             }
           }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: work/package/*.zip
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
