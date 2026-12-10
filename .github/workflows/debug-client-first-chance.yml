@@ -63,10 +63,15 @@ jobs:
           New-Item -ItemType Directory -Force $symbols | Out-Null
           $env:_NT_SYMBOL_PATH=$symbols
           try {
-            $p=Start-Process -FilePath $cdb -ArgumentList @('-cf',('"'+$commands+'"'),('"'+$exe.FullName+'"'),'fkzktlfgod!') -WorkingDirectory $exe.Directory.FullName -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            # cmd.exe redirects directly to a file. PowerShell's redirected child pipes
+            # can fill and block CDB while the parent is synchronously waiting.
+            $batch=Join-Path (Resolve-Path work/report).Path 'run-debugger.cmd'
+            ('@"{0}" -cf "{1}" "{2}" fkzktlfgod! > "{3}" 2>&1' -f $cdb,$commands,$exe.FullName,$out) | Set-Content $batch -Encoding ascii
+            $p=Start-Process -FilePath $env:ComSpec -ArgumentList @('/d','/c',('"'+$batch+'"')) -WorkingDirectory $exe.Directory.FullName -PassThru -WindowStyle Hidden
             if (!$p.WaitForExit(100000)) {
               Write-Output '::warning::Debugger timed out; collecting any partial logs.'
               Get-Process Nksp -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "::notice::Nksp alive=$(!$_.HasExited), title=$($_.MainWindowTitle)" }
+              Get-Process cdb -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             } else { Write-Output "::notice::Debugger process exit $($p.ExitCode)" }
             $log=Join-Path $exe.Directory.Parent.FullName 'Nksp.log'
