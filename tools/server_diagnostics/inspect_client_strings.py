@@ -48,3 +48,9 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
             for line in plain.splitlines():
                 if b'g_iCountry' in line: print('PERSISTENT_COUNTRY',item.filename,repr(line))
             print('PERSISTENT_CONFIG',item.filename,'bytes',length,'trailing_bytes',len(raw)-4-length,'country_mentions',plain.count(b'g_iCountry'))
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    for item in archive.infolist():
+        name=item.filename.replace('\\','/').lower()
+        if name.startswith('data/') and '/' not in name[5:] and ('skill' in name or 'shopall' in name):
+            print('SKILL_CANDIDATE', item.filename, item.file_size)
