@@ -34,11 +34,16 @@ try {
   $port=18443
   $server = Start-Process python -ArgumentList @('launcher/integration/https_server.py',('"'+$Snapshot+'"'),('"'+$certFile+'"'),('"'+$keyFile+'"'),$port) -PassThru -RedirectStandardOutput (Join-Path $ReportDir 'server-out.txt') -RedirectStandardError (Join-Path $ReportDir 'server-err.txt')
   $url = "https://localhost:$port/manifest.json"
+  Start-Sleep -Seconds 2
+  $conn = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+  $serverCommand = (Get-CimInstance Win32_Process -Filter "ProcessId=$($server.Id)" -ErrorAction SilentlyContinue).CommandLine
+  $report.https = "Server started; listeners=$($conn.Count); command=$serverCommand"
+  Save-Report
   $reachable = $false; $lastHttpError = ''
-  for ($i=0; $i -lt 30; $i++) {
+  for ($i=0; $i -lt 8; $i++) {
     try { $res = Invoke-WebRequest $url -TimeoutSec 2; if ($res.StatusCode -eq 200) { $reachable=$true; break } } catch { $lastHttpError = $_.Exception.ToString(); Start-Sleep -Seconds 1 }
   }
-  if (-not $reachable) { $server.Refresh(); $serverError = Get-Content (Join-Path $ReportDir 'server-err.txt') -Raw -ErrorAction SilentlyContinue; throw "Local HTTPS fixture did not start or certificate was not trusted. serverExited=$($server.HasExited); serverError=$serverError; clientError=$lastHttpError" }
+  if (-not $reachable) { $server.Refresh(); $serverError = Get-Content (Join-Path $ReportDir 'server-err.txt') -Raw -ErrorAction SilentlyContinue; throw "Local HTTPS fixture did not start or certificate was not trusted. serverExited=$($server.HasExited); listeners=$($conn.Count); serverCommand=$serverCommand; serverError=$serverError; clientError=$lastHttpError" }
   $report.https='PASS (loopback with temporary certificate)'
   Save-Report
   $config = @{ manifestUrl=$url; gameExecutable='Bin/Nksp.exe'; gameArguments=@() } | ConvertTo-Json
