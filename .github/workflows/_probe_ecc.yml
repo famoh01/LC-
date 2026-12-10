@@ -29,7 +29,7 @@ jobs:
         shell: pwsh
         run: |
           $log = New-Object System.Collections.Generic.List[string]
-          function L([string]$s) { $script:log.Add($s); Write-Host $s }
+          function L([string[]]$s) { $t = ($s -join ""); $script:log.Add($t); Write-Host $t }
           try {
             $repo = (Get-Location).Path
             $entities = "$repo\cs\VSProjects\LC2018\Client\Sources.VS2019.DX9\EntitiesMP"
@@ -63,6 +63,21 @@ jobs:
               L "$name cl=$clExit"
               if ($clExit -ne 0) { L (($clOut | Select-String "error" | Select-Object -First 2) -join " / "); continue }
               foreach ($f in @("PlayerAnimator.es", "Player.es")) {
+                # ทดสอบเพิ่ม: ตัดบรรทัดแรกที่เป็นตัวเลขล้วนออก
+                $raw = [IO.File]::ReadAllText("$entities\$f")
+                $stripped = ($raw -split "(\r?\n)", 2)
+                if ($stripped[0] -match '^\d+$') {
+                  $newName = "TestNoHeader_" + $f
+                  [IO.File]::WriteAllText("$entities\$newName", ($raw.Substring($stripped[0].Length + $stripped[1].Length)))
+                  Push-Location $entities
+                  $r2 = & "$out\ecc.exe" $newName 2>&1
+                  $c2 = $LASTEXITCODE
+                  $p2 = [IO.Path]::ChangeExtension($newName, ".cpp")
+                  $s2 = 0; if (Test-Path $p2) { $s2 = (Get-Item $p2).Length; Remove-Item $p2 -Force }
+                  Remove-Item "$entities\$newName" -Force
+                  Pop-Location
+                  L "  strip-header $f exit=$c2 size=$s2 :: " (($r2 | Select-Object -First 1) -join "")
+                }
                 Push-Location $entities
                 $sw = [Diagnostics.Stopwatch]::StartNew()
                 $so = "$out\$f.out.txt"; $se = "$out\$f.err.txt"
@@ -74,7 +89,7 @@ jobs:
                 $size = 0
                 if (Test-Path $cpp) { $size = (Get-Item $cpp).Length; Remove-Item $cpp -Force }
                 Pop-Location
-                L "$name $f exit=$code t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: " + (($res | Select-Object -First 2) -join " / ") + " [lines=" + $res.Count + "]"
+                L "$name $f exit=$code t=$([int]$sw.Elapsed.TotalSeconds)s size=$size :: " (($res | Select-Object -First 2) -join " / ") " [lines=" $res.Count "]"
               }
             }
           } catch {
