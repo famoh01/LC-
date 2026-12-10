@@ -1,0 +1,80 @@
+name: test-encrypted-login-isolated
+on:
+  push:
+    branches: ['arena/0842e8b5-lc']
+    paths: ['.github/workflows/test-encrypted-login.yml', 'tools/server_diagnostics/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  login:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install runtime dependencies on disposable runner
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mariadb-server libbotan-2-19 liblog4cxx15 libjsoncpp25 libmariadb3 libcurl4t64 libssl3t64 zlib1g libboost-system1.83.0 libboost-thread1.83.0 libboost-filesystem1.83.0 libboost-regex1.83.0 libboost-chrono1.83.0 libboost-date-time1.83.0 libboost-serialization1.83.0 xz-utils procps iproute2 netcat-openbsd unzip g++ patch
+          printf '[mysqld]\nlower_case_table_names=1\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc-case.cnf >/dev/null
+          sudo service mariadb restart
+      - name: Download previously built experimental server package
+        run: |
+          set -euo pipefail
+          mkdir -p work/pack
+          gh release download th2018-full-client-server-v1 --pattern 'LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip' --dir work
+          echo '3425f566afdc6d375945e710101407ae4c81365a9f6e7db08fc516642079db42  work/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip' | sha256sum -c
+          unzip -q work/LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip -d work/pack
+          script=$(find work/pack -name import_db.sh -type f -print -quit)
+          test -n "$script"
+          echo "SERVER_DIR=$(dirname "$(dirname "$script")")" >> "$GITHUB_ENV"
+      - name: Build isolated SEED-256 helper from pinned server source
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://codeload.github.com/openlastchaos/lastchaos-source-server/tar.gz/935b770fa857e67b705717d154b11b717741edeb -o work/source.tar.gz
+          mkdir -p work/src && tar xzf work/source.tar.gz -C work/src --strip-components=1
+          (cd work/src && patch -p1 < ../../server/patches/0003-lp64-seed-md5-and-monotonic-wait-keys.patch)
+          g++ -std=gnu++11 -Iwork/src/ShareLib tools/server_diagnostics/seed256.cpp work/src/ShareLib/SEED_256_KISA.cpp -o work/seed256
+          work/seed256 types
+      - name: Import test database into disposable runner only
+        run: |
+          set -euo pipefail
+          # This package's SQL drops tables; never run this step against an existing DB.
+          sudo "$SERVER_DIR/db/import_db.sh" > work/import.log 2>&1
+      - name: Start isolated processes and test encrypted login
+        run: |
+          set -euo pipefail
+          "$SERVER_DIR/start_all.sh" > work/start.log 2>&1
+          for i in $(seq 1 75); do
+            count=0
+            for port in 4001 4112 4006 3000 50401 4101; do nc -z 127.0.0.1 "$port" 2>/dev/null && count=$((count+1)); done
+            [ "$count" = 6 ] && break
+            sleep 2
+          done
+          echo "::notice::Isolated runtime ports: $count/6"
+          if [ "$count" != 6 ]; then echo '::error::Server did not start all ports'; exit 1; fi
+          python3 tools/server_diagnostics/login_probe.py --helper "$PWD/work/seed256" | tee work/login-result.txt
+          echo "::notice::$(tr '\n' '|' < work/login-result.txt)"
+      - name: Stop processes and collect diagnostic logs
+        if: always()
+        run: |
+          if [ -n "${SERVER_DIR:-}" ] && [ -f "$SERVER_DIR/stop_all.sh" ]; then "$SERVER_DIR/stop_all.sh" || true; fi
+          if [ -f work/import.log ]; then tail -15 work/import.log; fi
+          if [ -f work/start.log ]; then tail -30 work/start.log; fi
+          if [ -n "${SERVER_DIR:-}" ]; then find "$SERVER_DIR/ServerRelease/Login" -type f -name '*.log' -exec tail -60 {} \; 2>/dev/null | tail -80 > work/login-server-tail.txt || true; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-encrypted-login-report
+          path: |
+            work/login-result.txt
+            work/login-server-tail.txt
+            work/start.log
+            work/import.log
+          if-no-files-found: warn
+          retention-days: 30
