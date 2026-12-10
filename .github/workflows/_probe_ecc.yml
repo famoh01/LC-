@@ -80,11 +80,9 @@ jobs:
                 }
                 Push-Location $entities
                 $sw = [Diagnostics.Stopwatch]::StartNew()
-                $so = "$out\$f.out.txt"; $se = "$out\$f.err.txt"
-                & "$out\ecc.exe" $f 1> $so 2> $se
+                $res = & "$out\ecc.exe" $f 2>&1
                 $code = $LASTEXITCODE
                 $sw.Stop()
-                $res = @(Get-Content $so -ErrorAction SilentlyContinue) + @(Get-Content $se -ErrorAction SilentlyContinue)
                 $cpp = [IO.Path]::ChangeExtension($f, ".cpp")
                 $size = 0
                 if (Test-Path $cpp) { $size = (Get-Item $cpp).Length; Remove-Item $cpp -Force }
