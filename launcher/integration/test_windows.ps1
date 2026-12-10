@@ -38,7 +38,7 @@ try {
   for ($i=0; $i -lt 30; $i++) {
     try { $res = Invoke-WebRequest $url -TimeoutSec 2; if ($res.StatusCode -eq 200) { $reachable=$true; break } } catch { Start-Sleep -Seconds 1 }
   }
-  if (-not $reachable) { throw 'Local HTTPS fixture did not start or certificate was not trusted' }
+  if (-not $reachable) { $server.Refresh(); $serverError = Get-Content (Join-Path $ReportDir 'server-err.txt') -Raw -ErrorAction SilentlyContinue; throw "Local HTTPS fixture did not start or certificate was not trusted. serverExited=$($server.HasExited); serverError=$serverError" }
   $report.https='PASS (loopback with temporary certificate)'
   Save-Report
   $config = @{ manifestUrl=$url; gameExecutable='Bin/Nksp.exe'; gameArguments=@() } | ConvertTo-Json
