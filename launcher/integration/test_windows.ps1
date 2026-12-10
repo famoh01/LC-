@@ -101,6 +101,9 @@ try {
         foreach ($child in $children) { if ($child.Current.Name) { $report.gameUi += "$($child.Current.ControlType.ProgrammaticName): $($child.Current.Name)" } }
       }
     } catch { $report.gameUi += "Could not inspect game UI: $($_.Exception.Message)" }
+    if ($report.gameUi -match 'Fatal Error|Failed to load CWebPage.dll|could not be run itself') {
+      $report.errors += 'Game displayed a startup error; the process being alive is not success.'
+    }
     Save-Report
   }
   try { Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$startTime; Id=1000,1001,1002} -ErrorAction Stop | Select-Object -First 10 TimeCreated,Id,Message | Out-String -Width 250 | Set-Content (Join-Path $ReportDir 'application-events.txt') -Encoding utf8 } catch { 'No application event records found' | Set-Content (Join-Path $ReportDir 'application-events.txt') }
