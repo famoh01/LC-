@@ -1,0 +1,118 @@
+name: diagnose-client-crash
+# เก็บ crash dump ของ Nksp.exe ด้วย Windows Error Reporting แล้ววิเคราะห์ด้วย cdb
+# เป้าหมาย: รู้ว่า crash อยู่ที่ฟังก์ชัน/โมดูลไหน และเพราะอะไร (ไม่ต้องรอไฟล์จากเจ้าของงาน)
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/diagnose-client-crash.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  dump:
+    runs-on: windows-2022
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install client, enable dumps, reproduce crash
+        shell: pwsh
+        timeout-minutes: 45
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report, dumps | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          $binaries = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' | Where-Object { $_.FullName -notlike '*\Data\*' -and $_.FullName -notlike '*\flat\*' })
+          $itemLods = @(Get-ChildItem payload -Recurse -File -Include 'ItemAll*.lod' | Where-Object { $_.FullName -notlike '*\flat\*' })
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          foreach ($file in $binaries) { Copy-Item $file.FullName $flat -Force }
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $flat -Force }
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          $out = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir $flat -ServerIp 127.0.0.1 2>&1
+          $out | Tee-Object -FilePath report/install.txt | Out-Null
+          $dumpDir = (Resolve-Path dumps).Path
+          $reg = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Nksp.exe'
+          New-Item -Path $reg -Force | Out-Null
+          New-ItemProperty -Path $reg -Name DumpFolder -PropertyType ExpandString -Value $dumpDir -Force | Out-Null
+          New-ItemProperty -Path $reg -Name DumpType -PropertyType DWord -Value 2 -Force | Out-Null
+          New-ItemProperty -Path $reg -Name DumpCount -PropertyType DWord -Value 2 -Force | Out-Null
+          $exe = Join-Path $game 'Bin\Nksp.exe'
+          $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $game 'Bin') -PassThru
+          $waited = 0
+          while (!$p.HasExited -and $waited -lt 150) { Start-Sleep -Seconds 5; $waited += 5 }
+          if ($p.HasExited) { Write-Output ("::notice::exit code=" + $p.ExitCode + " after " + $waited + "s") }
+          else { Write-Output '::notice::still alive after 150s'; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 15
+          $found = @(Get-ChildItem dumps -Filter '*.dmp' -File -ErrorAction SilentlyContinue)
+          Write-Output ("::notice::dumps=" + $found.Count + " " + (($found | ForEach-Object { $_.Name + ':' + $_.Length }) -join ','))
+          if (!$found.Count) { Write-Output '::warning::no dump produced' }
+      - name: Install debugger and analyze dump
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          if (!(Test-Path $cdb)) {
+            $setup = Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2173743' -OutFile $setup
+            $sig = Get-AuthenticodeSignature $setup
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw 'untrusted SDK installer' }
+            $proc = Start-Process $setup -ArgumentList '/features OptionId.WindowsDesktopDebuggers /quiet /norestart' -Wait -PassThru
+            if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) { throw "SDK install failed $($proc.ExitCode)" }
+          }
+          if (!(Test-Path $cdb)) { throw 'cdb.exe missing' }
+          $dump = Get-ChildItem dumps -Filter '*.dmp' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (!$dump) { Write-Output '::warning::nothing to analyze'; exit 0 }
+          $env:_NT_SYMBOL_PATH = 'srv*' + (Join-Path $env:RUNNER_TEMP 'sym') + '*https://msdl.microsoft.com/download/symbols'
+          $outFile = Join-Path (Resolve-Path report).Path 'analysis.txt'
+          & $cdb -z $dump.FullName -c '!analyze -v; .ecxr; kv; ~*k; q' 2>&1 | Out-File $outFile -Encoding utf8
+          $text = Get-Content $outFile -Raw
+          Write-Output ("::notice::analysis bytes=" + $text.Length)
+          $keep = ($text -split "`r?`n") | Where-Object { $_ -match 'EXCEPTION_|FAULTING_|STACK_TEXT|SYMBOL_NAME|MODULE_NAME|IMAGE_NAME|FAILURE_|PROCESS_NAME|ERROR_CODE|ExceptionAddress|ChildEBP|WARNING: |Unable to load|Stack overflow|Engine!|GameMP!|EntitiesMP!|Shaders!|Nksp!|kernel32!|ntdll!' }
+          $joined = ($keep | Select-Object -First 220) -join ' | '
+          for ($i = 0; $i -lt $joined.Length; $i += 3500) {
+            $chunk = $joined.Substring($i, [Math]::Min(3500, $joined.Length - $i)).Replace('%', '%25')
+            Write-Output ('::notice::CRASH ' + $chunk)
+            if ($i -gt 14000) { break }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-crash-dump-report
+          path: |
+            report
+            dumps
+          if-no-files-found: warn
+          retention-days: 5
