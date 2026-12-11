@@ -82,8 +82,7 @@ jobs:
             # เก็บแพ็กเก็ตเพื่อดูว่าไคลเอนต์พยายามต่อไปที่ไหน
             try {
               Start-Process pktmon -ArgumentList @('filter','remove') -Wait -NoNewWindow | Out-Null
-              Start-Process pktmon -ArgumentList @('filter','add','Tcp','-p','0','-d','0') -Wait -NoNewWindow | Out-Null
-              Start-Process pktmon -ArgumentList @('start','--capture','--comp','nics','--pkt-size','128','--file','report/pkt.etl') -Wait -NoNewWindow | Out-Null
+              Start-Process pktmon -ArgumentList @('start','--capture','--pkt-size','128','--file','report/pkt.etl') -Wait -NoNewWindow | Out-Null
               Write-Host 'pktmon started'
             } catch { Write-Host "pktmon failed: $($_.Exception.Message)" }
             $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','900') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
@@ -126,7 +125,7 @@ jobs:
             $w = $right - $left; $ht = $bottom - $top
             Write-Host "rect=$left,$top,$right,$bottom size=${w}x${ht}"
             $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
-            $acc = & $pt 0.59 0.70
+            $acc = & $pt 0.50 0.655
             Write-Host "click account field at $($acc[0]),$($acc[1])"
             [WinInput]::Click($acc[0], $acc[1])
             Start-Sleep -Milliseconds 500
@@ -135,7 +134,7 @@ jobs:
             [System.Windows.Forms.SendKeys]::SendWait('test')
             Start-Sleep -Milliseconds 500
             & $shot 'b_typed_account'
-            $pw = & $pt 0.59 0.78
+            $pw = & $pt 0.50 0.722
             Write-Host "click password field at $($pw[0]),$($pw[1])"
             [WinInput]::Click($pw[0], $pw[1])
             Start-Sleep -Milliseconds 500
@@ -155,8 +154,8 @@ jobs:
               # กดปุ่มเข้าสู่ระบบด้วยเมาส์ (ตำแหน่งอ้างอิงจากภาพหน้า login)
               $r = [WinInput]::Rect($h).Split(',')
               $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
-              $x = $left + [int](($right - $left) * 0.48)
-              $y = $top + [int](($bottom - $top) * 0.94)
+              $x = $left + [int](($right - $left) * 0.41)
+              $y = $top + [int](($bottom - $top) * 0.86)
               Write-Host "click login button at $x,$y"
               [WinInput]::Focus($h)
               [WinInput]::Click($x, $y)
@@ -176,8 +175,10 @@ jobs:
               Start-Process pktmon -ArgumentList @('etl2txt','report/pkt.etl','-o','report/pkt.txt') -Wait -NoNewWindow | Out-Null
               Write-Host "pkt=$(Test-Path report/pkt.txt)"
               if (Test-Path report/pkt.txt) {
-                $lines = Get-Content report/pkt.txt | Where-Object { $_ -match 'TCP|UDP' } | Select-Object -First 80
-                $lines | ForEach-Object { Write-Host "PKT $_" }
+                $all = Get-Content report/pkt.txt
+                Write-Host "pkt-lines=$($all.Count)"
+                $flow = $all | Where-Object { $_ -match 'IP-1 \d+\.\d+' } | Select-Object -First 40
+                $flow | ForEach-Object { Write-Host "PKT $_" }
               }
             } catch { Write-Host "pktmon stop failed: $($_.Exception.Message)" }
             Write-Host '---- listener.log ----'
