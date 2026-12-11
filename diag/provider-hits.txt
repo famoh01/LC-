@@ -1,0 +1,7 @@
+GameMP\Game.cpp:1305: if( !StartProviderFromName())
+GameMP\Game.cpp:1350: if( !StartProviderFromName()) {
+GameMP\Game.cpp:1433: if( !StartProviderFromName()) return FALSE;
+GameMP\Game.cpp:1480: if( !StartProviderFromName()) return FALSE;
+GameMP\Game.cpp:1528: if( !StartProviderFromName()) {
+GameMP\Game.cpp:1659: BOOL CGame::StartProviderFromName(void)
+GameMP\Game.h:200: BOOL StartProviderFromName(void);
