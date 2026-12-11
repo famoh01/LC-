@@ -125,6 +125,20 @@ jobs:
             $w = $right - $left; $ht = $bottom - $top
             Write-Host "rect=$left,$top,$right,$bottom size=${w}x${ht}"
             $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+            # เปิด combo เลือกเซิร์ฟเวอร์ (มุมขวาบนของหน้า login) แล้วเลือกอันแรก
+            $combo = & $pt 0.60 0.525
+            Write-Host "click server combo at $($combo[0]),$($combo[1])"
+            [WinInput]::Click($combo[0], $combo[1])
+            Start-Sleep -Seconds 2
+            & $shot 'f0_open_combo'
+            $item = & $pt 0.50 0.575
+            Write-Host "click first server at $($item[0]),$($item[1])"
+            [WinInput]::Click($item[0], $item[1])
+            Start-Sleep -Seconds 2
+            & $shot 'f1_server_selected'
+            # ถ้าลิสต์ยังเปิดอยู่ กด Esc ปิด
+            [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+            Start-Sleep -Milliseconds 500
             $acc = & $pt 0.50 0.655
             Write-Host "click account field at $($acc[0]),$($acc[1])"
             [WinInput]::Click($acc[0], $acc[1])
