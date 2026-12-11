@@ -1,0 +1,68 @@
+name: inspect-lc2005
+# ตรวจชุด LC2005 ที่ผู้ใช้ส่งมา: มีอะไรบ้าง ครบพอเปิดเซิร์ฟของตัวเองไหม
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/inspect-lc2005.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Download LC2005.zip without executing it
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/yy2R5eMYdLqV
+          TRANSFER_ITEM: LC2005.zip
+          OUT_PATH: /tmp/lc2005.zip
+        run: |
+          set +e
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1
+          echo "dl exit=$?"
+          python3 - <<'PY'
+          import pathlib, re
+          text = pathlib.Path('/tmp/dl.txt').read_text(errors='replace')
+          print(re.sub(r"https?://[^\s'\"<>]+", '[URL]', text)[:1500])
+          PY
+      - name: Report the archive layout
+        run: |
+          python3 - <<'PY'
+          import collections, pathlib, zipfile, re
+          path = pathlib.Path('/tmp/lc2005.zip')
+          if not path.exists():
+              raise SystemExit('no archive')
+          z = zipfile.ZipFile(path)
+          infos = [i for i in z.infolist() if not i.is_dir()]
+          total = sum(i.file_size for i in infos)
+          print(f'::notice::SUMMARY entries={len(infos)} unpacked={total/1048576:.1f} MB')
+
+          def emit(tag, text, limit=6, size=2900):
+              text = text.replace('%', '%25').replace('\r', ' ')
+              chunks = [text[i:i+size] for i in range(0, min(len(text), limit*size), size)]
+              for chunk in chunks:
+                  print(f'::notice::{tag} {chunk}')
+
+          roots = collections.Counter(i.filename.replace('\\', '/').split('/')[0] for i in infos)
+          emit('ROOTS', ', '.join(f'{k}:{v}' for k, v in roots.most_common(40)))
+          exts = collections.Counter(pathlib.Path(i.filename).suffix.lower() for i in infos)
+          emit('EXTS', ', '.join(f'{k or "(none)"}:{v}' for k, v in exts.most_common(30)))
+          big = sorted(infos, key=lambda i: -i.file_size)[:25]
+          emit('BIG', ' | '.join(f'{i.filename}={i.file_size}' for i in big), limit=4)
+          interesting = [i.filename for i in infos
+                         if re.search(r'(readme|\.sql$|\.txt$|\.ini$|\.cfg$|\.conf$|\.sh$|server|login|game|connector|helper|messenger|\.so$|\.exe$|\.dll$)', i.filename, re.I)]
+          emit('CODE', ' | '.join(interesting[:120]), limit=5)
+          for name in [i.filename for i in infos if re.search(r'(readme|\.txt$|\.md$|\.sh$|\.ini$|\.cfg$|\.conf$)', i.filename, re.I)][:8]:
+              try:
+                  text = z.read(name)[:3000].decode('utf-8', 'replace')
+              except Exception:
+                  continue
+              emit('FILE ' + name, text, limit=2)
+          PY
