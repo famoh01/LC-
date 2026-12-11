@@ -1,0 +1,187 @@
+name: login-attempt
+# ไคลเอนต์ทางการเปิดถึงหน้าเข้าสู่ระบบได้แล้ว (ต้องมี VC++ 2010 + token + ps.dat ทางการ)
+# ขั้นนี้: พิมพ์บัญชี/รหัสผ่านแล้วกดเข้าสู่ระบบ ดูว่าไคลเอนต์ต่อพอร์ต 4001 จริงไหม
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'runner'
+        required: false
+        default: 'windows-2022'
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/login-attempt.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+
+jobs:
+  login:
+    runs-on: ${{ github.event.inputs.runner || 'windows-2022' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install the VC++ runtimes
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            try {
+              if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $url -OutFile "dl/$name" -TimeoutSec 600 }
+              $p = Start-Process "dl/$name" -ArgumentList '/q', '/norestart' -Wait -PassThru
+              Write-Host "install $name exit=$($p.ExitCode)"
+            } catch { Write-Host "install $name failed: $($_.Exception.Message)" }
+          }
+      - name: Extract the official client once
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Host "inno: $_" }
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          Write-Host "root=$(Split-Path $game.Directory.FullName -Parent)"
+      - name: Open the client, type the login and watch port 4001
+        shell: pwsh
+        timeout-minutes: 80
+        run: |
+          Start-Transcript -Path report/login.log -Force | Out-Null
+          try {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
+            $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+            $bin = $game.Directory.FullName
+            $root = Split-Path $bin -Parent
+            $exe = $game.FullName
+            # sl.dta ชี้เซิร์ฟเวอร์ของเรา (ps.dat คงของทางการไว้ ห้ามแพตช์)
+            $line = [System.Text.Encoding]::ASCII.GetBytes('FamHawaii 127.0.0.1 4001 1000 0')
+            $dta = New-Object System.Collections.Generic.List[byte]
+            foreach ($i in 1..6) { $dta.Add(0) }
+            $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
+            $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+            $key = 0
+            foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
+            [System.IO.File]::WriteAllBytes((Join-Path $root 'sl.dta'), $dta.ToArray())
+            if (Test-Path (Join-Path $bin 'sl.dta')) { [System.IO.File]::WriteAllBytes((Join-Path $bin 'sl.dta'), $dta.ToArray()) }
+            $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','900') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+            Start-Sleep -Seconds 2
+            $shot = {
+              param($name)
+              $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+              $g = [Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+              $bmp.Save((Join-Path (Resolve-Path report).Path "$name.png"), [Drawing.Imaging.ImageFormat]::Png)
+              $w = 900; $h = [int]($bmp.Height * $w / $bmp.Width)
+              $small = New-Object Drawing.Bitmap $w, $h
+              $gs = [Drawing.Graphics]::FromImage($small)
+              $gs.DrawImage($bmp, 0, 0, $w, $h)
+              $small.Save((Join-Path (Resolve-Path report).Path "$name.jpg"), [Drawing.Imaging.ImageFormat]::Jpeg)
+              $gs.Dispose(); $small.Dispose(); $g.Dispose(); $bmp.Dispose()
+            }
+            $connectSeen = { return (Test-Path report/listener.log) -and ((Get-Content report/listener.log -Raw) -match 'CONNECT') }
+            $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
+            Write-Host "pid=$($proc.Id)"
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 2
+              $proc.Refresh()
+              if ($proc.MainWindowHandle -ne 0) { break }
+            }
+            $proc.Refresh()
+            $h = $proc.MainWindowHandle
+            Write-Host "hwnd=$h title='$($proc.MainWindowTitle)'"
+            [WinInput]::Focus($h)
+            Start-Sleep -Seconds 2
+            Write-Host "rect=$([WinInput]::Rect($h))"
+            & $shot 'a_login_screen'
+            & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path (Join-Path (Resolve-Path report).Path 'a_login_screen.png') 2>&1 | Select-Object -First 25 | ForEach-Object { Write-Host "OCR $_" }
+            Write-Host "SCREEN a_login_screen saved"
+            # พิมพ์บัญชี/รหัสผ่าน (เคอร์เซอร์อยู่ช่องแรกหลังเปิดหน้าต่าง)
+            try { $wshell = New-Object -ComObject WScript.Shell; Write-Host "appactivate=$($wshell.AppActivate($proc.Id))" } catch { Write-Host "appactivate failed: $($_.Exception.Message)" }
+            [WinInput]::Focus($h)
+            Start-Sleep -Milliseconds 600
+            [System.Windows.Forms.SendKeys]::SendWait('test')
+            Start-Sleep -Milliseconds 400
+            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+            Start-Sleep -Milliseconds 400
+            [System.Windows.Forms.SendKeys]::SendWait('1234')
+            Start-Sleep -Milliseconds 400
+            & $shot 'b_typed'
+            Write-Host 'typed the credentials'
+            # กด Enter
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 10
+            & $shot 'c_after_enter'
+            & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path (Join-Path (Resolve-Path report).Path 'c_after_enter.png') 2>&1 | Select-Object -First 25 | ForEach-Object { Write-Host "OCR $($_)" }
+            Write-Host "connect-after-enter=$(& $connectSeen)"
+            if (-not (& $connectSeen)) {
+              # กดปุ่มเข้าสู่ระบบด้วยเมาส์ (ตำแหน่งอ้างอิงจากภาพหน้า login)
+              $r = [WinInput]::Rect($h).Split(',')
+              $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+              $x = $left + [int](($right - $left) * 0.48)
+              $y = $top + [int](($bottom - $top) * 0.94)
+              Write-Host "click login button at $x,$y"
+              [WinInput]::Focus($h)
+              [WinInput]::Click($x, $y)
+              Start-Sleep -Seconds 10
+              & $shot 'd_after_click'
+              & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path (Join-Path (Resolve-Path report).Path 'd_after_click.png') 2>&1 | Select-Object -First 25 | ForEach-Object { Write-Host "OCR $($_)" }
+              Write-Host "connect-after-click=$(& $connectSeen)"
+            }
+            $proc.Refresh()
+            $connInfo = ''
+            try { $connInfo = (Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalPort)>$($_.RemoteAddress):$($_.RemotePort) state=$($_.State)" }) -join ',' } catch {}
+            Write-Host "STATE alive=$(!$proc.HasExited) responding=$($proc.Responding) title='$($proc.MainWindowTitle)' conns=[$connInfo]"
+            Start-Sleep -Seconds 5
+            & $shot 'e_final'
+            Write-Host '---- listener.log ----'
+            if (Test-Path report/listener.log) { Get-Content report/listener.log | ForEach-Object { Write-Host "LSN $_" } }
+            $log = Get-ChildItem $root -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($log) { Copy-Item $log.FullName report/Nksp.log -Force; Get-Content $log.FullName -Tail 30 | ForEach-Object { Write-Host "LOG $_" } } else { Write-Host 'no Nksp.log' }
+            Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "WIN '$($_.MainWindowTitle)' <- $($_.ProcessName)" }
+            if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          } catch {
+            Write-Host "FAILED: $($_.Exception.Message)"
+            Write-Host $_.ScriptStackTrace
+          } finally {
+            Stop-Transcript | Out-Null
+          }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 500000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): login attempt results [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: login-attempt-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 14
