@@ -62,7 +62,8 @@ def imports(data, sections, imp_rva):
         if name_rva == 0 and first_thunk == 0:
             break
         dll = data[rva_to_off(sections, name_rva):].split(b'\0')[0].decode('latin1')
-        thunk_off = rva_to_off(sections, first_thunk)
+        orig_thunk = u32(data, desc)
+        thunk_off = rva_to_off(sections, orig_thunk if orig_thunk else first_thunk)
         i = 0
         while True:
             entry = u32(data, thunk_off + i * 4)
