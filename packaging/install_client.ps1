@@ -102,7 +102,7 @@ Write-Step "คัดลอกไบนารี $copied ไฟล์ไปท�
 # 5) ItemAll*.lod ลง Data
 $lodSource = Join-Path $payload 'Data'
 if (Test-Path $lodSource) {
-    foreach ($lod in Get-ChildItem $lodSource -Filter 'ItemAll*.lod' -File) {
+    foreach ($lod in (Get-ChildItem $payload -Filter 'ItemAll*.lod' -File -Recurse)) {
         $dst = Join-Path $dataDir $lod.Name
         if ($DryRun) { Write-Host "   (dry-run) $($lod.Name) -> $dst"; continue }
         if (Test-Path $dst) {
@@ -193,7 +193,7 @@ function Get-PsCountry([string]$Path) {
     if ($n -le 0 -or (4 + $n) -gt $raw.Length) { return $null }
     $payload = New-Object byte[] $n
     [Array]::Copy($raw, 4, $payload, 0, $n)
-    $text = [System.Text.Encoding]::ASCII.GetString((ConvertFrom-PsData $payload))
+    $text = [System.Text.Encoding]::ASCII.GetString([byte[]](ConvertFrom-PsData $payload))
     $m = [regex]::Match($text, '(?<pre>\bpersistent\s+extern\s+INDEX\s+g_iCountry\s*=\s*\(INDEX\)\s*)(?<val>-?\d+)(?<post>\s*;)')
     if (-not $m.Success) { return $null }
     return [int]$m.Groups['val'].Value
@@ -205,7 +205,7 @@ function Set-PsCountry([string]$Path, [int]$Country) {
     if ($n -le 0 -or (4 + $n) -gt $raw.Length) { throw "ps.dat ยาวผิดปกติ: $Path" }
     $payload = New-Object byte[] $n
     [Array]::Copy($raw, 4, $payload, 0, $n)
-    $text = [System.Text.Encoding]::ASCII.GetString((ConvertFrom-PsData $payload))
+    $text = [System.Text.Encoding]::ASCII.GetString([byte[]](ConvertFrom-PsData $payload))
     $pattern = '(?<pre>\bpersistent\s+extern\s+INDEX\s+g_iCountry\s*=\s*\(INDEX\)\s*)(?<val>-?\d+)(?<post>\s*;)'
     if (-not [regex]::IsMatch($text, $pattern)) { throw "ไม่พบ g_iCountry ใน ps.dat: $Path" }
     $evaluator = [System.Text.RegularExpressions.MatchEvaluator] {
@@ -213,12 +213,12 @@ function Set-PsCountry([string]$Path, [int]$Country) {
         return $m.Groups['pre'].Value + $Country.ToString() + $m.Groups['post'].Value
     }
     $patched = [regex]::Replace($text, $pattern, $evaluator, 1)
-    $encoded = ConvertTo-PsData ([System.Text.Encoding]::ASCII.GetBytes($patched))
-    $check = [System.Text.Encoding]::ASCII.GetString((ConvertFrom-PsData $encoded))
+    $encoded = [byte[]](ConvertTo-PsData ([System.Text.Encoding]::ASCII.GetBytes($patched)))
+    $check = [System.Text.Encoding]::ASCII.GetString([byte[]](ConvertFrom-PsData $encoded))
     if ($check -ne $patched) { throw 'ตรวจ round-trip ของ ps.dat ไม่ผ่าน (จะไม่เขียนทับ)' }
     $out = New-Object System.Collections.Generic.List[byte]
     $out.AddRange([BitConverter]::GetBytes([int]$encoded.Length))
-    $out.AddRange($encoded)
+    $out.AddRange([byte[]]$encoded)
     for ($i = 4 + $n; $i -lt $raw.Length; $i++) { $out.Add($raw[$i]) }
     [System.IO.File]::WriteAllBytes($Path, $out.ToArray())
 }
