@@ -1,0 +1,54 @@
+name: gamemp-body
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/gamemp-body.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SRC_URL: 'https://lckb.sutz.dev/files/index.php?download=Source%2FUntouched%20Last%20Chaos%20client%20source%2Flastchaos-source-client-november-2018.zip'
+jobs:
+  body:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Dump PreNewGame and the country enum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl, srcx, diag | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/src.zip)) { Invoke-WebRequest -Uri $env:SRC_URL -OutFile dl/src.zip -TimeoutSec 3600 }
+          7z x dl/src.zip -osrcx -y | Out-Null
+          $root = (Get-ChildItem srcx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Engine') } | Select-Object -First 1).FullName
+          $game = Join-Path $root 'GameMP\Game.cpp'
+          $lines = Get-Content $game -Encoding Default
+          Write-Host "Game.cpp lines=$($lines.Count)"
+          $start = ($lines | Select-String -Pattern 'BOOL CGame::PreNewGame' | Select-Object -First 1).LineNumber
+          Write-Host "PreNewGame at $start"
+          if ($start) {
+            $body = $lines[($start - 1)..([Math]::Min($start + 150, $lines.Count - 1))]
+            $body | Set-Content diag/prenewgame.txt -Encoding utf8
+          }
+          Select-String -Path $game -Pattern 'Provider|_cmiComm|StartProvider' | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" } | Set-Content diag/game-provider.txt -Encoding utf8
+          $gd = Join-Path $root 'Engine\Base\GlobalDefinition.h'
+          if (Test-Path $gd) {
+            Select-String -Path $gd -Pattern 'KOREA|THAILAND|GERMANY|ITALY|SPAIN|USA|JAPAN|CHINA|TAIWAN|INDEX g_iCountry|enum' | Select-Object -First 60 | ForEach-Object { "$($_.LineNumber): $($_.Line.Trim())" } | Set-Content diag/country-enum.txt -Encoding utf8
+          } else { 'no GlobalDefinition.h' | Set-Content diag/country-enum.txt }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): prenewgame + country enum [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
