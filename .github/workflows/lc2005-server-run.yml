@@ -1,0 +1,83 @@
+name: lc2005-server-run
+# ทำให้เซิร์ฟเวอร์ LC2005 รันได้จริงบน Linux รุ่นใหม่: หา libmysqlclient.so.12 (i386) จาก archive.debian.org
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/lc2005-server-run.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full >/dev/null
+      - name: Fetch
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/yy2R5eMYdLqV
+          TRANSFER_ITEM: LC2005.zip
+          OUT_PATH: /tmp/lc2005.zip
+        run: |
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1 || true
+          mkdir -p x && 7z x -y -ox /tmp/lc2005.zip >/dev/null
+          7z x -y -o"x/server" x/LC2005/LastChaos2005.zip >/dev/null
+      - name: Find the old 32-bit MySQL client library
+        run: |
+          set -x
+          mkdir -p libs
+          for pool in mysql-dfsg-4.1 mysql-dfsg mysql; do
+            curl -fsS "http://archive.debian.org/debian/pool/main/m/$pool/" -o "/tmp/$pool.html" || continue
+            grep -oE 'libmysqlclient1[0-9][^"]*_i386\.deb' "/tmp/$pool.html" | sort -u | head -5
+          done
+          CAND=$(grep -hoE 'libmysqlclient1[0-9][^"]*_i386\.deb' /tmp/mysql*.html 2>/dev/null | sort -u | head -5)
+          echo "candidates: $CAND"
+          for deb in $CAND; do
+            pool=$(grep -l "$deb" /tmp/mysql*.html | head -1 | xargs -r basename | sed 's/.html//')
+            curl -fsS "http://archive.debian.org/debian/pool/main/m/$pool/$deb" -o "libs/$deb" && echo "got $deb"
+          done
+          cd libs && for d in *.deb; do [ -f "$d" ] && dpkg -x "$d" ex || true; done; cd ..
+          find libs -name 'libmysqlclient.so*' -o -name 'libmysqlclient*.so*' | head
+          ls libs/ex/usr/lib/i386-linux-gnu 2>/dev/null | head
+      - name: Boot the five processes
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 zlib1g:i386 mariadb-server >/dev/null
+          LIBDIR=$(dirname "$(find libs -name 'libmysqlclient.so.12' | head -1)")
+          echo "LIBDIR=$LIBDIR"
+          if [ -n "$LIBDIR" ]; then
+            sudo cp -a "$LIBDIR"/libmysqlclient.so* /usr/lib/i386-linux-gnu/ 2>/dev/null || true
+            sudo ln -sf /usr/lib/i386-linux-gnu/libmysqlclient.so.12 /usr/lib/i386-linux-gnu/libmysqlclient.so.12.0.0 2>/dev/null || true
+            sudo ldconfig
+          fi
+          sudo service mariadb start
+          sudo mariadb -e "CREATE DATABASE IF NOT EXISTS lc2005_db; CREATE DATABASE IF NOT EXISTS lc2005_data; CREATE DATABASE IF NOT EXISTS lc2005_user;"
+          sudo mariadb lc2005_db < x/server/2005_db.sql || echo "db rc=$?"
+          sudo mariadb lc2005_data < x/server/2005_data.sql || echo "data rc=$?"
+          cd x/server/LastChaos
+          for d in Messenger LoginServer Helper Connector GameServer; do
+            chmod +x $d/* 2>/dev/null || true
+            ( cd "$d" && nohup sh ./start > "/tmp/$d.log" 2>&1 & )
+            sleep 4
+          done
+          sleep 25
+          python3 - <<'PY'
+          import pathlib
+          def emit(tag, text):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), 2400), 2400):
+                  print('::notice::%s %s' % (tag, text[i:i+2400]))
+          for name in ('Messenger', 'LoginServer', 'Helper', 'Connector', 'GameServer'):
+              p = pathlib.Path('/tmp/%s.log' % name)
+              text = p.read_text(errors='replace') if p.exists() else '(no log)'
+              lines = [l for l in text.splitlines() if l.strip()][-4:]
+              emit('LOG ' + name, ' | '.join(lines) or '(empty)')
+          PY
+          ss -ltn | head -12
