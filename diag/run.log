@@ -1,0 +1,140 @@
+**********************
+PowerShell transcript start
+Start time: 20261211124809
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\b8ba5c8f-9ac7-470b-b8da-4f9e53b687a6.ps1'
+Process ID: 6048
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+downloading the official setup...
+setup=1448660147
+installer=D:\a\LC-\LC-\dl\setup\Setup_LastChaos_1001\Setup_Last Chaos_1001.exe 4374808
+inno:  - "app\Shaders\Translucent.sha"
+inno:  - "app\Shaders\WaterShader.sha"
+inno: Done.
+bin=D:\a\LC-\LC-\game\app\Bin root=D:\a\LC-\LC-\game\app files=48575
+ps.dat patched: D:\a\LC-\LC-\game\app\Data\Etc\ps.dat
+sl.dta written (50 bytes) at D:\a\LC-\LC-\game\app
+pid=2644
+T20 alive responding=True title='' conns=[]
+SCREEN screen-t20.png
+T60 alive responding=True title='' conns=[]
+SCREEN screen-t60.png
+T120 alive responding=True title='' conns=[]
+SCREEN screen-t120.png
+T200 alive responding=True title='' conns=[]
+SCREEN screen-t200.png
+STATE alive responding=True title=''
+OCR OCR engine lang=en-US
+OCR [10,61] Recycle din
+OCR [56,112] level
+OCR [106,120] . INFO" , "ts" :1796993282.4359783, "logger
+OCR [440,112] hosted-compute-agent ,
+OCR [692,112] 'orchestration id" : "f1f7faba-gaf8-45ae-
+OCR [623,115] msg .
+OCR [31,128] A,b8ba-76fd76cdd137. observe. default", "source correlation id
+OCR [32,144] -34e37ca1b149194a6ß489b78e6f43e- 63dbefcbfßß741øc-ß1
+OCR [9,160] Epi
+OCR [40,160] { "level
+OCR [97,160] " : "INFO" , "ts" : 1796993282.4437633, "logger
+OCR [40,179] n id" : "f1f7faba-9af8-4Sae- b8ba-76fd76cdd137. observe. default", "
+OCR [552,179] source
+OCR [665,560] "jobName" • "observe"}
+OCR [513,128] " : "alfbd554-e3b9-øøf9- 6823- cbdaeabac395" ,
+OCR [841,128] "traceparent" : "88- c6
+OCR [417,160] " • "hosted-compute-agent", "msg" : "\ufffd Connected to GitHub", "orchestratio
+OCR [608,176] correlation id"
+OCR [730,179] : "alfbd554-e3b9-øøf9- 6823- cbdaeaba
+OCR [40,192] c395" , "traceparent" : c634e37ca1b149194a6ß489b78e6f43e- 63dbefcbfßß741øc-ß1
+OCR [40,208] { "level
+OCR [97,208] " : "INFO" , "ts" : 1796993282.4437633, "logger
+OCR [417,208] " • "hosted- compute- agent", "msg" • " " , "orchestration id" : "f1f7faba-9af8-45ae-
+OCR [40,224] b8ba-76fd76cdd137. observe. default", "source correlation id"
+OCR [522,227] : "alfbd554-e3b9-øøf9- 6823- cbdaeabac395" ,
+OCR [841,224] "traceparent" : "88- c6
+OCR [40,241] 34237 calbi49194a6ß489b78e6f43e- 63dbefcbfßß741øc-ß1 " }
+OCR [40,256] { "level
+OCR [97,256] " : "INFO" , "ts" : 1796993282.7186744, "logger
+OCR [417,256] " • "hosted- compute- agent", "msg" : "Current runner version :
+OCR [866,256] '2.338. 2
+OCR [944,264] , orche
+OCR [40,272] stration id" : "f1f7faba-9af8-4Sae-b8ba-76fd76cdd137. observe. default", "source correlation id
+OCR [777,272] " : "alfbd554-e3b9-øøf9- 6823-c
+OCR [40,288] bdaeabac39S" ,
+OCR [145,288] "traceparent" : c634e37ca1b149194a6ß489b78e6f43e- 63dbefcbfßß741ßc -81
+OCR [40,304] {"level
+OCR [41,342] - 6823- cbdaeabac39S" , "traceparent" :
+OCR [40,352] { "level
+OCR [40,368] e", "orchestration id" : "f1f7faba-9af8
+OCR [47,385] 9-6823- cbdaeabac395",
+OCR [40,400] {"level
+OCR [97,304] " : "INFO" , "ts" : 1796993282.7263622, "logger
+OCR [417,304] " • "hosted- compute-agent", "msg" : "2826-12-11 12:48:ø2Z:
+OCR [848,304] Listening for Jobs "
+OCR [833,320] " : "alfbd554-e3b9-ßßfg
+OCR [41,328] , "orchestration id" : "f1f7faba-9af8-4Sae-b8ba- 76fd76cdd137. observe .
+OCR [346,347] Nksp.exe - System Error
+OCR [97,352] " : "INFO" , "ts" : 1796993283 . 67574
+OCR [584,320] default", "source correlation id
+OCR [217,384] "traceparent"•
+OCR [97,400] " : "INFO" , "ts" : 1796993283 . 67882
+OCR [40,419] a -9af8-4Sae- b8ba- 76fd76cdd137. observe
+OCR [40,432] rent" : c634e37ca1b149194a6ß489b78e
+OCR [40,448] metric _ type" : "distribution_ms " , "phase
+OCR [40,464] { "level"
+OCR [106,467] : "INFO" , "ts" : 1796993283 . 67857
+OCR [40,483] a -9af8-4Sae- b8ba-76fd76cdd137. observe .
+OCR [399,396] The code execution cannot proceed because MSVCPIOO.dII
+OCR [399,411] was not found. Reinstalling the program may fix this problem.
+OCR [848,352] Running job: observ
+OCR [749,368] Irrelation id
+OCR [849,368] " : "alfbd554-e3b9-ß8
+OCR [753,385] -81
+OCR [760,400] c", "orchestration id" : "f1f7fab
+OCR [824,416] cbdaeabac395",
+OCR [937,416] "tracepa
+OCR [752,432] duration", "metric value" : 1481,
+OCR [760,464] c", "orchestration id" : "f1f7fab
+OCR [767,481] 9-6823- cbdaeabac395",
+OCR [937,480] "tracepa
+OCR [40,496] rent": " , "metric name .
+OCR [649,496] " • "hca . phase. duration", "metric value" : 1486,
+OCR [40,512] metric _ type" : "distribution_ms " , "phase" : "overall" , "
+OCR [440,515] runner source
+OCR [40,528] { "level
+OCR [97,528] " : "INFO" , "ts" : 1796993283.6791186, "logger
+OCR [417,528] " • "hosted-compute-agent", "msg" • "Parsed job started message", "orchestratio
+OCR [40,547] n id" : "f1f7faba-9af8-4Sae-b8ba-76fd76cdd137. observe. default", "source correlation id"
+OCR [730,547] : "alfbd554-e3b9-øøf9- 6823- cbdaeaba
+OCR [40,560] c395" , "traceparent" : c634e37ca1b149194a6ß489b78e6f43e- 63dbefcbfßß741øc-ß1 " ,
+OCR [13,655] Unity Hub
+OCR [88,743] Type here to search
+OCR [964,681] Test Mode
+OCR [848,697] Windows Server 2022 Datacenter
+OCR [919,715] elease210507-1
+OCR [916,734] 12:53 PM
+OCR [911,752] 12/1112026
+WIN 'Nksp.exe - System Error' <- csrss
+WIN 'C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' <- hosted-compute-agent
+WIN 'Windows Input Experience' <- TextInputHost
+no Nksp.log
+---- listener.log ----
+LSN LISTENING 4001
+---- listener.err ----
+FILE sl.dta 00-00-00-00-00-00-00-00-00-00-00-01-00-00-00-20-00-00-00-46-A7-14-5C-BD-34-95-FE-67-87-B8-EA-21-4F-7F-AD-DD-0B-3C-5C-90-C0-F0-21-41-72-A2-D2-02-22-52
+FILE lccnct.dta 12-88-94-D7-C6-00-B2-5C-00-00-4D-B3-5C-00-00-DB-5C-00-00-B5-29-9D-0D-80-BA-E9-18-84-E5-58-CC-2F-97-F8-67-DA-08-78-E4-45-BE-2E-8F-01-6C-9A-FD-6C-D9-08-74-D5-4A-B8-1B-83-E8-5A-89
+**********************
+PowerShell transcript end
+End time: 20261211125357
+**********************
