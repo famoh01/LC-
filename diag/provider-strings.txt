@@ -1,0 +1,2 @@
+GameMP\Game.cpp:1671: CTString strProviderName = litProviders->GetDescription();
+GameMP\Game.cpp:1673: if( strProviderName == gm_strNetworkProvider)

@@ -1,0 +1,83 @@
+BOOL CGame::StartProviderFromName(void)
+{
+	BOOL bSuccess = FALSE;
+	// list to contain available network providers
+	CListHead lhAvailableProviders;
+	// enumerate all providers
+	_pNetwork->EnumNetworkProviders( lhAvailableProviders);
+
+	// for each provider
+	FOREACHINLIST(CNetworkProvider, np_Node, lhAvailableProviders, litProviders)
+	{
+		// generate provider description
+		CTString strProviderName = litProviders->GetDescription();
+		// is this the provider we are searching for ?
+		if( strProviderName == gm_strNetworkProvider)
+		{
+			// it is, set it as active network provider
+			gm_npNetworkProvider = litProviders.Current();
+			bSuccess = TRUE;
+			break;
+		}
+	}
+
+	// delete list of providers
+	FORDELETELIST(CNetworkProvider, np_Node, lhAvailableProviders, litDelete)
+	{
+		delete &litDelete.Current();
+	}
+
+	// try to
+	try
+	{
+		// start selected network provider
+		_pNetwork->StartProvider_t( gm_npNetworkProvider);
+	}
+	// catch throwed error
+	catch (char *strError)
+	{
+		// if unable, report error
+		CPrintF( TRANS("Can't start provider:\n%s\n"), strError);
+		bSuccess = FALSE;
+	}
+	return bSuccess;
+}
+
+/*
+CHighScoreEntry::CHighScoreEntry(void)
+{
+	hse_strPlayer = "";
+	hse_gdDifficulty = (CSessionProperties::GameDifficulty)-100;
+	hse_tmTime = -1.0f;
+	hse_ctKills = -1;
+	hse_ctScore = 0;
+}
+SLONG CGame::PackHighScoreTable(void)
+{
+	// start at the beginning of buffer
+	UBYTE *pub = _aubHighScoreBuffer;
+	// for each entry
+	for (INDEX i=0; i<HIGHSCORE_COUNT; i++) {
+		// make its string
+		char str[MAX_HIGHSCORENAME+1];
+		memset(str, 0, sizeof(str));
+		strncpy(str, gm_ahseHighScores[i].hse_strPlayer, MAX_HIGHSCORENAME);
+		// copy the value and the string
+		memcpy(pub, str, sizeof(str));
+		pub += MAX_HIGHSCORENAME+1;
+		memcpy(pub, &gm_ahseHighScores[i].hse_gdDifficulty, sizeof(INDEX));
+		pub += sizeof(INDEX);
+		memcpy(pub, &gm_ahseHighScores[i].hse_tmTime,       sizeof(FLOAT));
+		pub += sizeof(FLOAT);
+		memcpy(pub, &gm_ahseHighScores[i].hse_ctKills,      sizeof(INDEX));
+		pub += sizeof(INDEX);
+		memcpy(pub, &gm_ahseHighScores[i].hse_ctScore,      sizeof(INDEX));
+		pub += sizeof(INDEX);
+	}
+	// just copy it for now
+	memcpy(_aubHighScorePacked, _aubHighScoreBuffer, MAX_HIGHSCORETABLESIZE);
+	return MAX_HIGHSCORETABLESIZE;
+}
+
+void CGame::UnpackHighScoreTable(SLONG slSize)
+{
