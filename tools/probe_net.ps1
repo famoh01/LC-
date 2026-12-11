@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Root,
     [Parameter(Mandatory = $true)][string]$Bin,
     [Parameter(Mandatory = $true)][string]$Exe,
-    [string[]]$Candidates = @('10.1.90.10', '61.90.1.1', '202.183.1.1', '103.251.1.1', '103.4.158.227', '127.0.0.1'),
+    [string[]]$Candidates = @('10.1.90.10'),
     [int]$Port = 4001,
     [int]$WaitPerCase = 15
 )
@@ -84,6 +84,12 @@ foreach ($ip in $Candidates) {
     Start-Sleep -Seconds 3
     [WinInput]::Click($btn[0], $btn[1])
     Start-Sleep -Seconds $WaitPerCase
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+    $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+    $bmp.Save((Join-Path (Resolve-Path report).Path ("shot_" + $ip + ".png")), [System.Drawing.Imaging.ImageFormat]::Png)
+    $gfx.Dispose(); $bmp.Dispose()
     $after = ''
     if (Test-Path 'report/listener.log') { $after = (Get-Content 'report/listener.log' -Raw) }
     $hit = ($after -ne $before) -and ($after -match 'CONNECT')

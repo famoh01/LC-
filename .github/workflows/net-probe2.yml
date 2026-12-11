@@ -76,7 +76,7 @@ jobs:
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           New-Item -ItemType Directory -Force diag | Out-Null
-          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 500000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 900000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
           git add -f diag
           if (!(git diff --cached --quiet)) {
             git commit -m 'chore(diag): net probe2 results [skip ci]'
