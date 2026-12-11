@@ -1,0 +1,93 @@
+name: dump-live-client
+# ไคลเอนต์ไม่ crash แต่ "ค้าง" -> ต่อ debugger เข้าไปตอนยังรันอยู่ แล้วดึง stack ของทุก thread
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/dump-live-client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48724214818'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install debugger
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          if (!(Test-Path $cdb)) {
+            $setup = Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2173743' -OutFile $setup
+            $proc = Start-Process $setup -ArgumentList '/features OptionId.WindowsDesktopDebuggers /quiet /norestart' -Wait -PassThru
+            if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) { throw "SDK install failed $($proc.ExitCode)" }
+          }
+          Test-Path $cdb
+      - name: Install the client
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $game -Force }
+          python tools/list_th_variants.py (Join-Path $game 'Engine.dll') (Join-Path (Resolve-Path payload).Path 'th_variants.json')
+          pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir (Resolve-Path payload).Path -ServerIp 127.0.0.1 2>&1 | Tee-Object -FilePath report/install.txt | Out-Null
+      - name: Attach and dump all threads
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          $game = (Resolve-Path work/client).Path
+          $bin = Join-Path $game 'Bin'
+          $proc = Start-Process (Join-Path $bin 'Nksp.exe') -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
+          Start-Sleep -Seconds 75
+          $proc.Refresh()
+          Write-Output ('::notice::PID ' + $proc.Id + ' exited=' + $proc.HasExited + ' title=' + $proc.MainWindowTitle)
+          & $cdb -p $proc.Id -c "~*kb 60; q" 2>&1 | Out-File report/threads.txt -Encoding utf8
+          $text = (Get-Content report/threads.txt -Raw) -replace "`r", ' ' -replace "`n", ' | '
+          $i = 0
+          while ($i -lt $text.Length -and $i -lt 12000) {
+            $len = [Math]::Min(2800, $text.Length - $i)
+            Write-Output ('::notice::STACK ' + $text.Substring($i, $len).Replace('%', '%25'))
+            $i += $len
+          }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          $log = Get-ChildItem $game -Filter 'lc-compat.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            $tail = ((Get-Content $log.FullName -Tail 20) -join ' | ')
+            if ($tail.Length -gt 2000) { $tail = $tail.Substring($tail.Length - 2000) }
+            Write-Output ('::notice::COMPAT ' + $tail.Replace('%', '%25'))
+          }
