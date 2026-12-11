@@ -70,7 +70,9 @@ jobs:
           [System.IO.File]::WriteAllBytes((Join-Path $bin 'sl.dta'), $dta.ToArray())
           $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','420') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
           Start-Sleep -Seconds 2
-          $dbg = Start-Process $cdb -ArgumentList @('-g','-G','-o','-cf','tools/cdb_probe.txt',$game.FullName,'fkzktlfgod!') -WorkingDirectory $root -RedirectStandardOutput report/cdb.log -RedirectStandardError report/cdb.err -PassThru -NoNewWindow
+          $script = (Resolve-Path tools/cdb_probe.txt).Path
+          Write-Host "script=$script"
+          $dbg = Start-Process $cdb -ArgumentList @('-g','-G','-o','-cf',$script,$game.FullName,'fkzktlfgod!') -WorkingDirectory $root -RedirectStandardOutput report/cdb.log -RedirectStandardError report/cdb.err -PassThru -NoNewWindow
           Write-Host "cdb pid=$($dbg.Id)"
           Start-Sleep -Seconds 45
           $proc = Get-Process Nksp -ErrorAction SilentlyContinue | Select-Object -First 1
