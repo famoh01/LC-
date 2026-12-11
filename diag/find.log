@@ -1,0 +1,2 @@
+image_base=0x10000000 sections=['.text', '.rdata', '.data', '.SHAREDA', '.tls', '.data1', '.vmp0', '.vmp1', '.reloc', '.rsrc']
+iat: 
