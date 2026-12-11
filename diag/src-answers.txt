@@ -1,0 +1,10 @@
+== who calls ReadInfo / Connect ==
+
+== lccnct ==
+diag/src/Nksp.cpp:1622:	// update lccnct.dta
+diag/src/Nksp.cpp:1623:	CTString fnmLccnctNew = CTString(szDir) + "lccnctNew.dta";
+diag/src/Nksp.cpp:1626:		CTString fnmLccnct = CTString(szDir) + "lccnct.dta";
+
+== connect call sites ==
+
+== login send ==
