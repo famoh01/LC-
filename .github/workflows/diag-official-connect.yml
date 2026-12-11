@@ -1,0 +1,256 @@
+name: diag-official-connect
+# วินิจฉัยว่าทำไมไคลเอนต์ไทยทางการเปิดแล้วไม่ต่อพอร์ต 4001
+# ส่งผลลัพธ์กลับมาเป็นไฟล์ในโฟลเดอร์ diag/ บนสาขานี้ (อ่านได้จากภายนอก CI)
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/diag-official-connect.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+
+jobs:
+  extract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, extract and inspect the official client
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full innoextract binutils >/dev/null
+          mkdir -p dl x out diag
+          curl -fL --retry 3 -o dl/th.zip "$SETUP_URL"
+          ls -l dl/th.zip
+          7z x -y -ox/th dl/th.zip >/dev/null
+          EXE=$(find x/th -maxdepth 2 -iname '*.exe' | head -1)
+          echo "installer=$EXE"
+          innoextract -e -d x/th/out -s "$EXE" >/dev/null 2>&1 || innoextract -e -d x/th/out "$EXE"
+          APP=$(dirname "$(find x/th/out -maxdepth 3 -iname 'Nksp.exe' | head -1)")
+          echo "appdir=$APP" | tee diag/appdir.txt
+          cp -a "$APP/Bin" out/ 2>/dev/null || true
+          cp -a "$APP"/*.dta out/ 2>/dev/null || true
+          cp -a "$APP/LC.exe" "$APP/Launch_Game.exe" "$APP/luncher.dat" out/ 2>/dev/null || true
+          ls -l out | head -30 >> diag/appdir.txt
+
+          # sl.dta ของทางการ: ดูไบต์จริงและถอดรหัส
+          {
+            echo "== official sl.dta =="
+            ls -l out/sl.dta
+            xxd out/sl.dta
+            echo "-- decoded (xor accumulate) --"
+            python3 - <<'PY'
+            import sys
+            d = open('out/sl.dta','rb').read()
+            out = []
+            key = 0
+            for b in d[18:]:
+                out.append(b - key)
+                key = b
+            print(repr(bytes(x & 0xff for x in out)))
+            print('as text:', bytes(x & 0xff for x in out).decode('latin-1'))
+            PY
+            echo "== lccnct.dta =="
+            ls -l out/lccnct.dta 2>/dev/null && xxd -l 64 out/lccnct.dta
+          } > diag/sl-dta.txt 2>&1 || true
+
+          # สตริงที่บอกวิธีเชื่อมต่อ/พอร์ต จากไบนารีทางการ
+          for f in out/Bin/Nksp.exe out/Bin/Engine.dll out/LC.exe out/Launch_Game.exe; do
+            [ -f "$f" ] || continue
+            b=$(basename "$f")
+            {
+              echo "===== $b ====="
+              strings -n 6 "$f" | grep -aiE 'sl\.dta|lccnct|\.dta\b|port|:?[0-9]{4}\)|connect|login|log in|server|ip ?=|127\.|localhost|/connect|arg' | sort -u | head -200
+            } > "diag/strings-$b.txt" 2>&1 || true
+          done
+          wc -l diag/*.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: th-official-bin
+          path: out
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diag-strings
+          path: diag
+          retention-days: 14
+
+  run:
+    needs: extract
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: th-official-bin
+          path: official
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Launch the official client and watch what it does
+        shell: pwsh
+        timeout-minutes: 50
+        run: |
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          Start-Transcript -Path report/run.log -Force | Out-Null
+          try {
+            $ErrorActionPreference = 'Stop'
+            $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+            7z x $zip.FullName -owork/client -y | Out-Null
+            $game = (Resolve-Path work/client).Path
+            $bin = Join-Path $game 'Bin'
+            $srcBin = Join-Path (Resolve-Path official).Path 'Bin'
+            robocopy $srcBin $bin /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+            Write-Host "robocopy=$LASTEXITCODE"
+            Get-ChildItem official -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName $game -Force }
+            $exe = Join-Path $bin 'Nksp.exe'
+            Write-Host "exe=$exe size=$((Get-Item $exe).Length)"
+            $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
+            if ($ps) {
+              $tmpPs = [string]$ps.FullName + '.tmp'
+              python tools/set_client_country.py $ps.FullName $tmpPs --country 3 2>&1 | Out-Null
+              if (!$LASTEXITCODE) { Move-Item $tmpPs $ps.FullName -Force }
+              Write-Host "ps.dat=$($ps.FullName)"
+            }
+            # sl.dta แบบเดียวกับที่เคยใช้ได้ฝั่งเซิร์ฟเวอร์
+            $line = [System.Text.Encoding]::ASCII.GetBytes('FamHawaii 127.0.0.1 4001 1000 0')
+            $dta = New-Object System.Collections.Generic.List[byte]
+            foreach ($i in 1..6) { $dta.Add(0) }
+            $dta.AddRange([BitConverter]::GetBytes([int]0))
+            $dta.Add(0)
+            $dta.AddRange([BitConverter]::GetBytes([int]1))
+            $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+            $key = 0
+            foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
+            foreach ($target in @((Join-Path $game 'sl.dta'), (Join-Path $bin 'sl.dta'))) {
+              [System.IO.File]::WriteAllBytes($target, $dta.ToArray())
+            }
+            Write-Host "wrote sl.dta ($($dta.Count) bytes)"
+            $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','300') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+            Start-Sleep -Seconds 3
+            $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
+            Write-Host "pid=$($proc.Id)"
+            $shotCount = 0
+            $shot = {
+              param($name)
+              try {
+                Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bmp = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $g = [Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bmp.Save((Join-Path (Resolve-Path report).Path $name), [Drawing.Imaging.ImageFormat]::Png)
+                # ย่อภาพไว้ส่งกลับทาง git (เล็ก ๆ พอให้อ่านออก)
+                $w = 900
+                $h = [int]($bmp.Height * $w / $bmp.Width)
+                $small = New-Object Drawing.Bitmap $w, $h
+                $gs = [Drawing.Graphics]::FromImage($small)
+                $gs.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $gs.DrawImage($bmp, 0, 0, $w, $h)
+                $small.Save((Join-Path (Resolve-Path report).Path ($name -replace '\.png$', '.jpg')), [Drawing.Imaging.ImageFormat]::Jpeg)
+                $gs.Dispose(); $small.Dispose(); $g.Dispose(); $bmp.Dispose()
+                Write-Host "SCREEN $name ok"
+              } catch { Write-Host "screenshot $name failed: $($_.Exception.Message)" }
+            }
+            $frames = @(15, 60, 120, 200)
+            foreach ($t in $frames) {
+              Start-Sleep -Seconds $t
+              $shotCount++
+              if ($proc.HasExited) { Write-Host ("EXIT before t=$t code=0x{0:X}" -f $proc.ExitCode); break }
+              $proc.Refresh()
+              $conns = ''
+              try { $conns = (Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalPort)>$($_.RemoteAddress):$($_.RemotePort)" }) -join ',' } catch {}
+              Write-Host "T$t alive responding=$($proc.Responding) title='$($proc.MainWindowTitle)' conns=[$conns]"
+              & $shot ("screen-t$t.png")
+            }
+            $proc.Refresh()
+            if ($proc.HasExited) { Write-Host ("STATE exited 0x{0:X}" -f $proc.ExitCode) } else { Write-Host "STATE alive responding=$($proc.Responding) title='$($proc.MainWindowTitle)'" }
+            # OCR ภาพล่าสุดเพื่ออ่านข้อความบนจอ (ไทย/อังกฤษ)
+            $last = Get-ChildItem report -Filter 'screen-t*.png' | Sort-Object LastWriteTime | Select-Object -Last 1
+            if ($last) {
+              Write-Host "OCR target=$($last.Name)"
+              & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path $last.FullName 2>&1 | ForEach-Object { Write-Host "OCR $_" }
+            }
+            Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "WIN '$($_.MainWindowTitle)' <- $($_.ProcessName)" }
+            foreach ($d in @('sl.dta','lccnct.dta')) {
+              foreach ($p in @((Join-Path $game $d), (Join-Path $bin $d))) {
+                if (Test-Path $p) { Write-Host ("FILE $p " + [BitConverter]::ToString([System.IO.File]::ReadAllBytes($p)) ) }
+              }
+            }
+            $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($log) { Copy-Item $log.FullName report/Nksp.log -Force; Write-Host "Nksp.log tail:"; Get-Content $log.FullName -Tail 20 | ForEach-Object { Write-Host "LOG $_" } } else { Write-Host 'no Nksp.log' }
+            if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 1
+            foreach ($n in @('listener.log','listener.err')) {
+              Write-Host "---- $n ----"
+              if (Test-Path "report/$n") { Get-Content "report/$n" | ForEach-Object { Write-Host "LSN $_" } }
+            }
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          } catch {
+            Write-Host "FAILED: $($_.Exception.Message)"
+            Write-Host $_.ScriptStackTrace
+          } finally {
+            Stop-Transcript | Out-Null
+          }
+
+      - name: Show the run log
+        if: always()
+        shell: pwsh
+        run: |
+          $p = 'report/run.log'
+          Get-ChildItem report -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+          if (!(Test-Path $p)) { Write-Output '::notice::NO LOG'; exit 0 }
+          $lines = Get-Content $p
+          $joined = ($lines | Select-Object -Last 80) -join ' | '
+          for ($i = 0; $i -lt [Math]::Min(4, [Math]::Ceiling($joined.Length / 2800)); $i++) {
+            Write-Output ('::notice::RUNLOG ' + $joined.Substring($i * 2800, [Math]::Min(2800, $joined.Length - $i * 2800)).Replace('%', '%25'))
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-th-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 14
+
+  collect:
+    needs: [extract, run]
+    if: always()
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+          fetch-depth: 1
+      - uses: actions/download-artifact@v4
+        if: needs.extract.result == 'success'
+        with:
+          name: diag-strings
+          path: diag
+      - uses: actions/download-artifact@v4
+        if: needs.run.result != 'skipped'
+        with:
+          name: official-th-report
+          path: diag/report
+      - name: Publish the diagnostic files back to the branch
+        run: |
+          set -e
+          ls -R diag | head -40
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-diagnostics'
+          git add -f diag
+          git commit -m "chore(diag): CI diagnostic output [skip ci]" || echo 'nothing to commit'
+          git pull --rebase origin arena/8225a827-lc
+          git push origin HEAD:arena/8225a827-lc
