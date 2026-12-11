@@ -37,6 +37,17 @@ jobs:
             [ $found -eq 0 ] && break
           done
           find x/th -maxdepth 3 -type d | head -40
+      - name: List the top-level files
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          files = sorted(p for p in pathlib.Path('x/th').rglob('*') if p.is_file())
+          lines = ['%s=%d' % (p.relative_to('x/th'), p.stat().st_size) for p in files[:59]]
+          joined = ' | '.join(lines)
+          for i in range(0, len(joined), 2800):
+              print('::notice::TOP ' + joined[i:i+2800].replace('%', '%25'))
+          PY
+
       - name: Report and compare
         run: |
           python3 - <<'PY'
