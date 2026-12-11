@@ -1,0 +1,14 @@
+magic=0x10B ndirs=16
+  dir[0] export       rva=0x12BAE58 size=0x989A
+  dir[1] import       rva=0x12B0B74 size=0x118
+  dir[2] resource     rva=0x12CD000 size=0x1B2
+  dir[4] security     rva=0x5B0200 size=0x11D8
+  dir[5] reloc        rva=0x12CC000 size=0xAC
+  dir[9] tls          rva=0x12B7B68 size=0x24
+  dir[12] iat          rva=0x12B6C48 size=0x7C
+string b'WS2_32'        hits=1 0x3ca2f8
+string b'ws2_32'        hits=0 
+string b'gethostbyname' hits=0 
+string b'connect'       hits=0 
+string b'VMProtect'     hits=0 
+string b'.vmp'          hits=2 0x308 0x330
