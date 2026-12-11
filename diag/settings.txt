@@ -1,0 +1,189 @@
+Game.cpp lines=3465
+1771: 			strLine.ScanF("\"%256[^\"]\" %d %g %d %d", 
+1772: 				strName, 
+1773: 				&gm_ahseHighScores[i].hse_gdDifficulty,
+1774: 				&gm_ahseHighScores[i].hse_tmTime,
+1775: 				&gm_ahseHighScores[i].hse_ctKills,
+1776: 				&gm_ahseHighScores[i].hse_ctScore);
+1777: 			gm_ahseHighScores[i].hse_strPlayer = strName;
+1778: 		}}
+1779: 	} catch (char *strError) {
+1780: 		(void)strError;
+1781: 	}
+1782: 
+1783: 	// remember best for player hud and statistics
+1784: 	plr_iHiScore = gm_ahseHighScores[0].hse_ctScore;
+1785: 
+1786: 	// no last set
+1787: 	gm_iLastSetHighScore = -1;
+1788: }
+1789: */
+1790: 
+1791: void CGame::Load_t( void)
+1792: {
+1793: 	ASSERT( gm_fnSaveFileName != "");
+1794: 	CTFileStream strmFile;
+1795: 	// open file with saved CGameObject
+1796: 	strmFile.Open_t( gm_fnSaveFileName,CTStream::OM_READ);
+1797: 	// read file ID
+1798: 	strmFile.ExpectID_t( CChunkID( "GAME"));  // game
+1799: 	// check version number
+1800: 	if( !( CChunkID(GAME_SHELL_VER) == strmFile.GetID_t()) )
+1801: 	{
+1802: 		throw( TRANS("Invalid version of game shell."));
+1803: 	}
+1804: 	// load all of the class members
+1805: 	strmFile>>gm_strNetworkProvider;
+1806: 	strmFile>>gm_iWEDSinglePlayer;
+1807: 	strmFile>>gm_iSinglePlayer;
+1808: 	strmFile>>gm_aiMenuLocalPlayers[0];
+1809: 	//strmFile>>gm_aiMenuLocalPlayers[1];
+1810: 	//strmFile>>gm_aiMenuLocalPlayers[2];
+1811: 	//strmFile>>gm_aiMenuLocalPlayers[3];
+1812: 
+1813: //	strmFile.Read_t( &gm_MenuSplitScreenCfg, sizeof( enum SplitScreenCfg));
+1814: 
+1815: 	// read high-score table
+1816: //	SLONG slHSSize;
+1817: //	strmFile>>slHSSize;
+1818: //	strmFile.Read_t(&_aubHighScorePacked, slHSSize);
+1819: 	//UnpackHighScoreTable(slHSSize);
+1820: }
+1821: 
+1822: void CGame::Save_t( void)
+1823: {
+1824: 	ASSERT( gm_fnSaveFileName != "");
+1825: 	CTFileStream strmFile;
+1826: 	// create file to save CGameObject
+1827: 	strmFile.Create_t( gm_fnSaveFileName);
+1828: 	// write file ID
+1829: 	strmFile.WriteID_t( CChunkID( "GAME"));  // game shell
+1830: 	// write version number
+1831: 	strmFile.WriteID_t( CChunkID(GAME_SHELL_VER));
+1832: 
+1833: 	// save all of the class members
+1834: 	strmFile<<gm_strNetworkProvider;
+1835: 	strmFile<<gm_iWEDSinglePlayer;
+1836: 	strmFile<<gm_iSinglePlayer;
+1837: 	strmFile<<gm_aiMenuLocalPlayers[0];
+1838: 	//strmFile<<gm_aiMenuLocalPlayers[1];
+1839: 	//strmFile<<gm_aiMenuLocalPlayers[2];
+1840: 	//strmFile<<gm_aiMenuLocalPlayers[3];
+1841: 
+1842: //	strmFile.Write_t( &gm_MenuSplitScreenCfg, sizeof( enum SplitScreenCfg));
+1843: 
+1844: 	// write high-score table
+1845: 	//SLONG slHSSize = PackHighScoreTable();
+1846: 	//strmFile<<slHSSize;
+1847: 	//strmFile.Write_t(&_aubHighScorePacked, slHSSize);
+1848: }
+1849: 
+1850: void LoadControls(CControls &ctrl, INDEX i)
+APP D:\a\LC-\LC-\game\app
+  FILE ErrorLog.txt 0
+  FILE ISSkin.dll 395184
+  FILE Launch_Game.exe 1266816
+  FILE LC.exe 3423232
+  FILE LC.ico 17542
+  FILE lccnct.dta 59
+  FILE luncher.dat 157
+  FILE ModEXT.txt 2
+  FILE sl.dta 43
+  FILE uninstall.exe 3584
+  FILE uninstaller.resources 3459786
+  FILE update.txt 49
+  FILE vtm.brn 4
+  DATA actions_th.bin 4971
+  DATA actions.lod 1117
+  DATA affinity.lod 5672
+  DATA armor_preview.bin 1840
+  DATA bigpet_th.lod 17474
+  DATA bigpet.lod 48724
+  DATA catalog_hardcore.lod 1866297
+  DATA catalog.lod 1429055
+  DATA change_item.bin 57504
+  DATA combo_th.lod 9877
+  DATA combo.lod 5079
+  DATA customtitle.bin 1696
+  DATA event_ger.lod 40
+  DATA event_th.lod 40
+  DATA event_usa.lod 40
+  DATA help1.dta 79042
+  DATA ImmoralCharacterName_th.dat 7936
+  DATA ImmoralWord_th.dat 8832
+  DATA item_exchange.lod 288
+  DATA itemALL_th.lod 3041643
+  DATA itemAll.lod 5280625
+  DATA itemCollection.lod 35424
+  DATA itemCompose.bin 52
+  DATA itemFortune.lod 436
+  DATA itemname_th.lod 536203
+  DATA JewelCompos.lod 964
+  DATA lacarette_ger.lod 671
+  DATA lacarette_th.lod 664
+  DATA lacarette_USA.lod 664
+  DATA levelup_guide.bin 92
+  DATA MakeItem_ger.lod 40408
+  DATA MakeItem_th.lod 19156
+  DATA MakeItem_usa.lod 40415
+  DATA Map.dta 8742
+  DATA mobAll_th.lod 439697
+  DATA mobAll.lod 1342850
+  DATA mobhelp.lod 2404
+  DATA mobname_th.lod 28511
+  DATA moonstone.lod 476
+  DATA nksp.gms 29
+  DATA notice.lod 482
+  DATA npc_channel.bin 140
+  DATA npchelp_th.lod 12311
+  DATA npchelp.lod 2204
+  DATA option_th.lod 8890
+  DATA option_tld.lod 8121
+  DATA option.lod 17180
+  DATA questAll_th.lod 436434
+  DATA questAll.lod 324328
+  DATA raidobjectlist.lod 746
+  DATA rareoption_th.lod 15012
+  DATA rareoption.lod 14476
+  DATA setItemALL_th.lod 15522
+  DATA setItemALL.lod 58768
+  DATA shopAll.lod 9082
+  DATA skill_tree.bin 4716
+  DATA skills_th.bin 1322145
+  DATA skills.lod 1227988
+  DATA smc.lod 1936319
+  DATA sskill_th.lod 4289
+  DATA sskill.lod 1980
+  DATA statTooltip.bin 728
+  DATA strAction_th.lod 2835
+  DATA strAffinity_th.lod 302
+  DATA strClient_th.lod 223829
+  DATA strCombo_th.lod 5723
+  DATA strHelp_th.lod 43111
+  DATA string_th.dta 220072
+  DATA strItem_th.lod 576295
+  DATA strLacarette_th.lod 0
+  DATA strNPCHelp_th.lod 15815
+  DATA strNpcName_th.lod 51067
+  DATA strNPCShop_th.lod 3166
+  DATA strOption_th.lod 2894
+  DATA strQuest_th.lod 225240
+  DATA strRareOption_th.lod 1747
+  DATA strSetItem_th.lod 3870
+  DATA strSkill_th.lod 138986
+  DATA strSSkill_th.lod 2421
+  DATA TEventString.bin 6244
+  DATA titletool.lod 50548
+  DATA WEDChildConfigurations.bin 20988
+  DATA WEDRenderingPrefs.bin 4720
+  DATA WorldEditor.gms 704
+  DATA zone_data.bin 17036
+  DATA ZoneFlag.lod 1744
+  ETC Controls0.ctl 770
+  ETC DisplaySize.txt 10
+  ETC IS.lua 13
+  ETC Lightning.ani 92
+  ETC Player0.plr 80
+  ETC ps.dat 20394
+  ETC ps.ini 20739
+  ETC Setting.ini 2851
