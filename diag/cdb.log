@@ -17,7 +17,7 @@
 
 ************* Waiting for Debugger Extensions Gallery to Initialize **************
 
->>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.359 seconds
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.453 seconds
    ----> Repository : UserExtensions, Enabled: true, Packages count: 0
    ----> Repository : LocalInstalled, Enabled: true, Packages count: 29
 
@@ -32,53 +32,54 @@ Deferred                                       srv*
 Symbol search path is: srv*
 Executable search path is: 
 ModLoad: 00400000 0059c000   Nksp.exe
-ModLoad: 76f00000 770aa000   ntdll.dll
-ModLoad: 75110000 75200000   C:\Windows\SysWOW64\KERNEL32.DLL
-ModLoad: 76510000 76762000   C:\Windows\SysWOW64\KERNELBASE.dll
-ModLoad: 740c0000 74164000   C:\Windows\SysWOW64\apphelp.dll
-ModLoad: 76bc0000 76d65000   C:\Windows\SysWOW64\USER32.dll
-ModLoad: 753a0000 753ba000   C:\Windows\SysWOW64\win32u.dll
+ModLoad: 772d0000 7747a000   ntdll.dll
+ModLoad: 75fa0000 76090000   C:\Windows\SysWOW64\KERNEL32.DLL
+ModLoad: 750a0000 752f2000   C:\Windows\SysWOW64\KERNELBASE.dll
+ModLoad: 74490000 74534000   C:\Windows\SysWOW64\apphelp.dll
+ModLoad: 76870000 76a15000   C:\Windows\SysWOW64\USER32.dll
+ModLoad: 75780000 7579a000   C:\Windows\SysWOW64\win32u.dll
 ModLoad: 10000000 10729000   D:\a\LC-\LC-\game\app\Bin\EntitiesMP.dll
-ModLoad: 75550000 75574000   C:\Windows\SysWOW64\GDI32.dll
-ModLoad: 74d90000 74e7a000   C:\Windows\SysWOW64\gdi32full.dll
-ModLoad: 75e80000 75efe000   C:\Windows\SysWOW64\msvcp_win.dll
-ModLoad: 76300000 76413000   C:\Windows\SysWOW64\ucrtbase.dll
-ModLoad: 75350000 7539c000   C:\Windows\SysWOW64\SHLWAPI.dll
-ModLoad: 00c30000 01efe000   D:\a\LC-\LC-\game\app\Bin\Engine.dll
-ModLoad: 73f40000 73fa9000   C:\Windows\SysWOW64\MSVCP100.dll
-ModLoad: 73e80000 73f3f000   C:\Windows\SysWOW64\MSVCR100.dll
-ModLoad: 76230000 762f2000   C:\Windows\SysWOW64\msvcrt.dll
-ModLoad: 756d0000 7573c000   C:\Windows\SysWOW64\WS2_32.dll
-ModLoad: 741d0000 741d8000   C:\Windows\SysWOW64\VERSION.dll
-ModLoad: 75470000 7552b000   C:\Windows\SysWOW64\RPCRT4.dll
-ModLoad: 00c30000 01efe000   D:\a\LC-\LC-\game\app\Bin\Engine.dll
-ModLoad: 75200000 75280000   C:\Windows\SysWOW64\ADVAPI32.dll
-ModLoad: 75740000 757c0000   C:\Windows\SysWOW64\sechost.dll
-ModLoad: 75530000 75549000   C:\Windows\SysWOW64\bcrypt.dll
-ModLoad: 75830000 75e08000   C:\Windows\SysWOW64\SHELL32.dll
-ModLoad: 75fe0000 76005000   C:\Windows\SysWOW64\IMM32.dll
-ModLoad: 73e50000 73e78000   C:\Windows\SysWOW64\WINMM.dll
-ModLoad: 739e0000 73e50000   C:\Windows\SysWOW64\WININET.dll
-ModLoad: 037c0000 037c7000   D:\a\LC-\LC-\game\app\Bin\cwebpage.dll
-ModLoad: 037c0000 037c7000   D:\a\LC-\LC-\game\app\Bin\cwebpage.dll
-ModLoad: 76420000 7650a000   C:\Windows\SysWOW64\ole32.dll
-ModLoad: 74e80000 75108000   C:\Windows\SysWOW64\combase.dll
-ModLoad: 753c0000 7545e000   C:\Windows\SysWOW64\OLEAUT32.dll
-ModLoad: 742a0000 742b2000   C:\Windows\SysWOW64\kernel.appcore.dll
-ModLoad: 757c0000 75825000   C:\Windows\SysWOW64\bcryptPrimitives.dll
-ModLoad: 74220000 7429c000   C:\Windows\SysWOW64\uxtheme.dll
-ModLoad: 73920000 739d4000   D:\a\LC-\LC-\game\app\EasyAntiCheat\EasyAntiCheat_x86.dll
-ModLoad: 03d20000 03e24000   C:\Windows\SysWOW64\CRYPT32.dll
-ModLoad: 03d20000 03e24000   C:\Windows\SysWOW64\CRYPT32.dll
-ModLoad: 75f00000 75fda000   C:\Windows\SysWOW64\MSCTF.dll
-(c88.111c): Access violation - code c0000005 (first chance)
+ModLoad: 75450000 75474000   C:\Windows\SysWOW64\GDI32.dll
+ModLoad: 75de0000 75eca000   C:\Windows\SysWOW64\gdi32full.dll
+ModLoad: 74310000 74379000   C:\Windows\SysWOW64\MSVCP100.dll
+ModLoad: 00c20000 01eee000   D:\a\LC-\LC-\game\app\Bin\Engine.dll
+ModLoad: 76a20000 76a9e000   C:\Windows\SysWOW64\msvcp_win.dll
+ModLoad: 74250000 7430f000   C:\Windows\SysWOW64\MSVCR100.dll
+ModLoad: 760a0000 761b3000   C:\Windows\SysWOW64\ucrtbase.dll
+ModLoad: 75490000 754dc000   C:\Windows\SysWOW64\SHLWAPI.dll
+ModLoad: 745a0000 745a8000   C:\Windows\SysWOW64\VERSION.dll
+ModLoad: 75ed0000 75f92000   C:\Windows\SysWOW64\msvcrt.dll
+ModLoad: 00c20000 00ce2000   C:\Windows\SysWOW64\msvcrt.dll
+ModLoad: 76bb0000 76c1c000   C:\Windows\SysWOW64\WS2_32.dll
+ModLoad: 75630000 756eb000   C:\Windows\SysWOW64\RPCRT4.dll
+ModLoad: 00c20000 01eee000   D:\a\LC-\LC-\game\app\Bin\Engine.dll
+ModLoad: 767f0000 76870000   C:\Windows\SysWOW64\ADVAPI32.dll
+ModLoad: 75300000 75380000   C:\Windows\SysWOW64\sechost.dll
+ModLoad: 75c30000 75c49000   C:\Windows\SysWOW64\bcrypt.dll
+ModLoad: 76c20000 771f8000   C:\Windows\SysWOW64\SHELL32.dll
+ModLoad: 75420000 75445000   C:\Windows\SysWOW64\IMM32.dll
+ModLoad: 74220000 74248000   C:\Windows\SysWOW64\WINMM.dll
+ModLoad: 73db0000 74220000   C:\Windows\SysWOW64\WININET.dll
+ModLoad: 036c0000 036c7000   D:\a\LC-\LC-\game\app\Bin\cwebpage.dll
+ModLoad: 036c0000 036c7000   D:\a\LC-\LC-\game\app\Bin\cwebpage.dll
+ModLoad: 76690000 7677a000   C:\Windows\SysWOW64\ole32.dll
+ModLoad: 759a0000 75c28000   C:\Windows\SysWOW64\combase.dll
+ModLoad: 75380000 7541e000   C:\Windows\SysWOW64\OLEAUT32.dll
+ModLoad: 74670000 74682000   C:\Windows\SysWOW64\kernel.appcore.dll
+ModLoad: 76780000 767e5000   C:\Windows\SysWOW64\bcryptPrimitives.dll
+ModLoad: 745f0000 7466c000   C:\Windows\SysWOW64\uxtheme.dll
+ModLoad: 73cf0000 73da4000   D:\a\LC-\LC-\game\app\EasyAntiCheat\EasyAntiCheat_x86.dll
+ModLoad: 03c30000 03d34000   C:\Windows\SysWOW64\CRYPT32.dll
+ModLoad: 03c30000 03d34000   C:\Windows\SysWOW64\CRYPT32.dll
+ModLoad: 758c0000 7599a000   C:\Windows\SysWOW64\MSCTF.dll
+(18dc.1a64): Access violation - code c0000005 (first chance)
 First chance exceptions are reported before any exception handling.
 This exception may be expected and handled.
-eax=03840002 ebx=00000000 ecx=00000000 edx=00000002 esi=03840000 edi=039933a8
-eip=73e82014 esp=0019ec90 ebp=0019ec98 iopl=0         nv up ei ng nz ac po cy
+eax=03860002 ebx=00000000 ecx=00000000 edx=00000002 esi=03860000 edi=039433a8
+eip=74252014 esp=0019ec90 ebp=0019ec98 iopl=0         nv up ei ng nz ac po cy
 cs=0023  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00010293
 MSVCR100!TrailUpVec+0x24:
-73e82014 8a06            mov     al,byte ptr [esi]          ds:002b:03840000=??
+74252014 8a06            mov     al,byte ptr [esi]          ds:002b:03860000=??
 0:000> NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\Visualizers\atlmfc.natvis'
 NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\Visualizers\ObjectiveC.natvis'
 NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\Visualizers\concurrency.natvis'
