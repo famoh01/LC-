@@ -1,0 +1,66 @@
+name: inspect-lc2018-full
+# ตรวจชุด LC2018.zip ที่ผู้ใช้บอกว่าครบทั้งไคลเอนต์ + เซิร์ฟเวอร์
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/inspect-lc2018-full.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full >/dev/null
+      - name: Download
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/mZ6-HaKwVYHB
+          TRANSFER_ITEM: LC2018.zip
+          OUT_PATH: /tmp/lc2018.zip
+        run: |
+          set +e
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1
+          echo "rc=$?"
+          sha256sum /tmp/lc2018.zip || true
+      - name: Inventory
+        run: |
+          python3 - <<'PY'
+          import collections, pathlib, zipfile
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          z = zipfile.ZipFile('/tmp/lc2018.zip')
+          infos = [i for i in z.infolist() if not i.is_dir()]
+          emit('SUMMARY', '%d files, %.1f MB unpacked' % (len(infos), sum(i.file_size for i in infos)/1048576), limit=1)
+          roots = collections.Counter(i.filename.replace('\\','/').split('/')[0] for i in infos)
+          emit('ROOTS', ', '.join('%s:%d' % (k, v) for k, v in roots.most_common(20)))
+          exts = collections.Counter(pathlib.Path(i.filename).suffix.lower() for i in infos)
+          emit('EXTS', ', '.join('%s:%d' % (k or '(none)', v) for k, v in exts.most_common(20)))
+          big = sorted(infos, key=lambda i: -i.file_size)[:20]
+          emit('BIG', ' | '.join('%s=%d' % (i.filename, i.file_size) for i in big), limit=3)
+          key = [i.filename for i in infos if pathlib.Path(i.filename).name.lower() in
+                 ('nksp.exe','engine.dll','gameserver','loginserver','connector','helper','subhelper','messenger',
+                  'ps.dat','sl.dta','newstobm.bin','start','run','start_all.sh','import_db.sh')]
+          emit('KEY', ' | '.join(key[:60]), limit=3)
+          sqls = [i.filename for i in infos if i.filename.lower().endswith(('.sql','.sql.gz','.sql.xz'))]
+          emit('SQL', ' | '.join(sqls[:20]), limit=1)
+          # ระบุชนิดไบนารี
+          kinds = []
+          for name in key[:40]:
+              try:
+                  head = z.read(name)[:4]
+              except Exception:
+                  continue
+              kinds.append('%s:%s' % (name, 'PE' if head[:2]==b'MZ' else ('ELF' if head==b'\x7fELF' else 'data')))
+          emit('KINDS', ' | '.join(kinds), limit=3)
+          lods = [i.filename for i in infos if i.filename.lower().endswith(('.lod','.dta'))]
+          emit('CLIENT_DATA', '%d lod/dta | %s' % (len(lods), ' | '.join(lods[:30])), limit=2)
+          PY
