@@ -1,0 +1,105 @@
+name: probe-client-country
+# crash ล่าสุดคือ CUIManager::LoadStringData เปิดไฟล์ Local\<ประเทศ>\String\strClient_<ประเทศ>.lod ไม่ได้
+# แล้ว throw -> abort (0xC0000409). ชุดข้อมูลมี Local/{de,th,us} เท่านั้น
+# จึงไล่ทดสอบค่า g_iCountry ทีละค่าในรอบเดียว เพื่อหาค่าที่ไคลเอนต์หาชุดข้อความเจอ
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/probe-client-country.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install and probe country values
+        shell: pwsh
+        timeout-minutes: 60
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          $binaries = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' | Where-Object { $_.FullName -notlike '*\Data\*' -and $_.FullName -notlike '*\flat\*' })
+          $itemLods = @(Get-ChildItem payload -Recurse -File -Include 'ItemAll*.lod' | Where-Object { $_.FullName -notlike '*\flat\*' })
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          foreach ($file in $binaries) { Copy-Item $file.FullName $flat -Force }
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $flat -Force }
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          $inst = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir $flat -ServerIp 127.0.0.1 2>&1
+          $inst | Tee-Object -FilePath report/install.txt | Out-Null
+          $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
+          if (!$ps) { throw 'ps.dat not found' }
+          Write-Output ("::notice::ps.dat=" + $ps.FullName)
+          $orig = Join-Path (Resolve-Path report).Path 'ps-original.dat'
+          Copy-Item $ps.FullName $orig -Force
+          python tools/set_client_country.py $orig (Join-Path $env:TEMP 'x.dat') --country 0 --show
+          $local = Get-ChildItem (Join-Path $game 'Local') -Directory | Select-Object -ExpandProperty Name
+          Write-Output ("::notice::Local folders=" + ($local -join ','))
+          $results = @()
+          foreach ($c in @(0,1,2,3,4,5,6,7,8,9,10,11,12,25)) {
+            $tmp = Join-Path $env:TEMP "ps_$c.dat"
+            python tools/set_client_country.py $orig $tmp --country $c | Out-Null
+            if ($LASTEXITCODE) { $results += "$c:patch-failed"; continue }
+            Copy-Item $tmp $ps.FullName -Force
+            $exe = Join-Path $game 'Bin\Nksp.exe'
+            $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $game 'Bin') -PassThru
+            $secs = 0
+            while (!$p.HasExited -and $secs -lt 40) { Start-Sleep -Seconds 2; $secs += 2 }
+            if ($p.HasExited) { $results += ("$c:exit=0x{0:X}" -f $p.ExitCode) }
+            else {
+              $p.Refresh()
+              $results += ("$c:ALIVE title='" + $p.MainWindowTitle + "'")
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            }
+            Start-Sleep -Seconds 2
+          }
+          Copy-Item $orig $ps.FullName -Force
+          $results | Out-File report/country-probe.txt -Encoding utf8
+          $line = ($results -join ' | ').Replace('%', '%25')
+          for ($i = 0; $i -lt $line.Length; $i += 3400) {
+            Write-Output ('::notice::PROBE ' + $line.Substring($i, [Math]::Min(3400, $line.Length - $i)))
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-country-probe
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
