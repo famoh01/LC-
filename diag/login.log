@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261211141538
+Start time: 20261211142347
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\8658bdc4-5bfc-4af4-8c3c-d78edfa488a1.ps1'
-Process ID: 1352
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\eed27929-3f36-43cd-8b08-d3c68b211c3a.ps1'
+Process ID: 7884
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,34 +17,35 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-pid=5212
-hwnd=393754 title='Asiasoft (Window 800x600)'
+procmon started
+pid=3048
+hwnd=328186 title='Asiasoft (Window 800x600)'
 rect=109,69,915,698
 OCR OCR engine lang=en-US
 OCR [21,42] Recyc
 OCR [148,63] Asiasoft (Window 800* 600)
 OCR [51,69] { " level
-OCR [50,83] aedd-c7cel
-OCR [50,102] 66ccdc1b8
+OCR [125,83] 1.0.2.1
+OCR [50,86] gcd8-5ecd
+OCR [50,102] le9ed16dS
 OCR [65,117] level":
+OCR [42,130] -n_id": "83
 OCR [56,149] 3", "trac
-OCR [48,165] {"level":
-OCR [47,181] edd- cec
-OCR [46,198] 6ccdc1b85
+OCR [48,165] {"level
+OCR [47,181] gcd8-5ecd
+OCR [47,198] le9ød16d5
 OCR [46,213] {"level":
-OCR [45,230] tration_i
-OCR [44,245] 4d46e863"
+OCR [45,230] stration
+OCR [45,246] 719C3e343
 OCR [44,261] {"level":
 OCR [44,285] , "orchest
-OCR [43,293] ddb-83C24
+OCR [43,293] 8dc-1af71
 OCR [43,309] {"level":
-OCR [41,325] orchestra
-OCR [41,341] b - 83c24d4
+OCR [43,325] " orchestr
+OCR [41,341] dc-1af719
 OCR [41,357] {"level":
-OCR [40,374] 82-eS24-8
+OCR [40,373] 3a-b15d-8
 OCR [39,389] ent" : "Oe-
-OCR [46,406] t c_ typ
-OCR [38,421] {"level":
 SCREEN a_login_screen saved
 rect=109,69,915,698 size=806x629
 click server combo at 593,399
@@ -54,26 +55,26 @@ click password field at 512,523
 typed the credentials
 OCR OCR engine lang=en-US
 OCR [136,77] Asiasoft (Window 80Dx6DO)
-OCR [9,160] Epi
 OCR [40,86] {"level
-OCR [40,102] aedd-c7ce
-OCR [40,118] 66ccdc1b8
+OCR [48,102] cd8-Secd
+OCR [40,118] le9ßd16d5
 OCR [49,134] "level" •
-OCR [40,166] 63", "trac
+OCR [9,160] Epi
+OCR [48,166] 3", "trac
 OCR [40,182] {"level" •
-OCR [40,198] edd-c7cec
-OCR [40,214] 6ccdc1b85
+OCR [40,198] gcd8-Secd
+OCR [40,214] leged16d5
 OCR [40,230] {"level" •
-OCR [39,246] tration i
-OCR [48,262] d46e863"
+OCR [40,246] stration
+OCR [40,263] 719c3e343
 OCR [40,278] {"level" •
 OCR [41,302] , "orchest
-OCR [40,310] ddb-83c24
+OCR [40,310] 8dc-1af71
 OCR [40,326] {"level" •
-OCR [40,342] orchestra
-OCR [40,358] b-83c24d4
+OCR [41,342] "orchestr
+OCR [40,358] dc-1af719
 OCR [40,374] {"level" •
-OCR [40,391] 82-e524-8
+OCR [40,390] 3a-b15d-8
 OCR [40,406] ent" : "88-
 OCR [40,422] etric_typ
 OCR [40,438] {"level" •
@@ -81,81 +82,120 @@ connect-after-enter=False
 click login button at 439,610
 OCR OCR engine lang=en-US
 OCR [136,77] Asiasoft (Window 80Dx6DO)
-OCR [9,160] Epi
 OCR [40,86] {"level
-OCR [40,102] aedd-c7ce
-OCR [40,118] 66ccdc1b8
+OCR [48,102] cd8-Secd
+OCR [40,118] le9ßd16d5
 OCR [49,134] "level" •
+OCR [9,160] Epi
 OCR [48,166] 3", "trac
 OCR [40,182] {"level" •
-OCR [40,198] edd-c7cec
-OCR [40,214] 6ccdc1b85
+OCR [40,198] gcd8-Secd
+OCR [40,214] leged16d5
 OCR [40,230] {"level" •
-OCR [39,246] tration i
-OCR [48,262] d46e863"
+OCR [40,246] stration
+OCR [40,263] 719c3e343
 OCR [40,278] {"level" •
 OCR [41,302] , "orchest
-OCR [40,310] ddb-83c24
+OCR [40,310] 8dc-1af71
 OCR [40,326] {"level" •
-OCR [40,342] orchestra
-OCR [40,358] b-83c24d4
+OCR [41,342] "orchestr
+OCR [40,358] dc-1af719
 OCR [40,374] {"level" •
-OCR [40,391] 82-e524-8
+OCR [40,390] 3a-b15d-8
 OCR [40,406] ent" : "88-
 OCR [40,422] etric_typ
 OCR [40,438] {"level" •
 connect-after-click=False
 STATE alive=True responding=True title='Asiasoft (Window 800x600)' conns=[]
+procmon csv=True
+procmon rows=115846
+PM "QueryOpen" | "D:\a\LC-\LC-\game\app\lccnctNew.dta" | "NAME NOT FOUND" | "" |
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "Desired Access: Generic Read |  Disposition: Open
+PM "CloseFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "" |
+PM "IRP_MJ_CLOSE" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "" |
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "Desired Access: Generic Read |  Disposition: Open
+PM "QueryStandardInformationFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "AllocationSize: 81 | 920
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "Offset: 0 |  Length: 65
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "Offset: 65 | 536
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "END OF FILE" | "Offset: 79 | 042
+PM "CloseFile" | "D:\a\LC-\LC-\game\app\Data\help1.dta" | "SUCCESS" | "" |
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "Desired Access: Generic Read |  Disposition: Open
+PM "CloseFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "" |
+PM "IRP_MJ_CLOSE" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "" |
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "Desired Access: Generic Read |  Disposition: Open
+PM "QueryStandardInformationFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "AllocationSize: 12 | 288
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "Offset: 0 |  Length: 8
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "END OF FILE" | "Offset: 8 | 742
+PM "CloseFile" | "D:\a\LC-\LC-\game\app\Data\Map.dta" | "SUCCESS" | "" |
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\lccnct.dta" | "SUCCESS" | "Desired Access: Generic Read |  Disposition: Open
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\lccnct.dta" | "SUCCESS" | "Offset: 0 |  Length: 59
+PM "CloseFile" | "D:\a\LC-\LC-\game\app\lccnct.dta" | "SUCCESS" | "" |
+PM "QueryOpen" | "D:\a\LC-\LC-\game\app\sl_Euro.dta" | "NAME NOT FOUND" | "" |
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\sl_d.dta" | "NAME NOT FOUND" | "Desired Access: Generic Read |  Disposition: Open
+PM "CreateFile" | "D:\a\LC-\LC-\game\app\sl.dta" | "SUCCESS" | "Desired Access: Generic Read |  Disposition: Open
+PM "ReadFile" | "D:\a\LC-\LC-\game\app\sl.dta" | "SUCCESS" | "Offset: 0 |  Length: 50
+PM "CloseFile" | "D:\a\LC-\LC-\game\app\sl.dta" | "SUCCESS" | "" |
 ---- sniff.log ----
-SNIFF SNIFF listening on 10.1.0.218 for 240s
-SNIFF SNIFF SYN 10.1.0.218:55728 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55729 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55730 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55731 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55732 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55733 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55734 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55735 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55736 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55737 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55738 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55739 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55740 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55741 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55742 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55743 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55744 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55745 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55746 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55747 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55748 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55749 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55750 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55751 -> 140.82.112.23:443
-SNIFF SNIFF SYN 10.1.0.218:55752 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55753 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55754 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55755 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55756 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55757 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55758 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55759 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55760 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55761 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55762 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55763 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55764 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55765 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55766 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55767 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55768 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55769 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55770 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55771 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55772 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55773 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55774 -> 168.63.129.16:80
-SNIFF SNIFF SYN 10.1.0.218:55775 -> 168.63.129.16:80
+SNIFF SNIFF listening on 10.1.0.11 for 240s
+SNIFF SNIFF SYN 10.1.0.11:53655 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53656 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53657 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53658 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53659 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53660 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53661 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53662 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53663 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53664 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53665 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53666 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53667 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53668 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53669 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53670 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53671 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53672 -> 20.75.202.224:443
+SNIFF SNIFF SYN 10.1.0.11:53673 -> 169.254.169.254:80
+SNIFF SNIFF SYN 10.1.0.11:53674 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53675 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53676 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53677 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53678 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53679 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53680 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53681 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53682 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53683 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53684 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53685 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53686 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53687 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53688 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53689 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53690 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53691 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53692 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53693 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53694 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53695 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53696 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53697 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53698 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53699 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53700 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53701 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53702 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53703 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53704 -> 23.37.17.215:443
+SNIFF SNIFF SYN 10.1.0.11:53705 -> 184.28.148.241:443
+SNIFF SNIFF SYN 10.1.0.11:53706 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53707 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53708 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53709 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53710 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53711 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53712 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.11:53713 -> 20.75.202.224:443
 SLDTA 00-00-00-00-00-00-00-00-00-00-00-01-00-00-00-20-00-00-00-46-A7-14-5C-BD-34-95-FE-67-87-B8-EA-21-4F-7F-AD-DD-0B-3C-5C-90-C0-F0-21-41-72-A2-D2-02-22-52
 ---- listener.log ----
 LSN LISTENING 4001
@@ -165,5 +205,5 @@ WIN 'Asiasoft (Window 800x600)' <- Nksp
 WIN 'Windows Input Experience' <- TextInputHost
 **********************
 PowerShell transcript end
-End time: 20261211141736
+End time: 20261211142816
 **********************
