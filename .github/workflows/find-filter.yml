@@ -1,0 +1,53 @@
+name: find-filter
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/find-filter.yml', 'tools/find_isvalidip.py']
+permissions:
+  contents: write
+  actions: read
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+jobs:
+  find:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Extract client and scan Engine.dll
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Host "inno: $_" }
+          $dll = Get-ChildItem game -Recurse -Filter 'Engine.dll' | Select-Object -First 1
+          & python tools/find_isvalidip.py $dll.FullName 2>&1 | Tee-Object -FilePath report/find.log
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 400000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): ip filter scan [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
