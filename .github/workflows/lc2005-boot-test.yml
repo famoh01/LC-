@@ -57,13 +57,25 @@ jobs:
           sudo mariadb lc2005_db < x/server/2005_db.sql || echo "db import rc=$?"
           sudo mariadb lc2005_data < x/server/2005_data.sql || echo "data import rc=$?"
           sudo mariadb -e "SHOW DATABASES; SELECT COUNT(*) AS chars FROM lc2005_db.t_characters; SELECT * FROM lc2005_data.t_clientversion LIMIT 5;"
-      - name: Try to start the servers
+      - name: Start all five processes and report
         run: |
           cd x/server/LastChaos
-          (cd Helper && timeout 60 ./Helper > /tmp/helper.log 2>&1 &) ; sleep 5
-          (cd Connector && timeout 60 ./Connector > /tmp/connector.log 2>&1 &) ; sleep 5
-          (cd GameServer && timeout 60 ./GameServer > /tmp/game.log 2>&1 &) ; sleep 35
-          for f in /tmp/helper.log /tmp/connector.log /tmp/game.log; do
-            echo "== $f"; tail -12 "$f" 2>/dev/null || echo "(no log)"
+          order="Messenger LoginServer Helper Connector GameServer"
+          for d in $order; do
+            ( cd "$d" && chmod +x ./* 2>/dev/null; nohup sh ./start > "/tmp/$d.log" 2>&1 & )
+            sleep 4
           done
-          ss -ltnp | head -20
+          sleep 30
+          python3 - <<'PY'
+          import pathlib
+          def emit(tag, text, limit=2, size=2800):
+              text = str(text).replace('%', '%25').replace('\n', ' | ') if '\n' in str(text) else str(text).replace('%', '%25')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          for name in ('Messenger', 'LoginServer', 'Helper', 'Connector', 'GameServer'):
+              p = pathlib.Path('/tmp/%s.log' % name)
+              text = p.read_text(errors='replace') if p.exists() else '(no log)'
+              lines = [l for l in text.splitlines() if l.strip()][-6:]
+              emit('LOG ' + name, ' | '.join(lines) or '(empty)', limit=1)
+          PY
+          ss -ltn | head -15
