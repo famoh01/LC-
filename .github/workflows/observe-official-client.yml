@@ -32,6 +32,41 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: arena/8225a827-lc
+      - name: Install the VC++ runtimes the client links against
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          Start-Transcript -Path report/runtime.log -Force | Out-Null
+          python -m pip install --quiet pefile 2>&1 | Select-Object -Last 2
+          $urls = @(
+            'https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/vcredist_x86.exe',
+            'https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/vcredist_x64.exe'
+          )
+          foreach ($u in $urls) {
+            $name = Split-Path $u -Leaf
+            try {
+              if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $u -OutFile "dl/$name" -TimeoutSec 600 }
+              Write-Host "got $name $((Get-Item "dl/$name").Length)"
+              $p = Start-Process "dl/$name" -ArgumentList '/q', '/norestart' -Wait -PassThru
+              Write-Host "install $name exit=$($p.ExitCode)"
+            } catch { Write-Host "install $name failed: $($_.Exception.Message)" }
+          }
+          foreach ($dll in @('msvcp100.dll','msvcr100.dll','mfc100.dll','mfc100u.dll')) {
+            foreach ($dir in @("$env:SystemRoot\SysWOW64", "$env:SystemRoot\System32")) {
+              if (Test-Path (Join-Path $dir $dll)) { Write-Host "present $dir\$dll" }
+            }
+          }
+          if (!(Test-Path "$env:SystemRoot\SysWOW64\msvcp100.dll")) {
+            Write-Host 'fallback: extracting the DLLs from the redistributable'
+            try {
+              Invoke-WebRequest -Uri 'https://lckb.sutz.dev/files/index.php?download=Other%2FVisual-C-Runtimes-All-in-One-Feb-2024.zip' -OutFile dl/vcr.zip -TimeoutSec 900
+              7z x dl/vcr.zip -odl/vcr -y | Out-Null
+              Get-ChildItem dl/vcr -Recurse -Filter '*2010*' | Select-Object -First 20 -ExpandProperty FullName | ForEach-Object { Write-Host "vcr: $_" }
+            } catch { Write-Host "fallback failed: $($_.Exception.Message)" }
+          }
+          Stop-Transcript | Out-Null
+
       - name: Launch the official client and record what happens
         shell: pwsh
         timeout-minutes: 110
@@ -66,6 +101,7 @@ jobs:
             if ((Split-Path $bin -Leaf) -ieq 'Bin') { $root = Split-Path $bin -Parent }
             Write-Host "bin=$bin root=$root files=$((Get-ChildItem $root -Recurse -File).Count)"
             # country = 3 (ไทย) ใน ps.dat ถ้ามี
+            & python tools/check_imports.py $bin 2>&1 | ForEach-Object { Write-Host "IMPORTS $_" }
             $ps = Get-ChildItem $root -Filter 'ps.dat' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($ps) {
               $tmp = [string]$ps.FullName + '.tmp'
