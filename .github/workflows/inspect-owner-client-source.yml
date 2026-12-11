@@ -1,0 +1,78 @@
+name: inspect-owner-client-source
+# ตรวจซอร์สไคลเอนต์จริงของผู้ใช้ (lastchaos-source-client-november-2018.zip) แล้วเก็บเป็น artifact ไว้ build
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/inspect-owner-client-source.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Download the owner's client source
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/AQQwlPzTQeVS
+          TRANSFER_ITEM: lastchaos-source-client-november-2018 (1).zip
+          OUT_PATH: /tmp/owner.zip
+        run: |
+          set +e
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1
+          echo "rc=$?"
+          tail -c 1200 /tmp/dl.txt
+          sha256sum /tmp/owner.zip || true
+      - name: Report the source layout
+        run: |
+          python3 - <<'PY'
+          import collections, pathlib, re, zipfile
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+
+          z = zipfile.ZipFile('/tmp/owner.zip')
+          names = [n.replace('\\', '/') for n in z.namelist() if not n.endswith('/')]
+          emit('COUNT', '%d files, %.1f MB uncompressed' % (len(names), sum(z.getinfo(n).file_size for n in z.namelist())/1048576), limit=1)
+          roots = collections.Counter(n.split('/')[0] for n in names)
+          emit('ROOTS', ', '.join('%s:%d' % (k, v) for k, v in roots.most_common(20)))
+          slns = [n for n in names if n.lower().endswith(('.sln', '.vcxproj', '.vcproj'))]
+          emit('PROJECTS', ' | '.join(slns[:60]), limit=3)
+          heads = [n for n in names if re.search(r'(define_[a-z]+\.h|localdefine\.h|commondef\.h|globals?definition\.h)$', n, re.I)]
+          emit('HEADERS', ' | '.join(heads[:20]), limit=1)
+          for h in heads[:6]:
+              data = z.read(h)[:4000]
+              text = data.decode('utf-8', 'replace')
+              hits = [l.strip() for l in text.splitlines() if re.search(r'(THAI|THAILAND|G_THAI|USA|KOREA|NATION|define)', l, re.I)][:12]
+              emit('HDR ' + h, ' | '.join(hits), limit=2)
+          # ไฟล์สำคัญที่บอกว่ารุ่นนี้ตรงกับข้อมูลของผู้ใช้
+          for key in ('engine/secure/filesecure.cpp', 'engine/interface/uimanager.cpp', 'engine/world/worlddata.cpp'):
+              hits = [n for n in names if n.lower().endswith(key)]
+              emit('HAVE ' + key, ' | '.join(hits[:3]) or 'missing', limit=1)
+          for probe in ('20141219', 'G_THAI', 'Help1.dta', 'strClient'):
+              found = []
+              for n in names:
+                  if n.lower().endswith(('.cpp', '.h')) and z.getinfo(n).file_size < 400000:
+                      try:
+                          if probe.encode() in z.read(n):
+                              found.append(n)
+                      except Exception:
+                          pass
+                  if len(found) >= 6:
+                      break
+              emit('PROBE ' + probe, ' | '.join(found[:6]) or 'not found', limit=1)
+          # บันทึกซอร์สเป็น artifact ไว้ build ต่อ
+          pathlib.Path('/tmp/owner.zip').rename('/tmp/client-source.zip')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: owner-client-source
+          path: /tmp/client-source.zip
+          retention-days: 14
