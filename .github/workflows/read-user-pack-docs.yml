@@ -1,0 +1,47 @@
+name: read-user-pack-docs
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/read-user-pack-docs.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: orig-client-pack
+          path: pack
+          run-id: '48704199411'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Print the user pack instructions
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+          zips = list(pathlib.Path('pack').rglob('*.zip'))
+          print('ZIPCOUNT', len(zips))
+          z = zipfile.ZipFile(zips[0])
+          names = z.namelist()
+          print('ENTRIES', len(names))
+          for target in names:
+              low = target.lower()
+              if low.endswith(('.md', '.ps1', '.bat', '.txt', '.ini', '.cfg')) and z.getinfo(target).file_size < 60000:
+                  try:
+                      text = z.read(target).decode('utf-8', 'replace')
+                  except Exception as exc:
+                      print('READFAIL', target, exc); continue
+                  print('=== FILE', target, z.getinfo(target).file_size)
+                  for i in range(0, len(text), 2800):
+                      chunk = text[i:i+2800].replace('%', '%25').replace('\r', '')
+                      for line in chunk.split('\n'):
+                          if line.strip():
+                              print('::notice::' + line.strip()[:3000])
+              if low.endswith('.dll') and 'engine' in low:
+                  print('ENGINE', target, z.getinfo(target).file_size)
+          PY
