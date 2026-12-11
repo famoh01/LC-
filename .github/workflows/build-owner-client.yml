@@ -33,6 +33,11 @@ jobs:
           $zip = Get-ChildItem dl/src -Filter '*.zip' -File -Recurse | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath src -Force
           Get-ChildItem src | Select-Object -ExpandProperty Name
+      - name: Install parser generators
+        shell: pwsh
+        run: |
+          choco install -y --no-progress winflexbison3 | Out-Null
+          Get-Command win_bison, win_flex, bison, flex -ErrorAction SilentlyContinue | Select-Object Name, Source
       - uses: microsoft/setup-msbuild@v2
       - uses: ilammy/msvc-dev-cmd@v1
         with:

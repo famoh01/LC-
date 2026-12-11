@@ -42,7 +42,7 @@ if (!$sln) { throw 'ไม่พบโซลูชันของไคลเอ
 Write-Host "== solution: $($sln.FullName)"
 Anno 'CONFIGS' ((Select-String -Path $sln.FullName -Pattern '=\s*(Debug|Release|[A-Za-z]+Release)\|' -AllMatches).Matches.Value -join ' | ')
 
-$configs = @('LCRelease', 'Release', 'ClientRelease', 'RRelease')
+$configs = @('FinalRelease', 'Release')
 $ok = $false
 foreach ($cfg in $configs) {
     $log = Join-Path $logDir ("build-$cfg.log")
@@ -54,6 +54,27 @@ foreach ($cfg in $configs) {
     if ($rc -eq 0) { $ok = $true; break }
     $hits = Select-String -Path $log -Pattern 'error [A-Z]+[0-9]+|error MSB|fatal error' -AllMatches | Select-Object -First 6
     Anno 'ERR' (($hits | ForEach-Object { $_.Line.Trim() }) -join ' | ')
+}
+if (!$ok) {
+    Write-Host '== ลองคอมไพล์เฉพาะโปรเจกต์ที่ต้องใช้ (Engine/EntitiesMP/GameMP/Nksp)'
+    $targets = @('Engine\Engine_2010.vcxproj', 'EntitiesMP\EntitiesMP_2010.vcxproj',
+                 'GameMP\GameMP_2010.vcxproj', 'Nksp\Nksp_2010.vcxproj', 'Classes\Classes_2010.vcxproj')
+    foreach ($cfg in @('FinalRelease', 'Release')) {
+        $allok = $true
+        foreach ($t in $targets) {
+            $proj = Join-Path $root $t
+            if (!(Test-Path $proj)) { Write-Host "ข้าม (ไม่มี): $t"; continue }
+            $log = Join-Path $logDir ("proj-" + (Split-Path $t -Leaf) + "-$cfg.log")
+            & msbuild $proj /m /nologo /v:m "/p:Configuration=$cfg" "/p:Platform=$Platform" /p:PlatformToolset=v142 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false 2>&1 |
+                Tee-Object -FilePath $log | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) {
+                $allok = $false
+                $hits = Select-String -Path $log -Pattern 'error [A-Z]+[0-9]+|error MSB' -AllMatches | Select-Object -First 4
+                Anno 'ERR' ((Split-Path $t -Leaf) + ': ' + (($hits | ForEach-Object { $_.Line.Trim() }) -join ' | '))
+            }
+        }
+        if ($allok) { $ok = $true; break }
+    }
 }
 if (!$ok) { throw 'คอมไพล์ไม่ผ่านทุก configuration' }
 
