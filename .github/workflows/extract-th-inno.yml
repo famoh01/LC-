@@ -1,0 +1,54 @@
+name: extract-th-inno
+# แตกตัวติดตั้ง Inno Setup ของไคลเอนต์ไทยทางการ แล้วเทียบไฟล์กับข้อมูลผู้ใช้
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/extract-th-inno.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and extract with innoextract
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full innoextract >/dev/null
+          mkdir -p dl x
+          curl -fL --retry 3 -o dl/th.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          7z x -y -ox/th dl/th.zip >/dev/null
+          EXE=$(find x/th -maxdepth 2 -iname '*.exe' | head -1)
+          echo "installer: $EXE"
+          innoextract --version
+          innoextract -e -d x/th/out -s "$EXE" 2>&1 | tail -5
+          find x/th/out -maxdepth 2 | head -20
+      - name: Compare with the owner's data
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/th/out')
+          files = [p for p in root.rglob('*') if p.is_file()]
+          emit('SUMMARY', '%d files %.1f MB' % (len(files), sum(p.stat().st_size for p in files)/1048576), limit=1)
+          for name in ('nksp.exe','engine.dll','entitiesmp.dll','gamemp.dll','shaders.dll','cwebpage.dll','sl.dta'):
+              hits = [p for p in files if p.name.lower() == name]
+              emit('BIN ' + name, ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in hits[:3]) or 'missing', limit=1)
+          known = {'npchelp_th.lod': 12311, 'npchelp.lod': 2204, 'mobhelp.lod': 2404, 'itemall.lod': 5024314}
+          for name, expected in known.items():
+              hits = [p for p in files if p.name.lower() == name]
+              info = ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in hits[:3]) or 'missing'
+              match = any(p.stat().st_size == expected for p in hits)
+              emit('DATA ' + name, 'owner=%d match=%s :: %s' % (expected, match, info), limit=1)
+          loc = sorted({str(p.relative_to(root)) for p in files if '/local/' in str(p).lower()})[:15]
+          emit('LOCAL', ' | '.join(loc), limit=2)
+          psd = [p for p in files if p.name.lower() == 'ps.dat']
+          emit('PSDAT', ' | '.join(str(p.relative_to(root)) for p in psd), limit=1)
+          PY
