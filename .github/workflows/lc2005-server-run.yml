@@ -47,7 +47,7 @@ jobs:
           sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 zlib1g:i386 mariadb-server >/dev/null
           find libs -name '*.so*' -type f | while read -r so; do sudo cp -an "$so" /usr/lib/i386-linux-gnu/ 2>/dev/null || true; done
           sudo ldconfig
-          ls /usr/lib/i386-linux-gnu/libstdc++* /usr/lib/i386-linux-gnu/libmysqlclient* 2>/dev/null
+          ls /usr/lib/i386-linux-gnu/ | grep -E 'libstdc\+\+|libmysqlclient' || true
           sudo service mariadb start
           sudo mariadb -e "CREATE DATABASE IF NOT EXISTS lc2005_db; CREATE DATABASE IF NOT EXISTS lc2005_data; CREATE DATABASE IF NOT EXISTS lc2005_user;"
           sudo mariadb lc2005_db < x/server/2005_db.sql || echo "db rc=$?"
@@ -71,4 +71,4 @@ jobs:
               lines = [l for l in text.splitlines() if l.strip()][-4:]
               emit('LOG ' + name, ' | '.join(lines) or '(empty)')
           PY
-          ss -ltn | head -12
+          (ss -ltn || netstat -ltn || true) | head -12
