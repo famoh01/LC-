@@ -10,6 +10,8 @@ param(
     [string]$ServerIp = '127.0.0.1',
     [int]$Port = 4001,
     [int]$Country = 3,
+    [switch]$PatchCountry,
+    [switch]$SkipRuntime,
     [switch]$DryRun
 )
 
@@ -96,6 +98,28 @@ function New-SlDta([string]$ip, [int]$port) {
 }
 
 Write-Step "ติดตั้งไคลเอนต์ทางการลง $root"
+
+# 0) Visual C++ 2010 runtime — ไคลเอนต์ตัวนี้ต้องใช้ MSVCP100.dll ถ้าไม่มีจะขึ้น
+#    "The code execution cannot proceed because MSVCP100.dll was not found"
+if (!$SkipRuntime -and !$DryRun) {
+    $haveRuntime = (Test-Path "$env:SystemRoot\SysWOW64\msvcp100.dll") -or (Test-Path "$env:SystemRoot\System32\msvcp100.dll")
+    if ($haveRuntime) {
+        Write-Ok 'มี Visual C++ 2010 runtime อยู่แล้ว'
+    } else {
+        $url = 'https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/vcredist_x86.exe'
+        $dst = Join-Path $env:TEMP 'vcredist_x86_2010.exe'
+        Write-Host "   กำลังดาวน์โหลด Visual C++ 2010 runtime..."
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -Uri $url -OutFile $dst -UseBasicParsing
+            $p = Start-Process $dst -ArgumentList '/q', '/norestart' -Wait -PassThru
+            Write-Ok "ติดตั้ง runtime แล้ว (exit=$($p.ExitCode)) — ถ้าเกมยังขึ้นว่าไม่พบ DLL ให้รีสตาร์ทเครื่องหนึ่งครั้ง"
+        } catch {
+            Write-Warning "ติดตั้ง runtime อัตโนมัติไม่สำเร็จ: $($_.Exception.Message)"
+            Write-Warning "ให้โหลด vcredist_x86.exe (Visual C++ 2010 SP1 x86) มาลงเองก่อนเปิดเกม"
+        }
+    }
+}
 if (!(Test-Path $payload)) { throw "ไม่พบโฟลเดอร์ payload ข้างสคริปต์" }
 
 # 1) ไบนารี -> Bin\
@@ -116,15 +140,22 @@ Get-ChildItem $payload -File -Filter '*.dta' | ForEach-Object {
     Copy-Item $_.FullName (Join-Path $root $_.Name) -Force
 }
 
-# 3) ตั้งประเทศ = ไทย (3) ให้อ่าน Local\th + ไฟล์ *_th
+# 3) ps.dat — ห้ามแพตช์! ไฟล์ ps.dat ของทางการต้องคงไว้ตามเดิม
+#    (ทดสอบแล้ว: แพตช์ country แล้ว Engine.dll แครช 0xC0000005 ตอนเปิดเกม)
 $ps = Get-ChildItem $root -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
 if ($ps) {
-    $before = Get-PsCountry $ps.FullName
     if (!$DryRun) {
         New-Item -ItemType Directory -Force $backup | Out-Null
         Copy-Item $ps.FullName (Join-Path $backup 'ps.dat.orig') -Force
-        Set-PsCountry $ps.FullName $Country
-        Write-Ok "ps.dat country: $before -> $(Get-PsCountry $ps.FullName)"
+    }
+    if ($PatchCountry) {
+        $before = Get-PsCountry $ps.FullName
+        if (!$DryRun) {
+            Set-PsCountry $ps.FullName $Country
+            Write-Ok "ps.dat country: $before -> $(Get-PsCountry $ps.FullName) (เปิดด้วย -PatchCountry เท่านั้น)"
+        }
+    } else {
+        Write-Ok "ps.dat คงของทางการไว้ ($(Get-PsCountry $ps.FullName))"
     }
 } else {
     Write-Warning 'ไม่พบ ps.dat — เกมจะสร้างใหม่เองตอนเปิดครั้งแรก'
@@ -143,9 +174,10 @@ if (!$DryRun) {
     $bat = @(
         '@echo off',
         'chcp 65001 >nul',
-        'cd /d "%~dp0Bin"',
-        'if not exist Nksp.exe (echo ไม่พบ Bin\Nksp.exe & pause & exit /b 1)',
-        'start "" "Nksp.exe" fkzktlfgod!'
+        'cd /d "%~dp0"',
+        'if not exist "Bin\Nksp.exe" (echo ไม่พบ Bin\Nksp.exe & pause & exit /b 1)',
+        'start "" "Bin\Nksp.exe" fkzktlfgod!',
+        'rem ห้ามใช้ LC.exe หรือ Launch_Game.exe — ตัวนั้นบังคับ Easy Anti-Cheat'
     ) -join "`r`n"
     [System.IO.File]::WriteAllText((Join-Path $root 'เล่นเกม.bat'), $bat + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
     Write-Ok "เล่นเกม.bat"

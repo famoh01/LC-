@@ -79,12 +79,9 @@ jobs:
             foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
             [System.IO.File]::WriteAllBytes((Join-Path $root 'sl.dta'), $dta.ToArray())
             if (Test-Path (Join-Path $bin 'sl.dta')) { [System.IO.File]::WriteAllBytes((Join-Path $bin 'sl.dta'), $dta.ToArray()) }
-            # เก็บแพ็กเก็ตเพื่อดูว่าไคลเอนต์พยายามต่อไปที่ไหน
-            try {
-              Start-Process pktmon -ArgumentList @('filter','remove') -Wait -NoNewWindow | Out-Null
-              Start-Process pktmon -ArgumentList @('start','--capture','--pkt-size','128','--file','report/pkt.etl') -Wait -NoNewWindow | Out-Null
-              Write-Host 'pktmon started'
-            } catch { Write-Host "pktmon failed: $($_.Exception.Message)" }
+            # ดักแพ็กเก็ต TCP (raw socket) เพื่อดูว่าไคลเอนต์พยายามต่อไปที่ไหน
+            $sniffer = Start-Process python -ArgumentList @('tools/sniff_tcp.py','240') -RedirectStandardOutput report/sniff.log -RedirectStandardError report/sniff.err -PassThru -NoNewWindow
+            Start-Sleep -Seconds 3
             $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','900') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
             Start-Sleep -Seconds 2
             $shot = {
@@ -184,17 +181,11 @@ jobs:
             Write-Host "STATE alive=$(!$proc.HasExited) responding=$($proc.Responding) title='$($proc.MainWindowTitle)' conns=[$connInfo]"
             Start-Sleep -Seconds 5
             & $shot 'e_final'
-            try {
-              Start-Process pktmon -ArgumentList @('stop') -Wait -NoNewWindow | Out-Null
-              Start-Process pktmon -ArgumentList @('etl2txt','report/pkt.etl','-o','report/pkt.txt') -Wait -NoNewWindow | Out-Null
-              Write-Host "pkt=$(Test-Path report/pkt.txt)"
-              if (Test-Path report/pkt.txt) {
-                $all = Get-Content report/pkt.txt
-                Write-Host "pkt-lines=$($all.Count)"
-                $flow = $all | Where-Object { $_ -match 'IP-1 \d+\.\d+' } | Select-Object -First 40
-                $flow | ForEach-Object { Write-Host "PKT $_" }
-              }
-            } catch { Write-Host "pktmon stop failed: $($_.Exception.Message)" }
+            if (!$sniffer.HasExited) { Stop-Process -Id $sniffer.Id -Force -ErrorAction SilentlyContinue }
+            Write-Host '---- sniff.log ----'
+            if (Test-Path report/sniff.log) { Get-Content report/sniff.log | ForEach-Object { Write-Host "SNIFF $_" } }
+            if (Test-Path report/sniff.err) { Get-Content report/sniff.err | Select-Object -First 5 | ForEach-Object { Write-Host "SNIFFERR $_" } }
+            Write-Host ("SLDTA " + [BitConverter]::ToString([System.IO.File]::ReadAllBytes((Join-Path $root 'sl.dta'))))
             Write-Host '---- listener.log ----'
             if (Test-Path report/listener.log) { Get-Content report/listener.log | ForEach-Object { Write-Host "LSN $_" } }
             $log = Get-ChildItem $root -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
