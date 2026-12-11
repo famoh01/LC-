@@ -1,0 +1,51 @@
+name: find-gamemp
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/find-gamemp.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SRC_URL: 'https://lckb.sutz.dev/files/index.php?download=Source%2FUntouched%20Last%20Chaos%20client%20source%2Flastchaos-source-client-november-2018.zip'
+jobs:
+  find:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Locate the provider start and the country enum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl, srcx, diag | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/src.zip)) { Invoke-WebRequest -Uri $env:SRC_URL -OutFile dl/src.zip -TimeoutSec 3600 }
+          7z x dl/src.zip -osrcx -y | Out-Null
+          $root = (Get-ChildItem srcx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Engine') } | Select-Object -First 1).FullName
+          $out = New-Object System.Collections.Generic.List[string]
+          $out.Add("ROOT $root")
+          Get-ChildItem (Join-Path $root 'Engine') -Directory | ForEach-Object { $out.Add("DIR Engine/$($_.Name)") }
+          $all = Get-ChildItem $root -Recurse -Include *.cpp, *.h -ErrorAction SilentlyContinue
+          $out.Add("FILES $($all.Count)")
+          foreach ($pat in @('PreNewGame', 'START_NEW_GAME|StartNewGame', 'THAILAND')) {
+            $out.Add("=== pattern $pat")
+            $hits = $all | Select-String -Pattern $pat -List -ErrorAction SilentlyContinue | Select-Object -First 12
+            foreach ($hh in $hits) { $out.Add("  $($hh.Path.Substring($root.Length + 1))") }
+          }
+          $out | Set-Content diag/gamemp2.txt -Encoding utf8
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): gamemp locations [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
