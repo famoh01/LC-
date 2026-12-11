@@ -35,19 +35,19 @@ jobs:
       - name: Copy the login and network sources
         run: |
           set -e
-          root=$(dirname "$(find dl/x -name 'CommunicationInterface.cpp' | head -1)")
-          base=$(dirname "$(dirname "$root")")
-          echo "root=$root base=$base" | tee diag/src-paths.txt
+          root=$(find dl/x -type d -name Network -path '*Engine*' | head -1)
+          eng=$(dirname "$root")
+          echo "root=$root eng=$eng" | tee diag/src-paths.txt
           mkdir -p diag/src
-          for pattern in 'Network/CommunicationInterface.*' 'Network/CNetwork.*' 'Network/TcpIpConnection.*' 'Network/MessageDispatcher.*' 'Login/*' 'Interface/UILogin*' 'Interface/UISelectServer.*' 'Interface/UISelChar.*' 'GameDataManager/*'; do
-            for f in $base/$pattern; do
+          for d in "$root" "$eng/Contents/Login" "$eng/Interface" "$eng/GameDataManager"; do
+            [ -d "$d" ] || continue
+            for f in "$d"/*.cpp "$d"/*.h; do
               [ -f "$f" ] || continue
               cp "$f" "diag/src/$(basename "$f")"
             done
           done
-          # ไฟล์ Nksp ที่จัดการ command line
-          find dl/x -name 'Nksp.cpp' -o -name 'CmdLine.cpp' | head -5 | while read f; do cp "$f" "diag/src/$(basename "$f")"; done
-          ls -l diag/src | head -40
+          find dl/x -maxdepth 6 -name 'Nksp.cpp' -o -maxdepth 6 -name 'CmdLine.cpp' | while read f; do cp "$f" "diag/src/$(basename "$f")"; done
+          ls diag/src | wc -l
           du -sh diag/src
       - name: Record the key answers
         run: |
