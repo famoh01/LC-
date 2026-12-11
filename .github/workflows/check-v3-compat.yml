@@ -1,0 +1,90 @@
+name: check-v3-compat
+# ตรวจว่าแพ็กที่ผู้ใช้อัปกลับมา (v3) เหมือนของเราไบต์ต่อไบต์ไหม + เข้ากันได้กับเซิร์ฟเวอร์ 2018 แค่ไหน
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/check-v3-compat.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Download the pack the user re-uploaded
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/jb_oK2RAFuy3
+          TRANSFER_ITEM: LastChaos_TH2018_Client_Ready_v3.zip
+          OUT_PATH: /tmp/user.zip
+        run: |
+          set +e
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1
+          echo "download rc=$?"
+          sha256sum /tmp/user.zip || true
+      - name: Compare and inspect
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, re, struct, zipfile
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+
+          path = pathlib.Path('/tmp/user.zip')
+          expect = '2c5c5ee32e6fae269cbe2a97659e6cf67dc209a79483c912fe37a66bbc30d878'
+          digest = hashlib.sha256(path.read_bytes()).hexdigest()
+          emit('SHA', 'file=%s expected=%s identical=%s size=%d' % (digest, expect, digest == expect, path.stat().st_size), limit=1)
+
+          z = zipfile.ZipFile(path)
+          names = [n for n in z.namelist() if not n.endswith('/')]
+          emit('FILES', '%d files | %s' % (len(names), ' | '.join(names)), limit=4)
+
+          def read(name):
+              for n in names:
+                  if n.lower().endswith(name.lower()):
+                      return z.read(n)
+              return None
+
+          engine = read('payload/Engine.dll')
+          if engine:
+              emit('ENGINE', 'size=%d has_20141219=%s has_thai_postfix=%s' % (
+                  len(engine), b'20141219' in engine,
+                  b'th' in engine and b'Local\\\\' in engine), limit=1)
+              vers = sorted({m.decode() for m in re.findall(rb'20[0-9]{6}', engine)})
+              emit('VERSIONS', ' | '.join(vers[:20]), limit=1)
+
+          for name in ('payload/Data/ItemAll.lod', 'payload/Data/ItemAll_th.lod'):
+              data = read(name)
+              if data:
+                  count, second = struct.unpack_from('<ii', data, 0)
+                  emit('ITEMALL', '%s size=%d count=%d second=%d' % (name, len(data), count, second), limit=1)
+
+          for name in ('sl.dta', 'payload/sl.dta'):
+              data = read(name)
+              if not data:
+                  continue
+              key, = struct.unpack_from('<i', data, 7)
+              length, = struct.unpack_from('<i', data, 12)
+              body = bytearray()
+              k = 0
+              for byte in data[16:16 + length - 1]:
+                  body.append((byte - k) & 0xFF)
+                  k = byte
+              emit('SLDTA', '%s -> %s' % (name, body.decode('latin-1')), limit=1)
+
+          nksp = read('payload/Nksp.exe')
+          if nksp:
+              emit('NKSP', 'size=%d PE=%s' % (len(nksp), nksp[:2] == b'MZ'), limit=1)
+          variants = read('th_variants.json')
+          if variants:
+              emit('VARIANTS', 'bytes=%d' % len(variants), limit=1)
+          for doc in [n for n in names if n.lower().endswith('.md') or n.lower().endswith('.bat') or n.lower().endswith('.ps1')]:
+              emit('DOC', doc, limit=1)
+          PY
