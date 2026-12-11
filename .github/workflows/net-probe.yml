@@ -59,7 +59,7 @@ jobs:
             Copy-Item $psPath report/ps-original.dat -Force
             # IP ที่จะใช้ทดสอบ (ผูกไว้บนการ์ดเน็ตเพื่อให้ต่อเข้าเครื่องตัวเองได้)
             $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
-            foreach ($ip in @('61.90.1.1','10.1.90.10','123.127.98.150','202.183.1.1')) {
+            foreach ($ip in @('61.90.1.1','10.1.90.10','202.183.1.1','103.251.1.1')) {
               & netsh interface ipv4 add address name="$nic" $ip 255.255.255.0 2>&1 | Out-Null
             }
             Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { Write-Host "ip $($_.IPAddress)" }
@@ -80,11 +80,10 @@ jobs:
               }
             }
             $cases = @(
-              @{ id='c25_retail';    country=25; ip='103.4.158.227';  port=5010 },
-              @{ id='c25_korea';     country=25; ip='123.127.98.150'; port=4001 },
-              @{ id='c03_thai';      country=3;  ip='61.90.1.1';      port=4001 },
-              @{ id='c00_qa';        country=0;  ip='10.1.90.10';     port=4001 },
-              @{ id='c03_qa';        country=3;  ip='10.1.90.10';     port=4001 }
+              @{ id='k1_qa';       country=25; ip='10.1.90.10';    port=4001 },
+              @{ id='k2_thai61';   country=25; ip='61.90.1.1';     port=4001 },
+              @{ id='k3_thai202';  country=25; ip='202.183.1.1';   port=4001 },
+              @{ id='k4_thai103';  country=25; ip='103.251.1.1';   port=4001 }
             )
             foreach ($c in $cases) {
               Write-Host "===== $($c.id) country=$($c.country) addr=$($c.ip):$($c.port) ====="
