@@ -1,0 +1,112 @@
+name: overwrite-with-original-client
+# ใช้ชุดไคลเอนต์ตัวเดิมจาก zip ของผู้ใช้ (01_CLIENT...) วางทับทั้งโฟลเดอร์เกม ไม่ใช้ทริกแปลงข้อมูลใด ๆ
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/overwrite-with-original-client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: orig-client-pack
+          path: dl/pack
+          run-id: '48704199411'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Overwrite the game with the original client folder and launch it
+        shell: pwsh
+        timeout-minutes: 80
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $pack = Get-ChildItem dl/pack -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $pack.FullName -opack -y | Out-Null
+          $clientDir = Get-ChildItem pack -Directory -Recurse | Where-Object { $_.Name -like '01_CLIENT*' } | Select-Object -First 1
+          if (!$clientDir) { throw 'client folder not found' }
+          Write-Output ('::notice::CLIENTDIR ' + $clientDir.FullName)
+          $tree = (Get-ChildItem $clientDir.FullName -Recurse -File | ForEach-Object { $_.FullName.Substring($clientDir.FullName.Length) }) -join ' | '
+          foreach ($i in 0..([Math]::Ceiling($tree.Length / 3000)) ) { if ($i * 3000 -lt $tree.Length) { Write-Output ('::notice::TREE ' + $tree.Substring($i * 3000, [Math]::Min(3000, $tree.Length - $i * 3000))) } }
+          robocopy $clientDir.FullName $game /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+          Write-Output ('::notice::COPIED ' + ((Get-ChildItem $game -Directory | Select-Object -ExpandProperty Name) -join ','))
+          $exePath = Join-Path $game 'Bin\Nksp.exe'
+          if (!(Test-Path $exePath)) {
+            $found = Get-ChildItem $game -Filter 'Nksp.exe' -Recurse -File | Select-Object -First 1
+            if ($found) { $exePath = $found.FullName } else { throw 'Nksp.exe missing after overwrite' }
+          }
+          Write-Output ('::notice::EXE ' + $exePath + ' size=' + (Get-Item $exePath).Length)
+          $attempts = @(
+            @{ label = 'arg'; args = 'fkzktlfgod!' },
+            @{ label = 'noarg'; args = '' }
+          )
+          foreach ($attempt in $attempts) {
+            $binDir = Split-Path $exePath -Parent
+            $proc = if ($attempt.args) { Start-Process $exePath -ArgumentList $attempt.args -WorkingDirectory $binDir -PassThru } else { Start-Process $exePath -WorkingDirectory $binDir -PassThru }
+            $dialogs = New-Object System.Collections.Generic.List[string]
+            for ($i = 0; $i -lt 60; $i++) {
+              Start-Sleep -Seconds 3
+              if ($proc.HasExited) { break }
+              $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $proc.Id)
+              if (($texts -join ' ') -match '#32770') {
+                $static = ((($texts | Where-Object { $_ -match 'Static' }) -join ' ') -replace 'CHILD\[Static\]', '').Trim()
+                if ($static.Length -gt 130) { $static = $static.Substring(0, 130) }
+                $dialogs.Add($static)
+                & pwsh -NoProfile -File tools/win/click_ok.ps1 -ProcessId $proc.Id | Out-Null
+                Start-Sleep -Seconds 4
+              }
+              if ($dialogs.Count -ge 8) { break }
+            }
+            $proc.Refresh()
+            if ($proc.HasExited) {
+              $state = 'exited 0x{0:X}' -f $proc.ExitCode
+            } else {
+              $state = "ALIVE responding=$($proc.Responding) title='$($proc.MainWindowTitle)'"
+              Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+              try {
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $graphics = [Drawing.Graphics]::FromImage($bitmap)
+                $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bitmap.Save((Join-Path (Resolve-Path report).Path ('screen-' + $attempt.label + '.png')), [Drawing.Imaging.ImageFormat]::Png)
+                $graphics.Dispose(); $bitmap.Dispose()
+              } catch { }
+            }
+            Write-Output ('::notice::TRY ' + $attempt.label + ' -> ' + $state + ' dialogs=' + $dialogs.Count)
+            foreach ($d in ($dialogs | Select-Object -First 8)) { Write-Output ('::notice::DLG ' + $attempt.label + ': ' + $d.Replace('%','%25')) }
+            $dialogs | Out-File ('report/dialogs-' + $attempt.label + '.txt') -Encoding utf8
+            $logs = Get-ChildItem $game -Include 'Nksp.log','*.log' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 6
+            foreach ($lg in $logs) { Copy-Item $lg.FullName ('report/' + $attempt.label + '-' + $lg.Name) -Force }
+            $tailLog = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($tailLog) {
+              $tail = ((Get-Content $tailLog.FullName -Tail 12) -join ' | ')
+              if ($tail.Length -gt 1100) { $tail = $tail.Substring($tail.Length - 1100) }
+              Write-Output ('::notice::LOG ' + $attempt.label + ': ' + $tail.Replace('%','%25'))
+            }
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 3 }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-original-overwrite-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
