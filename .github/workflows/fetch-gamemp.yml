@@ -1,0 +1,59 @@
+name: fetch-gamemp
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/fetch-gamemp.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SRC_URL: 'https://lckb.sutz.dev/files/index.php?download=Source%2FUntouched%20Last%20Chaos%20client%20source%2Flastchaos-source-client-november-2018.zip'
+jobs:
+  fetch:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Extract GameMP and grep the provider start
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl, srcx, diag | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/src.zip)) { Invoke-WebRequest -Uri $env:SRC_URL -OutFile dl/src.zip -TimeoutSec 3600 }
+          7z x dl/src.zip -osrcx -y | Out-Null
+          $root = (Get-ChildItem srcx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Engine') } | Select-Object -First 1).FullName
+          Write-Host "src root=$root"
+          $out = New-Object System.Collections.Generic.List[string]
+          $files = @()
+          $files += Get-ChildItem (Join-Path $root 'Engine\GameMP') -Recurse -Include *.cpp, *.h -ErrorAction SilentlyContinue
+          $files += Get-ChildItem (Join-Path $root 'Engine\Base') -Recurse -Include GlobalDefinition.h -ErrorAction SilentlyContinue
+          $files += Get-ChildItem (Join-Path $root 'Engine\Network') -Recurse -Include *.cpp, *.h -ErrorAction SilentlyContinue
+          Write-Host "files=$($files.Count)"
+          foreach ($f in $files) {
+            if ($f.Name -eq 'GlobalDefinition.h') {
+              Select-String -Path $f.FullName -Pattern 'KOREA|THAILAND|GERMANY|enum' -ErrorAction SilentlyContinue | Select-Object -First 40 | ForEach-Object { $out.Add("$($f.Name):$($_.LineNumber): $($_.Line)") }
+              continue
+            }
+            Select-String -Path $f.FullName -Pattern 'PreNewGame|StartProviderFromName|StartProvider_t|StartProvider_TCPIP|net_strProvider|NET_PROVIDER' -ErrorAction SilentlyContinue | ForEach-Object { $out.Add("$($f.Directory.Name)/$($f.Name):$($_.LineNumber): $($_.Line.Trim())") }
+          }
+          $out | Set-Content diag/gamemp-answers.txt -Encoding utf8
+          Write-Host "lines=$($out.Count)"
+          Copy-Item (Join-Path $root 'Engine\GameMP\Game.cpp') diag/Game.cpp -ErrorAction SilentlyContinue
+          Get-ChildItem diag/Game.cpp -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "Game.cpp=$($_.Length)" }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          if ((Test-Path diag/Game.cpp) -and ((Get-Item diag/Game.cpp).Length -gt 300000)) { Remove-Item diag/Game.cpp }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): gamemp greps [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
