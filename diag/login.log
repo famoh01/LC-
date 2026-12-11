@@ -1,0 +1,114 @@
+**********************
+PowerShell transcript start
+Start time: 20261211133826
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\30899eb0-2d31-4fad-83c3-38c9ab212e95.ps1'
+Process ID: 1612
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+pid=1372
+hwnd=197054 title='gamigo AG'
+rect=109,69,915,698
+OCR OCR engine lang=en-US
+OCR [21,42] Recyc
+OCR [148,63] Asiasoft (Window 800* 600)
+OCR [51,69] {"level .
+OCR [50,83] a2bd-cebfl.o.2.l
+OCR [58,102] 5Øecfa2d
+OCR [65,117] level":
+OCR [42,130] -n_id": "f4
+OCR [48,149] 5b", "trac
+OCR [48,165] {"level
+OCR [47,184] a 2 bd- cebf
+OCR [54,198] 5eecfa2d
+OCR [46,213] {"level":
+OCR [45,230] stration
+OCR [44,246] 843717asb
+OCR [44,261] {"level":
+OCR [44,277] "orchestr
+OCR [43,294] aa-4eee43
+OCR [43,309] {"level":
+OCR [43,333] , "orchest
+OCR [41,344] a -4eØØ4
+OCR [41,357] {"level":
+OCR [40,374] 3-0484-84
+OCR [65,392] : "00-2
+OCR [47,405] ric_type
+SCREEN a_login_screen saved
+appactivate=True
+typed the credentials
+OCR OCR engine lang=en-US
+OCR [136,77] Asiasoft (Window 80Dx6DO)
+OCR [9,160] Epi
+OCR [40,86] {"level
+OCR [40,102] a2bd - cßbf
+OCR [24,112] EP45ßecfa2d
+OCR [49,134] "level" •
+OCR [40,166] 5b", "trac
+OCR [40,182] {"level" •
+OCR [40,198] a2bd - cßbf
+OCR [48,214] Sßecfa2d
+OCR [40,230] {"level" •
+OCR [40,246] stration
+OCR [40,262] 843717a5b
+OCR [40,278] {"level" •
+OCR [41,294] "orchestr
+OCR [40,311] oa-4eßß43
+OCR [40,326] {"level" •
+OCR [41,350] , "orchest
+OCR [40,359] aea-4eßß4
+OCR [40,374] {"level" •
+OCR [40,391] 8-8484-84
+OCR [40,406] nt": "88-2
+OCR [48,422] ri c _ type
+OCR [40,438] {"level" •
+connect-after-enter=False
+click login button at 496,660
+OCR OCR engine lang=en-US
+OCR [136,77] Asiasoft (Window 80Dx6DO)
+OCR [9,160] Epi
+OCR [40,86] {"level
+OCR [40,102] a2bd - cßbf
+OCR [24,112] EP45ßecfa2d
+OCR [49,134] "level" •
+OCR [40,166] 5b", "trac
+OCR [40,182] {"level" •
+OCR [40,198] a2bd - cßbf
+OCR [48,214] Sßecfa2d
+OCR [40,230] {"level" •
+OCR [40,246] stration
+OCR [40,262] 843717a5b
+OCR [40,278] {"level" •
+OCR [41,294] "orchestr
+OCR [40,311] oa-4eßß43
+OCR [40,326] {"level" •
+OCR [41,350] , "orchest
+OCR [40,359] aea-4eßß4
+OCR [40,374] {"level" •
+OCR [40,391] 8-8484-84
+OCR [40,406] nt": "88-2
+OCR [48,422] ri c _ type
+OCR [40,438] {"level" •
+connect-after-click=False
+STATE alive=True responding=True title='Asiasoft (Window 800x600)' conns=[]
+---- listener.log ----
+LSN LISTENING 4001
+no Nksp.log
+WIN 'C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' <- hosted-compute-agent
+WIN 'Asiasoft (Window 800x600)' <- Nksp
+WIN 'Windows Input Experience' <- TextInputHost
+**********************
+PowerShell transcript end
+End time: 20261211134006
+**********************
