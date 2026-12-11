@@ -1,0 +1,115 @@
+name: verify-client-country3
+# ค่า g_iCountry = 3 คือค่าที่ไคลเอนต์หาชุดข้อความ (strClient) ในข้อมูลชุดนี้เจอ
+# รอบนี้: ตั้งค่า 3 แล้วกด OK ให้ไดอะล็อกที่ไม่ fatal อัตโนมัติ แล้วดูว่าไปถึงหน้าล็อกอินไหม
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/verify-client-country3.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: windows-2022
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install, set country, launch and dismiss dialogs
+        shell: pwsh
+        timeout-minutes: 55
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          $binaries = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' | Where-Object { $_.FullName -notlike '*\Data\*' -and $_.FullName -notlike '*\flat\*' })
+          $itemLods = @(Get-ChildItem payload -Recurse -File -Include 'ItemAll*.lod' | Where-Object { $_.FullName -notlike '*\flat\*' })
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          foreach ($file in $binaries) { Copy-Item $file.FullName $flat -Force }
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $flat -Force }
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          $inst = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir $flat -ServerIp 127.0.0.1 2>&1
+          $inst | Tee-Object -FilePath report/install.txt | Out-Null
+          $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
+          Copy-Item $ps.FullName (Join-Path (Resolve-Path report).Path 'ps-original.dat') -Force
+          python tools/set_client_country.py $ps.FullName $ps.FullName.tmp --country 3
+          Move-Item $ps.FullName.tmp $ps.FullName -Force
+          Write-Output ("::notice::country set to 3 in " + $ps.FullName)
+          $exe = Join-Path $game 'Bin\Nksp.exe'
+          $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $game 'Bin') -PassThru
+          $dialogs = New-Object System.Collections.Generic.List[string]
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { break }
+            $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+            if (($texts -join ' ') -match '#32770') {
+              $static = ((($texts | Where-Object { $_ -match 'Static' }) -join ' ') -replace 'CHILD\[Static\]', '').Trim()
+              if ($static.Length -gt 120) { $static = $static.Substring(0, 120) }
+              $dialogs.Add($static)
+              & pwsh -NoProfile -File tools/win/click_ok.ps1 -ProcessId $p.Id | Out-Null
+              Start-Sleep -Seconds 4
+            }
+            if ($dialogs.Count -ge 6) { break }
+          }
+          $p.Refresh()
+          if ($p.HasExited) { $state = "exited 0x{0:X}" -f $p.ExitCode } else { $state = "alive=$($p.Responding) title='$($p.MainWindowTitle)'" }
+          Write-Output ("::notice::STATE $state dialogs=$($dialogs.Count)")
+          Write-Output ('::notice::DIALOGS ' + (($dialogs | Select-Object -First 5) -join ' || ').Replace('%', '%25'))
+          $dialogs | Out-File report/dialogs.txt -Encoding utf8
+          $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            Copy-Item $log.FullName report/Nksp.log -Force
+            $tail = ((Get-Content $log.FullName -Tail 10) -join ' | ')
+            if ($tail.Length -gt 1200) { $tail = $tail.Substring($tail.Length - 1200) }
+            Write-Output ('::notice::LOG ' + $tail.Replace('%', '%25'))
+          }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          if (!$p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-country3-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
