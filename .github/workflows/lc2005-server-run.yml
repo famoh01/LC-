@@ -28,35 +28,26 @@ jobs:
           python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1 || true
           mkdir -p x && 7z x -y -ox /tmp/lc2005.zip >/dev/null
           7z x -y -o"x/server" x/LC2005/LastChaos2005.zip >/dev/null
-      - name: Find the old 32-bit MySQL client library
+      - name: Pull the legacy 32-bit runtime from the Debian archive
         run: |
           set -x
-          mkdir -p libs
-          for pool in mysql-dfsg-4.1 mysql-dfsg mysql; do
-            curl -fsS "http://archive.debian.org/debian/pool/main/m/$pool/" -o "/tmp/$pool.html" || continue
-            grep -oE 'libmysqlclient1[0-9][^"]*_i386\.deb' "/tmp/$pool.html" | sort -u | head -5
+          sudo apt-get install -y -qq apt-transport-https >/dev/null
+          echo 'deb [trusted=yes] http://archive.debian.org/debian sarge main' | sudo tee /etc/apt/sources.list.d/sarge.list
+          sudo apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=2 update -qq || true
+          mkdir -p libs && cd libs
+          for pkg in libstdc++2.10-glibc2.2 libstdc++2.9-glibc2.1 libmysqlclient12 libmysqlclient10 libmysqlclient15; do
+            apt-get -o Acquire::Check-Valid-Until=false download "$pkg" 2>/dev/null && echo "downloaded $pkg" || echo "no $pkg"
           done
-          CAND=$(grep -hoE 'libmysqlclient1[0-9][^"]*_i386\.deb' /tmp/mysql*.html 2>/dev/null | sort -u | head -5)
-          echo "candidates: $CAND"
-          for deb in $CAND; do
-            pool=$(grep -l "$deb" /tmp/mysql*.html | head -1 | xargs -r basename | sed 's/.html//')
-            curl -fsS "http://archive.debian.org/debian/pool/main/m/$pool/$deb" -o "libs/$deb" && echo "got $deb"
-          done
-          cd libs && for d in *.deb; do [ -f "$d" ] && dpkg -x "$d" ex || true; done; cd ..
-          find libs -name 'libmysqlclient.so*' -o -name 'libmysqlclient*.so*' | head
-          ls libs/ex/usr/lib/i386-linux-gnu 2>/dev/null | head
+          for d in *.deb; do [ -f "$d" ] && dpkg -x "$d" ex || true; done
+          find . -name '*.so*' | head -20
       - name: Boot the five processes
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
           sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 zlib1g:i386 mariadb-server >/dev/null
-          LIBDIR=$(dirname "$(find libs -name 'libmysqlclient.so.12' | head -1)")
-          echo "LIBDIR=$LIBDIR"
-          if [ -n "$LIBDIR" ]; then
-            sudo cp -a "$LIBDIR"/libmysqlclient.so* /usr/lib/i386-linux-gnu/ 2>/dev/null || true
-            sudo ln -sf /usr/lib/i386-linux-gnu/libmysqlclient.so.12 /usr/lib/i386-linux-gnu/libmysqlclient.so.12.0.0 2>/dev/null || true
-            sudo ldconfig
-          fi
+          find libs -name '*.so*' -type f | while read -r so; do sudo cp -an "$so" /usr/lib/i386-linux-gnu/ 2>/dev/null || true; done
+          sudo ldconfig
+          ls /usr/lib/i386-linux-gnu/libstdc++* /usr/lib/i386-linux-gnu/libmysqlclient* 2>/dev/null
           sudo service mariadb start
           sudo mariadb -e "CREATE DATABASE IF NOT EXISTS lc2005_db; CREATE DATABASE IF NOT EXISTS lc2005_data; CREATE DATABASE IF NOT EXISTS lc2005_user;"
           sudo mariadb lc2005_db < x/server/2005_db.sql || echo "db rc=$?"
