@@ -1,84 +1,11 @@
-Game.cpp lines=3465
-1771: 			strLine.ScanF("\"%256[^\"]\" %d %g %d %d", 
-1772: 				strName, 
-1773: 				&gm_ahseHighScores[i].hse_gdDifficulty,
-1774: 				&gm_ahseHighScores[i].hse_tmTime,
-1775: 				&gm_ahseHighScores[i].hse_ctKills,
-1776: 				&gm_ahseHighScores[i].hse_ctScore);
-1777: 			gm_ahseHighScores[i].hse_strPlayer = strName;
-1778: 		}}
-1779: 	} catch (char *strError) {
-1780: 		(void)strError;
-1781: 	}
-1782: 
-1783: 	// remember best for player hud and statistics
-1784: 	plr_iHiScore = gm_ahseHighScores[0].hse_ctScore;
-1785: 
-1786: 	// no last set
-1787: 	gm_iLastSetHighScore = -1;
-1788: }
-1789: */
-1790: 
-1791: void CGame::Load_t( void)
-1792: {
-1793: 	ASSERT( gm_fnSaveFileName != "");
-1794: 	CTFileStream strmFile;
-1795: 	// open file with saved CGameObject
-1796: 	strmFile.Open_t( gm_fnSaveFileName,CTStream::OM_READ);
-1797: 	// read file ID
-1798: 	strmFile.ExpectID_t( CChunkID( "GAME"));  // game
-1799: 	// check version number
-1800: 	if( !( CChunkID(GAME_SHELL_VER) == strmFile.GetID_t()) )
-1801: 	{
-1802: 		throw( TRANS("Invalid version of game shell."));
-1803: 	}
-1804: 	// load all of the class members
-1805: 	strmFile>>gm_strNetworkProvider;
-1806: 	strmFile>>gm_iWEDSinglePlayer;
-1807: 	strmFile>>gm_iSinglePlayer;
-1808: 	strmFile>>gm_aiMenuLocalPlayers[0];
-1809: 	//strmFile>>gm_aiMenuLocalPlayers[1];
-1810: 	//strmFile>>gm_aiMenuLocalPlayers[2];
-1811: 	//strmFile>>gm_aiMenuLocalPlayers[3];
-1812: 
-1813: //	strmFile.Read_t( &gm_MenuSplitScreenCfg, sizeof( enum SplitScreenCfg));
-1814: 
-1815: 	// read high-score table
-1816: //	SLONG slHSSize;
-1817: //	strmFile>>slHSSize;
-1818: //	strmFile.Read_t(&_aubHighScorePacked, slHSSize);
-1819: 	//UnpackHighScoreTable(slHSSize);
-1820: }
-1821: 
-1822: void CGame::Save_t( void)
-1823: {
-1824: 	ASSERT( gm_fnSaveFileName != "");
-1825: 	CTFileStream strmFile;
-1826: 	// create file to save CGameObject
-1827: 	strmFile.Create_t( gm_fnSaveFileName);
-1828: 	// write file ID
-1829: 	strmFile.WriteID_t( CChunkID( "GAME"));  // game shell
-1830: 	// write version number
-1831: 	strmFile.WriteID_t( CChunkID(GAME_SHELL_VER));
-1832: 
-1833: 	// save all of the class members
-1834: 	strmFile<<gm_strNetworkProvider;
-1835: 	strmFile<<gm_iWEDSinglePlayer;
-1836: 	strmFile<<gm_iSinglePlayer;
-1837: 	strmFile<<gm_aiMenuLocalPlayers[0];
-1838: 	//strmFile<<gm_aiMenuLocalPlayers[1];
-1839: 	//strmFile<<gm_aiMenuLocalPlayers[2];
-1840: 	//strmFile<<gm_aiMenuLocalPlayers[3];
-1841: 
-1842: //	strmFile.Write_t( &gm_MenuSplitScreenCfg, sizeof( enum SplitScreenCfg));
-1843: 
-1844: 	// write high-score table
-1845: 	//SLONG slHSSize = PackHighScoreTable();
-1846: 	//strmFile<<slHSSize;
-1847: 	//strmFile.Write_t(&_aubHighScorePacked, slHSSize);
-1848: }
-1849: 
-1850: void LoadControls(CControls &ctrl, INDEX i)
+REF Engine\Network\MessageDispatcher.cpp:192: pnpTCPNEW->np_Description = "TCP/IP NEW Client";
+REF Engine\Network\MessageDispatcher.cpp:240: else if (npProvider.np_Description=="TCP/IP New Client") { //0311 kwon
+REF GameMP\Game.cpp:1793: ASSERT( gm_fnSaveFileName != "");
+REF GameMP\Game.cpp:1796: strmFile.Open_t( gm_fnSaveFileName,CTStream::OM_READ);
+REF GameMP\Game.cpp:1824: ASSERT( gm_fnSaveFileName != "");
+REF GameMP\Game.cpp:1827: strmFile.Create_t( gm_fnSaveFileName);
+REF GameMP\Game.h:131: CTFileName			gm_fnSaveFileName;
+REF GameMP\WEDInterface.cpp:16: gm_fnSaveFileName = fnGameSettings;
 APP D:\a\LC-\LC-\game\app
   FILE ErrorLog.txt 0
   FILE ISSkin.dll 395184
@@ -93,6 +20,223 @@ APP D:\a\LC-\LC-\game\app
   FILE uninstaller.resources 3459786
   FILE update.txt 49
   FILE vtm.brn 4
+=== Setting.ini
+  INI ; 클라이언트 해상도별 UI Gap
+  INI [GAP_800_600]
+  INI x=0
+  INI y=0
+  INI create=18
+  INI select=18
+  INI mindis=18
+  INI maxdis=20
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1024_768]
+  INI x=0
+  INI y=0
+  INI create=18
+  INI select=19
+  INI mindis=18
+  INI maxdis=20
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1152_864]
+  INI x=0
+  INI y=0
+  INI create=17
+  INI select=19
+  INI mindis=17
+  INI maxdis=20
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1280_720]
+  INI x=0
+  INI y=0
+  INI create=17
+  INI select=21
+  INI mindis=17
+  INI maxdis=22
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1280_800]
+  INI x=0
+  INI y=0
+  INI create=19
+  INI select=22
+  INI mindis=19
+  INI maxdis=22
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1280_960]
+  INI x=0
+  INI y=0
+  INI create=17
+  INI select=19
+  INI mindis=17
+  INI maxdis=20
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1280_1024]
+  INI x=0
+  INI y=0
+  INI create=17
+  INI select=18
+  INI mindis=17
+  INI maxdis=19
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1440_900]
+  INI x=0
+  INI y=0
+  INI create=19
+  INI select=21
+  INI mindis=19
+  INI maxdis=22
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1600_900]
+  INI x=0
+  INI y=0
+  INI create=19
+  INI select=21
+  INI mindis=19
+  INI maxdis=22
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1600_1200]
+  INI x=0
+  INI y=0
+  INI create=17
+  INI select=19
+  INI mindis=17
+  INI maxdis=19
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1680_1050]
+  INI x=0
+  INI y=0
+  INI create=20
+  INI select=21
+  INI mindis=20
+  INI maxdis=22
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [GAP_1920_1200]
+  INI x=0
+  INI y=0
+  INI create=20
+  INI select=21
+  INI mindis=20
+  INI maxdis=22
+  INI minheight=3.4
+  INI maxheight=4
+  INI 
+  INI [DROP_ITEM]
+  INI NORMAL_NAME=0xfff7f0FF
+  INI NORMAL_NAME_RARE=0xfffb40FF
+  INI NORMAL_NAME_ORIGIN=0xD338FFFF
+  INI NORMAL_BG=0xD0E0DF44
+  INI OVER_NAME=0xFFFFFFFF
+  INI OVER_NAME_RARE=0xFFD31DFF
+  INI OVER_NAME_ORIGIN=0x9900ccFF
+  INI OVER_BG=0x2EFF0A44
+  INI 
+  INI [SYSTEM_MSG]
+  INI NORMAL = 0xC4D6A6FF
+  INI ATTACK = 0x92C253FF
+  INI ATTACKED = 0xE2BE69FF
+  INI ERROR = 0xE28769FF
+  INI NOTIFY = 0x6060FFFF
+  INI USER = 0xC1FFEFFF
+  INI 
+  INI [CHAT_MSG]
+  INI NORMAL = 0xCCCCCCFF
+  INI PARTY = 0x91A7EAFF		
+  INI GUILD = 0xD6A6D6FF
+  INI TRADE = 0x50C800FF			
+  INI WHISPER = 0xE1B300FF				
+  INI SHOUT = 0xFF96BEFF
+  INI ;SHOUT_THAI = 0xDF6900FF
+  INI NOTICE = 0xE18600FF
+  INI GM = 0xE18600FF
+  INI DUMMY = 0xFFFFFFFF				
+  INI LORD = 0xf6f82dFF
+  INI ;LORD_GERMANY = 0x31CEC7FF
+  INI RANKER = 0x00EDBDFF				
+  INI RANKER_CONN = 0xFFFFFFFF			
+  INI NOTICE_SERVERDOWN = 0xFFFFFFFF
+  INI DUMMY2 = 0xFFFFFFFF
+  INI DUMMY3 = 0xFFFFFFFF
+  INI GMTOOL = 0xE18600FF			
+  INI PRESSCORPS = 0xFFFFFFFF			
+  INI EXPEDITION = 0x91A7EAFF			
+  INI NPCNOTICE = 0xFFFFFFFF			
+  INI CHANNEL_LEVEL = 0xF0B80FFF		
+  INI CHANNEL_TRADE = 0x35C235FF
+  INI 
+  INI [CHAT_NAME]
+  INI NORMAL = 0xFFFFFFFF			
+  INI PARTY = 0x5776E5FF				
+  INI GUILD = 0xBA54FFFF				
+  INI TRADE = 0x97FF93FF				
+  INI WHISPER	= 0xFFE97FFF			
+  INI SHOUT = 0xFFB27FFF
+  INI ;SHOUT_THAI = 		
+  INI NOTICE = 0xFFFFFFFF
+  INI GM = 0xFFFFFFFF					
+  INI DUMMY = 0xFFFFFFFF				
+  INI LORD = 0xFFFFFFFF
+  INI ;LORD_GAMIGO
+  INI RANKER = 0xFFFFFFFF				
+  INI RANKER_CONN = 0xFFFFFFFF			
+  INI NOTICE_SERVERDOWN = 0xFFFFFFFF
+  INI DUMMY2 = 0xFFFFFFFF
+  INI DUMMY3 = 0xFFFFFFFF	
+  INI GMTOOL = 0xFFFFFFFF				
+  INI PRESSCORPS = 0xFFFFFFFF			
+  INI EXPEDITION = 0x91A7EAFF	
+  INI NPCNOTICE = 0xFFFFFFFF			
+  INI CHANNEL_LEVEL = 0xE8EC46FF
+  INI CHANNEL_TRADE = 0x00A1FFFF
+  INI 
+  INI [CHAT_EXPEDITION_GROUP]
+  INI COL_0 = 0xFFFFFFFF
+  INI COL_1 = 0xFFFF3AFF
+  INI COL_2 = 0x00A170FF
+  INI COL_3 = 0xFFC000FF
+  INI 		
+=== ps.ini head
+  PSI persistent extern user INDEX con_iLastLines=(INDEX)5;
+  PSI tmp_af[0]=(FLOAT)0;
+  PSI tmp_af[1]=(FLOAT)0;
+  PSI tmp_af[2]=(FLOAT)0;
+  PSI tmp_af[3]=(FLOAT)0;
+  PSI tmp_af[4]=(FLOAT)0;
+  PSI tmp_af[5]=(FLOAT)0;
+  PSI tmp_af[6]=(FLOAT)0;
+  PSI tmp_af[7]=(FLOAT)0;
+  PSI tmp_af[8]=(FLOAT)0;
+  PSI tmp_af[9]=(FLOAT)0;
+  PSI tmp_af[10]=(FLOAT)0;
+  PSI tmp_af[11]=(FLOAT)0;
+  PSI tmp_af[12]=(FLOAT)0;
+  PSI tmp_af[13]=(FLOAT)0;
+  PSI tmp_af[14]=(FLOAT)0;
+  PSI tmp_af[15]=(FLOAT)0;
+  PSI tmp_af[16]=(FLOAT)0;
+  PSI tmp_af[17]=(FLOAT)0;
+  PSI tmp_af[18]=(FLOAT)0;
   DATA actions_th.bin 4971
   DATA actions.lod 1117
   DATA affinity.lod 5672
