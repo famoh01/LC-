@@ -1,0 +1,43 @@
+1304: // try to start current network provider
+1305: if( !StartProviderFromName())
+1349: // try to start current network provider
+1350: if( !StartProviderFromName()) {
+1388: // stop network provider
+1389: _pNetwork->StopProvider();
+1402: _pNetwork->StopProvider();
+1432: // try to start current network provider
+1433: if( !StartProviderFromName()) return FALSE;
+1449: // stop network provider
+1450: _pNetwork->StopProvider();
+1463: _pNetwork->StopProvider();
+1479: // try to start current network provider
+1480: if( !StartProviderFromName()) return FALSE;
+1487: // stop network provider
+1488: _pNetwork->StopProvider();
+1501: _pNetwork->StopProvider();
+1527: // try to start current network provider
+1528: if( !StartProviderFromName()) {
+1538: // stop network provider
+1539: _pNetwork->StopProvider();
+1642: // stop the provider
+1645: _pNetwork->StopProvider();
+1659: BOOL CGame::StartProviderFromName(void)
+1662: // list to contain available network providers
+1663: CListHead lhAvailableProviders;
+1664: // enumerate all providers
+1665: _pNetwork->EnumNetworkProviders( lhAvailableProviders);
+1667: // for each provider
+1668: FOREACHINLIST(CNetworkProvider, np_Node, lhAvailableProviders, litProviders)
+1670: // generate provider description
+1671: CTString strProviderName = litProviders->GetDescription();
+1672: // is this the provider we are searching for ?
+1673: if( strProviderName == gm_strNetworkProvider)
+1675: // it is, set it as active network provider
+1676: gm_npNetworkProvider = litProviders.Current();
+1682: // delete list of providers
+1683: FORDELETELIST(CNetworkProvider, np_Node, lhAvailableProviders, litDelete)
+1691: // start selected network provider
+1692: _pNetwork->StartProvider_t( gm_npNetworkProvider);
+1698: CPrintF( TRANS("Can't start provider:\n%s\n"), strError);
+1805: strmFile>>gm_strNetworkProvider;
+1834: strmFile<<gm_strNetworkProvider;
