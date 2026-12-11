@@ -1,0 +1,109 @@
+name: test-compat-client
+# ทดสอบไคลเอนต์ที่แพตช์ให้ "ทนข้อมูล" กับชุดข้อมูลจริงของผู้ใช้ + ตั้ง country = 3 (ไทย)
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run id ของ build-client ที่มี artifact client-win32-thai'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install patched build over the real data and launch
+        shell: pwsh
+        timeout-minutes: 80
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $bin = Join-Path $game 'Bin'
+          New-Item -ItemType Directory -Force $bin | Out-Null
+          $bins = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' | Where-Object { $_.FullName -notlike '*\Data\*' })
+          foreach ($f in $bins) { Copy-Item $f.FullName $game -Force; Copy-Item $f.FullName $bin -Force }
+          $lods = @(Get-ChildItem payload -Recurse -File -Include 'ItemAll*.lod')
+          foreach ($l in $lods) { $dst = Join-Path $game 'Data'; Copy-Item $l.FullName $dst -Force; Copy-Item $l.FullName $bin -Force }
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $game -Force; Copy-Item $cweb.FullName $bin -Force }
+          Write-Output ('::notice::BINS ' + (($bins | ForEach-Object { $_.Name + '=' + $_.Length }) -join ', '))
+          $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
+          $tmpPs = [string]$ps.FullName + '.tmp'
+          python tools/set_client_country.py $ps.FullName $tmpPs --country 3
+          if ($LASTEXITCODE) { throw 'cannot patch ps.dat' }
+          Move-Item $tmpPs $ps.FullName -Force
+          $exe = Join-Path $bin 'Nksp.exe'
+          $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
+          $states = New-Object System.Collections.Generic.List[string]
+          for ($i = 0; $i -lt 50; $i++) {
+            Start-Sleep -Seconds 6
+            if ($proc.HasExited) { break }
+            $proc.Refresh()
+            $states.Add(('t+{0}s responding={1} title={2}' -f ((($i + 1) * 6)), $proc.Responding, $proc.MainWindowTitle))
+          }
+          $proc.Refresh()
+          if ($proc.HasExited) { $state = 'exited 0x{0:X}' -f $proc.ExitCode } else { $state = "ALIVE responding=$($proc.Responding) title='$($proc.MainWindowTitle)'" }
+          Write-Output ('::notice::STATE ' + $state)
+          Write-Output ('::notice::STATES ' + (($states | Select-Object -Last 6) -join ' | '))
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          foreach ($name in @('lc-compat.log','Nksp.log')) {
+            $f = Get-ChildItem $game -Filter $name -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($f) {
+              Copy-Item $f.FullName (Join-Path (Resolve-Path report).Path $name) -Force
+              $tail = ((Get-Content $f.FullName -Tail 12) -join ' | ')
+              if ($tail.Length -gt 1100) { $tail = $tail.Substring($tail.Length - 1100) }
+              Write-Output ('::notice::' + $name + ' ' + $tail.Replace('%','%25'))
+            } else {
+              Write-Output ('::notice::MISSING ' + $name)
+            }
+          }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compat-client-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5

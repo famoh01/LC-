@@ -62,11 +62,103 @@ def fix_nksp_rc(data: bytes) -> bytes:
     return data.replace(b'#include "afxres.h"', b'#include <winres.h>')
 
 
+
+# ---------------------------------------------------------------------------
+# [LC-COMPAT] แพตช์ให้ไคลเอนต์ "ทน" ชุดข้อมูล 4.8 GB ของผู้ใช้ ซึ่งสร้างจากบิลด์อื่น
+#   - ไฟล์ .lod ไม่ผ่าน CFileSecure::DecodeFile -> เดิม return -1 แล้วเด้งไดอะล็อก/ปิดเกม
+#   - ไฟล์ข้อความ Local\\<ประเทศ>\\String\\strClient*.lod บางทีไม่มี -> เดิม throw แล้ว abort 0xC0000409
+#   - ไดอะล็อกของ Win32 ทำให้เกมค้างรอคนกด -> เปลี่ยนเป็นเขียนล็อกแล้วไปต่อ
+# ---------------------------------------------------------------------------
+
+def compat_filesecure(data: bytes) -> bytes:
+    """ข้ามการตรวจ checksum ท้ายไฟล์ (ข้อมูลผู้ใช้ไม่ได้ฝัง checksum ของบิลด์นี้)"""
+    old = b"return ( result == encryptNumber );"
+    if old not in data:
+        return data
+    return data.replace(
+        old,
+        b"// [LC-COMPAT] accept any trailing value, the data set does not carry our checksum\r\n"
+        b"\t( void ) result; ( void ) encryptNumber;\r\n"
+        b"\treturn true;",
+    )
+
+
+def compat_stringdata(data: bytes) -> bytes:
+    """LoadStringData: ถ้าไฟล์ไม่มีให้ข้าม (เดิม throw -> abort) + กันบัฟเฟอร์ล้น/ดัชนีเกิน"""
+    if b"[LC-COMPAT] missing string table" in data:
+        return data
+    changed = False
+    anchor = b"\tCTFileStream\tfsString;\r\n\tfsString.Open_t( fnString );\r\n"
+    if anchor in data:
+        data = data.replace(
+            anchor,
+            b"\tCTFileStream\tfsString;\r\n"
+            b"\t// [LC-COMPAT] missing string table must not abort the client\r\n"
+            b"\tif( !FileExists( fnString ) ) { return; }\r\n"
+            b"\tfsString.Open_t( fnString );\r\n",
+        )
+        changed = True
+    if b"if( iLength > 1023 )" not in data:
+        old = b"\t\t\tfsString.Read_t( szTemp, iLength );"
+        if old in data:
+            data = data.replace(
+                old,
+                b"\t\t\tif( iLength > 1023 ) { iLength = 1023; } // [LC-COMPAT] clamp\r\n"
+                b"\t\t\tfsString.Read_t( szTemp, iLength );",
+            )
+            changed = True
+    if b"iIndex >= 0 && iIndex <= iLastIndex" not in data:
+        old = b"\t\t\tm_aStringData[iIndex] = szTemp;"
+        if old in data:
+            data = data.replace(
+                old,
+                b"\t\t\tif( iIndex >= 0 && iIndex <= iLastIndex ) { m_aStringData[iIndex] = szTemp; } // [LC-COMPAT] bounds",
+            )
+            changed = True
+    return data if changed else data
+
+
+def compat_worlddata(data: bytes) -> bytes:
+    """ไฟล์ข้อมูลผิดรูปแบบต้องไม่ทำให้เกมปิดตัวเอง (Running = FALSE)"""
+    old = b"\t\t\t\t_pGameState->Running() = FALSE;"
+    if old not in data:
+        return data
+    return data.replace(old, b"\t\t\t\t/* [LC-COMPAT] keep running */")
+
+
+def compat_stdh(data: bytes) -> bytes:
+    """เปลี่ยนกล่องข้อความ Win32 ให้เขียนลง Bin\\lc-compat.log แล้วเล่นต่อ"""
+    if b"[LC-COMPAT] message box" in data:
+        return data
+    addition = (
+        b"\r\n// ---------------------------------------------------------------------------\r\n"
+        b"// [LC-COMPAT] message box -> log file, so the client never blocks waiting for a click\r\n"
+        b"#include <stdio.h>\r\n"
+        b"template <class HT, class TT, class CT>\r\n"
+        b"static int _lc_compat_messagebox( HT, TT text, CT caption, unsigned int )\r\n"
+        b"{\r\n"
+        b"\tFILE *fp = fopen( \"lc-compat.log\", \"a\" );\r\n"
+        b"\tif( fp != NULL )\r\n"
+        b"\t{\r\n"
+        b"\t\tfprintf( fp, \"[dialog] %s | %s\\n\", ( const char * ) caption, ( const char * ) text );\r\n"
+        b"\t\tfclose( fp );\r\n"
+        b"\t}\r\n"
+        b"\treturn 1;\r\n"
+        b"}\r\n"
+        b"#define MessageBox _lc_compat_messagebox\r\n"
+    )
+    return data + addition
+
 TARGETS = [
     (SRC + "/Engine/Contents/Base/UINoticeNew.cpp", fix_uinoticenew),
     (SRC + "/Engine/Contents/function/TargetInfoNewUI.cpp", fix_targetinfo),
     (SRC + "/Engine/Interface/UIManager.cpp", fix_uimanager),
     (SRC + "/Nksp/Nksp.rc", fix_nksp_rc),
+    # [LC-COMPAT] ทำให้ไคลเอนต์ทนชุดข้อมูลของผู้ใช้ (ต้องมาก่อน build)
+    (SRC + "/Engine/Secure/FileSecure.cpp", compat_filesecure),
+    (SRC + "/Engine/Interface/UIManager.cpp", compat_stringdata),
+    (SRC + "/Engine/World/WorldData.cpp", compat_worlddata),
+    (SRC + "/Engine/StdH.h", compat_stdh),
 ]
 
 
