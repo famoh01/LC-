@@ -1,0 +1,84 @@
+**********************
+PowerShell transcript start
+Start time: 20261211150126
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\ad598252-0dbf-4912-b4da-3f041b8629c2.ps1'
+Process ID: 5404
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+ip 10.1.0.100
+ip 172.17.112.1
+ip 127.0.0.1
+===== c25_retail country=25 addr=103.4.158.227:5010 =====
+PS patched report/ps-original.dat -> report/ps-patched.dat country=25 size=20394
+RESULT c25_retail alive=True title='Asiasoft (Window 800x600)' syn=13
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60406 -> 140.82.113.24:443
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60407 -> 168.63.129.16:80
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60408 -> 168.63.129.16:80
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60409 -> 168.63.129.16:80
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60410 -> 168.63.129.16:80
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60411 -> 168.63.129.16:80
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60412 -> 168.63.129.16:80
+SYN c25_retail :: SNIFF SYN 10.1.0.100:60413 -> 168.63.129.16:80
+===== c25_korea country=25 addr=123.127.98.150:4001 =====
+PS patched report/ps-original.dat -> report/ps-patched.dat country=25 size=20394
+RESULT c25_korea alive=True title='Asiasoft (Window 800x600)' syn=18
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60420 -> 140.82.112.23:443
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60421 -> 168.63.129.16:80
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60422 -> 168.63.129.16:80
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60423 -> 168.63.129.16:80
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60424 -> 168.63.129.16:80
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60425 -> 168.63.129.16:80
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60426 -> 168.63.129.16:80
+SYN c25_korea :: SNIFF SYN 10.1.0.100:60427 -> 168.63.129.16:80
+===== c03_thai country=3 addr=61.90.1.1:4001 =====
+PS patched report/ps-original.dat -> report/ps-patched.dat country=3 size=20394
+RESULT c03_thai alive=False title='' syn=13
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60438 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60439 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60440 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60441 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60442 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60443 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60444 -> 168.63.129.16:80
+SYN c03_thai :: SNIFF SYN 10.1.0.100:60445 -> 168.63.129.16:80
+===== c00_qa country=0 addr=10.1.90.10:4001 =====
+PS patched report/ps-original.dat -> report/ps-patched.dat country=0 size=20394
+RESULT c00_qa alive=False title='' syn=18
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60451 -> 168.63.129.16:80
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60452 -> 168.63.129.16:80
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60453 -> 168.63.129.16:80
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60454 -> 168.63.129.16:80
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60455 -> 168.63.129.16:80
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60456 -> 168.63.129.16:80
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60457 -> 140.82.113.24:443
+SYN c00_qa :: SNIFF SYN 10.1.0.100:60458 -> 168.63.129.16:80
+===== c03_qa country=3 addr=10.1.90.10:4001 =====
+PS patched report/ps-original.dat -> report/ps-patched.dat country=3 size=20394
+RESULT c03_qa alive=False title='' syn=15
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60469 -> 168.63.129.16:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60470 -> 168.63.129.16:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60471 -> 168.63.129.16:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60472 -> 168.63.129.16:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60473 -> 168.63.129.16:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60474 -> 168.63.129.16:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60475 -> 169.254.169.254:80
+SYN c03_qa :: SNIFF SYN 10.1.0.100:60476 -> 168.63.129.16:80
+---- listener.log ----
+LSN LISTENING 4001
+no Nksp.log
+**********************
+PowerShell transcript end
+End time: 20261211150446
+**********************
