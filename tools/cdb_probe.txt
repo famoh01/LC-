@@ -1,4 +1,6 @@
 .echo ==== cdb probe start ====
+sxd *
+.excep 0
 bp ws2_32!gethostbyname ".echo GHBN_CALL; da poi(esp+4); gc"
 bp ws2_32!connect ".echo CONNECT_CALL; dd poi(esp+8) L4; gc"
 bp ws2_32!WSAConnect ".echo WSACONNECT_CALL; dd poi(esp+8) L4; gc"
