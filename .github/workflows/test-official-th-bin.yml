@@ -87,24 +87,19 @@ jobs:
               Write-Host "ps.dat=$($ps.FullName)"
             }
             # เขียน sl.dta ของเราเองให้ชี้ 127.0.0.1:4001 (ของทางการอาจชี้เซิร์ฟเวอร์เก่าที่ตายแล้ว)
-            python - <<'PYEOF'
-            import struct, pathlib
-            line = b"FamHawaii 127.0.0.1 4001 1000 0"
-            out = bytearray(b"\x00" * 6)
-            out += struct.pack("<i", 0)
-            out += b"\x00"
-            out += struct.pack("<i", 1)
-            out += struct.pack("<i", len(line) + 1)
-            key = 0
-            for ch in line:
-                payload = (ch + key) & 0xFF
-                out.append(payload)
-                key = payload
-            for target in (pathlib.Path("work/client/sl.dta"), pathlib.Path("work/client/Bin/sl.dta")):
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(bytes(out))
-                print("wrote", target)
-            PYEOF
+            $line = [System.Text.Encoding]::ASCII.GetBytes('FamHawaii 127.0.0.1 4001 1000 0')
+            $out = New-Object System.Collections.Generic.List[byte]
+            foreach ($i in 1..6) { $out.Add(0) }
+            $out.AddRange([BitConverter]::GetBytes([int]0))
+            $out.Add(0)
+            $out.AddRange([BitConverter]::GetBytes([int]1))
+            $out.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+            $key = 0
+            foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $out.Add([byte]$v); $key = $v }
+            foreach ($target in @((Join-Path $game 'sl.dta'), (Join-Path $bin 'sl.dta'))) {
+              [System.IO.File]::WriteAllBytes($target, $out.ToArray())
+              Write-Host "wrote $target"
+            }
             # ดักพอร์ต 4001 เพื่อดูว่าไคลเอนต์ส่งแพ็กเก็ตอะไรมาบ้าง
             $listenerSrc = @'
             import socket, time, binascii, sys
@@ -151,7 +146,7 @@ jobs:
             $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($log) { Copy-Item $log.FullName report/Nksp.log -Force; Write-Host "---- Nksp.log tail ----"; Get-Content $log.FullName -Tail 10 | ForEach-Object { Write-Host $_ } }
             # เก็บภาพหน้าจอ 2 ช่วง + สถิติ pixel เพื่อยืนยันว่ามีอะไรวาดบนจอจริง
-            Add-Type -AssemblyName System.Drawing
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
             $shot = { param($name)
               try {
                 $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
