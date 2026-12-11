@@ -1,0 +1,82 @@
+name: net-probe2
+# ลองหลายที่อยู่ใน sl.dta โดยใช้ไคลเอนต์ตัวเดียว (เร็ว) แล้วรายงานผลผ่าน notice ทันที
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/net-probe2.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Prepare client and runtimes
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $url -OutFile "dl/$name" -TimeoutSec 600 }
+            Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
+          }
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Host "inno: $_" }
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
+          Write-Host "nic=$nic root=$(Split-Path $game.Directory.FullName -Parent)"
+          foreach ($ip in @('10.1.90.10','61.90.1.1','202.183.1.1','103.251.1.1')) {
+            & netsh interface ipv4 add address name="$nic" $ip 255.255.255.0 2>&1 | Out-Null
+          }
+          Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { Write-Host "ip $($_.IPAddress)" }
+      - name: Run the probe
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','900') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+          Start-Sleep -Seconds 2
+          try {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File tools/probe_net.ps1 -Root (Split-Path $game.Directory.FullName -Parent) -Bin $game.Directory.FullName -Exe $game.FullName 2>&1 | ForEach-Object { Write-Host $_ }
+          } finally {
+            if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+          }
+          Write-Host '---- listener.log ----'
+          if (Test-Path report/listener.log) { Get-Content report/listener.log | ForEach-Object { Write-Host "LSN $_" } }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 500000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): net probe2 results [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
