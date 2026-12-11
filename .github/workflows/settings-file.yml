@@ -1,0 +1,77 @@
+name: settings-file
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/settings-file.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SRC_URL: 'https://lckb.sutz.dev/files/index.php?download=Source%2FUntouched%20Last%20Chaos%20client%20source%2Flastchaos-source-client-november-2018.zip'
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+jobs:
+  settings:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Extract source and client
+        shell: pwsh
+        timeout-minutes: 45
+        run: |
+          New-Item -ItemType Directory -Force dl, srcx, diag | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/src.zip)) { Invoke-WebRequest -Uri $env:SRC_URL -OutFile dl/src.zip -TimeoutSec 3600 }
+          7z x dl/src.zip -osrcx -y | Out-Null
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Host "inno: $_" }
+      - name: Show the settings loader and the client's data files
+        shell: pwsh
+        run: |
+          $root = (Get-ChildItem srcx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Engine') } | Select-Object -First 1).FullName
+          $out = New-Object System.Collections.Generic.List[string]
+          try {
+            $game = Join-Path $root 'GameMP\Game.cpp'
+            $lines = Get-Content -LiteralPath $game -Encoding Default
+            $out.Add("Game.cpp lines=$($lines.Count)")
+            for ($i = 1770; $i -lt [Math]::Min(1850, $lines.Count); $i++) { $out.Add("$($i+1): $($lines[$i])") }
+          } catch { $out.Add("ERR $($_.Exception.Message)") }
+          $appDir = (Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1).Directory.FullName
+          $root2 = Split-Path $appDir -Parent
+          $out.Add("APP $root2")
+          Get-ChildItem $root2 -File | ForEach-Object { $out.Add("  FILE $($_.Name) $($_.Length)") }
+          Get-ChildItem (Join-Path $root2 'Data') -File -ErrorAction SilentlyContinue | ForEach-Object { $out.Add("  DATA $($_.Name) $($_.Length)") }
+          Get-ChildItem (Join-Path $root2 'Data\Etc') -File -ErrorAction SilentlyContinue | ForEach-Object { $out.Add("  ETC $($_.Name) $($_.Length)") }
+          foreach ($f in (Get-ChildItem $root2 -Recurse -File -Include *.dat, *.ini, *.txt, *.cfg -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 200000 })) {
+            try {
+              $hit = Select-String -LiteralPath $f.FullName -Pattern 'TCP/IP' -Encoding Default -ErrorAction Stop | Select-Object -First 1
+              if ($hit) { $out.Add("  HIT $($f.FullName.Substring($root2.Length + 1)) : $($hit.Line.Trim())") }
+            } catch { }
+          }
+          $out | Set-Content diag/settings.txt -Encoding utf8
+          Write-Host "lines=$($out.Count)"
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): settings scan [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
