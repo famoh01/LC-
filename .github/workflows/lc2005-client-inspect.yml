@@ -1,0 +1,91 @@
+name: lc2005-client-inspect
+# ตรวจไคลเอนต์ 2005: โครงไฟล์ / ระบบฟอนต์ / ระบบข้อความ / จุดที่แสดงชื่อเซิร์ฟเวอร์
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/lc2005-client-inspect.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full binutils >/dev/null
+      - name: Fetch
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/yy2R5eMYdLqV
+          TRANSFER_ITEM: LC2005.zip
+          OUT_PATH: /tmp/lc2005.zip
+        run: |
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1 || true
+          mkdir -p x && 7z x -y -ox /tmp/lc2005.zip >/dev/null
+          7z x -y -o"x/client" x/LC2005/LastchaosClient2005.7z >/dev/null
+      - name: Layout, fonts, strings
+        run: |
+          python3 - <<'PY'
+          import collections, pathlib, re, struct
+          root = pathlib.Path('x/client/LastchaosClient2005')
+          files = [p for p in root.rglob('*') if p.is_file()]
+
+          def emit(tag, text, limit=3, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+
+          emit('DIRS', ', '.join('%s:%d' % (d, len([f for f in d.rglob("*") if f.is_file()]))
+                                 for d in sorted(root.iterdir()) if d.is_dir()), limit=2)
+          fonts = [p for p in files if p.suffix.lower() in ('.fnt', '.ttf', '.otf') or 'font' in str(p).lower()]
+          emit('FONTS', ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in fonts[:40]), limit=2)
+          local = [p for p in files if 'local' in str(p.relative_to(root)).lower()]
+          emit('LOCAL', ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in local[:40]), limit=2)
+          lods = [p for p in files if p.suffix.lower() in ('.lod', '.dta', '.bin')]
+          emit('LODS', ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in lods[:60]), limit=3)
+
+          exe = root / 'Bin/Nksp.exe'
+          dll = root / 'Bin/Engine.dll'
+          for path in (exe, dll):
+              if not path.exists():
+                  emit('BIN', 'missing %s' % path, limit=1); continue
+              data = path.read_bytes()
+              print('::notice::BIN %s size=%d' % (path.name, len(data)))
+              for sig in (b'usp10.dll', b'Uniscribe', b'gdi32.dll', b'SetWindowText', b'ExtTextOutW', b'CreateFontIndirect', b'TextOutW', b'GetGlyphOutline'):
+                  print('::notice::SIG %s %s %s' % (path.name, sig.decode('ascii', 'replace'), sig in data))
+              runs = re.findall(rb'[ -~]{4,}', data)
+              wanted = [r for r in runs if re.search(rb'(?i)(server|name|title|ttf|font|\.fnt|strclient|thai|nation|country)', r)]
+              uniq = []
+              for r in wanted:
+                  s = r.decode('ascii', 'replace')
+                  if s not in uniq:
+                      uniq.append(s)
+              emit('STR ' + path.name, ' | '.join(uniq[:120]), limit=4)
+          PY
+      - name: Item name sources
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct
+          root = pathlib.Path('x/client/LastchaosClient2005/Data')
+          def emit(tag, text, limit=3, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          for name in ('itemname.lod', 'itemname_c.lod', 'itemname_t.lod', 'itemALL.lod'):
+              p = root / name
+              if not p.exists():
+                  continue
+              raw = p.read_bytes()[:64]
+              emit('HEAD ' + name, ' '.join('%02x' % b for b in raw), limit=1)
+              text = p.read_bytes()
+              # ลองดึงข้อความ ASCII ที่มีอยู่
+              import re
+              words = re.findall(rb'[ -~]{3,}', text[:400000])
+              sample = [w.decode('ascii', 'replace') for w in words[:40]]
+              emit('WORDS ' + name, ' | '.join(sample), limit=1)
+          PY
