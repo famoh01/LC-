@@ -72,9 +72,22 @@ jobs:
             }
           }
           $inst | Select-String -Pattern 'ps.dat country|warn|bridge|ขาด' | Select-Object -First 8 | ForEach-Object { Write-Output ('::notice::INST ' + $_.Line.Replace('%','%25')) }
-          $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
-          $ref = [string]$ps.FullName + '.ref'
-          Write-Output ('::notice::PSCOUNTRY ' + ((python tools/set_client_country.py $ps.FullName $ps.FullName --show) -join ' '))
+          $psPath = Join-Path $game 'Data\etc\ps.dat'
+          if (Test-Path $psPath) {
+            $shown = (python tools/set_client_country.py $psPath $psPath --show 2>&1) -join ' '
+            Write-Output ('::notice::PSCOUNTRY ' + $shown.Replace('%','%25'))
+            $ref = Join-Path $env:RUNNER_TEMP 'ps-ref.dat'
+            Copy-Item $psPath $ref -Force
+            python tools/set_client_country.py $ref (Join-Path $env:RUNNER_TEMP 'ps-py.dat') --country 3 2>&1 | Out-Null
+            $a = [System.IO.File]::ReadAllBytes($psPath)
+            $b = [System.IO.File]::ReadAllBytes((Join-Path $env:RUNNER_TEMP 'ps-py.dat'))
+            $equal = $a.Length -eq $b.Length
+            if ($equal) { for ($k = 0; $k -lt $a.Length; $k++) { if ($a[$k] -ne $b[$k]) { $equal = $false; break } } }
+            Write-Output ('::notice::PSMATCH ' + $equal)
+          } else {
+            Write-Output ('::notice::PSCOUNTRY ps.dat not found at ' + $psPath)
+          }
+          exit 0
 
       - name: Launch the patched client
         shell: pwsh
