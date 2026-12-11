@@ -16,8 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          python3 -m pip install --quiet playwright
+          python3 -m pip install --quiet playwright py7zr
           python3 -m playwright install --with-deps chromium >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full >/dev/null
       - name: Download LC2005.zip without executing it
         env:
           TRANSFER_URL: https://www.transfr.me/t/yy2R5eMYdLqV
@@ -32,37 +33,60 @@ jobs:
           text = pathlib.Path('/tmp/dl.txt').read_text(errors='replace')
           print(re.sub(r"https?://[^\s'\"<>]+", '[URL]', text)[:1500])
           PY
-      - name: Report the archive layout
+      - name: Unpack the nested archives
+        run: |
+          mkdir -p x
+          7z x -y -ox /tmp/lc2005.zip >/dev/null
+          ls -la x x/LC2005
+          for f in x/LC2005/LastChaos2005.zip; do 7z x -y -o"x/server_zip" "$f" >/dev/null; done
+          7z x -y -o"x/client7z" x/LC2005/LastchaosClient2005.7z >/dev/null || python3 -c "
+          import py7zr; py7zr.SevenZipFile('x/LC2005/LastchaosClient2005.7z').extractall('x/client7z')"
+          du -sh x/* 2>/dev/null
+      - name: Report the server side
         run: |
           python3 - <<'PY'
-          import collections, pathlib, zipfile, re
-          path = pathlib.Path('/tmp/lc2005.zip')
-          if not path.exists():
-              raise SystemExit('no archive')
-          z = zipfile.ZipFile(path)
-          infos = [i for i in z.infolist() if not i.is_dir()]
-          total = sum(i.file_size for i in infos)
-          print(f'::notice::SUMMARY entries={len(infos)} unpacked={total/1048576:.1f} MB')
-
+          import collections, os, pathlib, re
           def emit(tag, text, limit=6, size=2900):
               text = text.replace('%', '%25').replace('\r', ' ')
-              chunks = [text[i:i+size] for i in range(0, min(len(text), limit*size), size)]
-              for chunk in chunks:
-                  print(f'::notice::{tag} {chunk}')
-
-          roots = collections.Counter(i.filename.replace('\\', '/').split('/')[0] for i in infos)
-          emit('ROOTS', ', '.join(f'{k}:{v}' for k, v in roots.most_common(40)))
-          exts = collections.Counter(pathlib.Path(i.filename).suffix.lower() for i in infos)
-          emit('EXTS', ', '.join(f'{k or "(none)"}:{v}' for k, v in exts.most_common(30)))
-          big = sorted(infos, key=lambda i: -i.file_size)[:25]
-          emit('BIG', ' | '.join(f'{i.filename}={i.file_size}' for i in big), limit=4)
-          interesting = [i.filename for i in infos
-                         if re.search(r'(readme|\.sql$|\.txt$|\.ini$|\.cfg$|\.conf$|\.sh$|server|login|game|connector|helper|messenger|\.so$|\.exe$|\.dll$)', i.filename, re.I)]
-          emit('CODE', ' | '.join(interesting[:120]), limit=5)
-          for name in [i.filename for i in infos if re.search(r'(readme|\.txt$|\.md$|\.sh$|\.ini$|\.cfg$|\.conf$)', i.filename, re.I)][:8]:
-              try:
-                  text = z.read(name)[:3000].decode('utf-8', 'replace')
-              except Exception:
-                  continue
-              emit('FILE ' + name, text, limit=2)
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          for root_name in ('x/server_zip',):
+              root = pathlib.Path(root_name)
+              files = [p for p in root.rglob('*') if p.is_file()]
+              total = sum(p.stat().st_size for p in files)
+              print('::notice::SERVER files=%d size=%.1f MB' % (len(files), total/1048576))
+              emit('SRV_ROOTS', ', '.join(sorted({str(p.relative_to(root)).split(os.sep)[0] for p in files})[:40]))
+              exts = collections.Counter(p.suffix.lower() for p in files)
+              emit('SRV_EXTS', ', '.join('%s:%d' % (k or '(none)', v) for k, v in exts.most_common(20)))
+              emit('SRV_EXE', ' | '.join(f'{p.relative_to(root)}={p.stat().st_size}' for p in files if p.suffix.lower() in ('.exe', '.dll', '.so')) [:8000], limit=4)
+              emit('SRV_SQL', ' | '.join(f'{p.relative_to(root)}={p.stat().st_size}' for p in files if p.suffix.lower() in ('.sql', '.db', '.frm', '.myd'))[:4000], limit=2)
+              emit('SRV_TXT', ' | '.join(str(p.relative_to(root)) for p in files if p.suffix.lower() in ('.txt', '.ini', '.cfg', '.conf', '.bat', '.sh'))[:4000], limit=2)
+              for p in [q for q in files if q.suffix.lower() in ('.ini', '.cfg', '.conf', '.txt')][:10]:
+                  try:
+                      text = p.read_text(errors='replace')[:2500]
+                  except Exception:
+                      continue
+                  if not text.strip():
+                      continue
+                  emit('SRVFILE ' + str(p.relative_to(root)), text, limit=2)
+          PY
+      - name: Report the client side
+        run: |
+          python3 - <<'PY'
+          import collections, os, pathlib
+          def emit(tag, text, limit=6, size=2900):
+              text = text.replace('%', '%25').replace('\r', ' ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/client7z')
+          files = [p for p in root.rglob('*') if p.is_file()]
+          print('::notice::CLIENT files=%d size=%.1f MB' % (len(files), sum(p.stat().st_size for p in files)/1048576))
+          emit('CL_ROOTS', ', '.join(sorted({str(p.relative_to(root)).split(os.sep)[0] for p in files})[:40]))
+          for key in ('nksp.exe', 'engine.dll'):
+              hits = [str(p.relative_to(root)) + '=' + str(p.stat().st_size) for p in files if p.name.lower() == key]
+              emit('CL_' + key, ' | '.join(hits) or 'none')
+          locals_ = sorted({str(p.relative_to(root)) for p in files if 'local' in str(p.relative_to(root)).lower() and p.is_file()})
+          emit('CL_LOCAL', ' | '.join(locals_[:40]), limit=3)
+          data = sorted({str(p.relative_to(root)) for p in files if p.suffix.lower() in ('.lod', '.dta', '.sat')})[:60]
+          emit('CL_DATA', ' | '.join(data), limit=3)
           PY
