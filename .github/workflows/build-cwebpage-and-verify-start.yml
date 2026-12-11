@@ -1,0 +1,145 @@
+name: build-cwebpage-and-verify-start
+# 1) คอมไพล์ CWebPage.dll (x86) จากซอร์สที่ปักหมุด revision ไว้ — ตัวนี้ทำให้เกมขึ้น
+#    "Failed to load CWebPage.dll" ตอนเปิด ถ้าไม่มี
+# 2) ติดตั้งไคลเอนต์ลงชุดข้อมูลจริง แล้วเปิดเกม (กด OK ให้ไดอะล็อกอัตโนมัติ)
+#    เพื่อดูว่าเกมเดินต่อไปถึงหน้าล็อกอินไหม — รายงานเป็นข้อความ ไม่ใช่ภาพ
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/build-cwebpage-and-verify-start.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-and-run:
+    runs-on: windows-2022
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: tx00100xt/LCSources-D3D9
+          ref: 7df9db801634f3f8b9ada9d4599a05d1b39deebb
+          path: web-source
+          sparse-checkout: VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build CWebPage.dll (x86)
+        shell: pwsh
+        run: |
+          $project = 'web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage/CWebPage.vcxproj'
+          New-Item -ItemType Directory -Force 'web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/Bin' | Out-Null
+          msbuild $project /m /nologo /v:m /p:Configuration=LCRelease /p:Platform=Win32 /p:PlatformToolset=v142 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false 2>&1 | Tee-Object -FilePath cwebpage-build.log | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            (Get-Content cwebpage-build.log | Select-String -Pattern 'error|fatal' | Select-Object -Last 6) | ForEach-Object { Write-Output "::error::$_" }
+            throw 'CWebPage build failed'
+          }
+          $dll = Get-ChildItem web-source/VSProjects/LC2018/Client/Sources.VS2019.DX9/CWebPage -Filter CWebPage.dll -Recurse -File | Select-Object -First 1
+          if (!$dll) { throw 'CWebPage.dll not produced' }
+          $bytes = [IO.File]::ReadAllBytes($dll.FullName); $offset = [BitConverter]::ToInt32($bytes, 60)
+          if ([BitConverter]::ToUInt16($bytes, $offset + 4) -ne 0x14c) { throw 'CWebPage.dll is not x86' }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item $dll.FullName out/CWebPage.dll -Force
+          Write-Output ("::notice::CWebPage.dll x86 built bytes=" + $dll.Length)
+      - name: Install client and launch the game
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'game data extraction failed' }
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          $binaries = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' |
+            Where-Object { $_.FullName -notlike '*\Data\*' -and $_.FullName -notlike '*\flat\*' })
+          $itemLods = @(Get-ChildItem payload -Recurse -File -Filter 'ItemAll*.lod' |
+            Where-Object { $_.FullName -notlike '*\flat\*' })
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          foreach ($file in $binaries) { Copy-Item $file.FullName $flat -Force }
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          Copy-Item out/CWebPage.dll $flat -Force
+          Write-Output ("::notice::payload binaries=" + $binaries.Count + " +CWebPage itemLods=" + $itemLods.Count)
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          $installOut = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir work/client -PayloadDir $flat -ServerIp 127.0.0.1 2>&1
+          $installOut | Tee-Object -FilePath report/install.txt | Out-Null
+          foreach ($line in $installOut) {
+            $safe = $line.ToString().Replace('%', '%25')
+            if ($safe.Length -gt 300) { $safe = $safe.Substring(0, 300) }
+            Write-Output ('::notice::install ' + $safe)
+          }
+          $exe = Join-Path (Resolve-Path work/client).Path 'Nksp.exe'
+          $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Split-Path $exe) -PassThru
+          $dismissed = 0
+          $windows = New-Object System.Collections.Generic.List[string]
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { Write-Output ("::notice::exited code=" + $p.ExitCode); break }
+            $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+            foreach ($t in $texts) { if (!$windows.Contains($t)) { $windows.Add($t) } }
+            if (($texts -join ' ') -match '#32770') {
+              $dismissed++
+              & pwsh -NoProfile -File tools/win/click_ok.ps1 -ProcessId $p.Id | Out-Null
+              Write-Output ("::notice::dismissed dialog #" + $dismissed)
+              Start-Sleep -Seconds 4
+            }
+          }
+          $p.Refresh()
+          if (!$p.HasExited) {
+            Write-Output ("::notice::final alive=" + $p.Responding + " mainWindow='" + $p.MainWindowTitle + "'")
+          }
+          foreach ($w in $windows) {
+            $safe = $w.Replace('%', '%25')
+            if ($safe.Length -gt 400) { $safe = $safe.Substring(0, 400) }
+            Write-Output ('::notice::WND ' + $safe)
+          }
+          $windows | Out-File report/windows.txt -Encoding utf8
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          $log = Get-ChildItem work/client -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            Copy-Item $log.FullName report/Nksp.log -Force
+            Get-Content $log.FullName -Tail 25 | ForEach-Object {
+              $safe = $_.Replace('%', '%25'); if ($safe.Length -gt 300) { $safe = $safe.Substring(0, 300) }
+              Write-Output ('::notice::LOG ' + $safe)
+            }
+          }
+          if (!$p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-cwebpage-and-report
+          path: |
+            out/CWebPage.dll
+            report
+          if-no-files-found: warn
+          retention-days: 14
