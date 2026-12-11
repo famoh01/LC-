@@ -100,11 +100,9 @@ jobs:
               [System.IO.File]::WriteAllBytes($target, $out.ToArray())
               Write-Host "wrote $target"
             }
-            # ดักพอร์ต 4001 เพื่อดูว่าไคลเอนต์ส่งแพ็กเก็ตอะไรมาบ้าง
             # ดักพอร์ต 4001 ด้วยสคริปต์ใน repo (เลี่ยง here-string)
             $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','420') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
             Start-Sleep -Seconds 3
-            Set-Content -Path work/listener.py -Value $listenerSrc -Encoding UTF8
             $listener = Start-Process python -ArgumentList 'work/listener.py' -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
             Start-Sleep -Seconds 3
             $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
