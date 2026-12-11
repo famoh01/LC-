@@ -29,11 +29,14 @@ powershell -ExecutionPolicy Bypass -File .\install_client.ps1 -GameDir "C:\FamHa
 
 ## สถานะจริง (อ่านก่อนโหลด)
 
-- ✅ แก้ครบ 3 ด่านแรก: launcher arg, ตำแหน่ง `Bin\`, ไฟล์ `_th` ที่ขาด + `CWebPage.dll`
-- ✅ เกมเริ่ม Direct3D, โหลดฟอนต์/texture/mesh ได้ (`All textures reloaded. All meshes reloaded.`)
-- ❌ ยัง **crash `0xC0000409`** ตอนโหลดโลก/login ด้วยชุดข้อมูล 4.8 GB นี้
+- ✅ แก้ครบ: launcher arg `fkzktlfgod!` · ตำแหน่ง `Bin\` · เติมไฟล์ `_th` ที่ขาด · `CWebPage.dll` · ตรวจขนาดเรกคอร์ด
+- ✅ เกมเริ่ม Direct3D, โหลดฟอนต์/texture/mesh ได้
+- ❌ ยังไม่ถึงหน้าล็อกอิน: crash dump ชี้ว่า `Engine!CUIManager::LoadStringData` → `CTStream::Throw_t` → abort `0xC0000409`
+  (หา `Local\<ประเทศ>\String\strClient<ประเทศ>.lod` ไม่เจอ) และเมื่อตั้ง `country=3` ให้ผ่านจุดนั้น
+  ก็เจอ `File is not Exist.` / `Skill file is not correct` แล้วพัง `0xC0000005`
 
-หลักฐานว่าต้นเหตุคือ "ไบนารีไม่ตรงรุ่นกับชุดข้อมูล": `Data\npchelp_th.lod` ของชุดข้อมูล
-มี 12,311 ไบต์ ซึ่งไม่ลงตัวกับเรกคอร์ด 8 ไบต์ (`mod 8 = 3`) ขณะที่ `npchelp.lod`/`mobhelp.lod` ลงตัว
-→ ต้องใช้ `Nksp.exe`/`Engine.dll` ตัวเดิมของชุดข้อมูลนั้น หรือส่ง crash dump มาให้ไล่ต่อ
-(รายละเอียดใน `docs/CLIENT_READY_TH.md` หัวข้อ 6)
+**สาเหตุราก:** ไบนารีที่คอมไพล์จากซอร์สสาธารณะ (2018) ไม่ตรงรุ่นกับชุดข้อมูล 4.8 GB นี้
+(เช่น `Data\npchelp_th.lod` มีขนาดไม่ลงตัวกับเรกคอร์ด 8 ไบต์) — ต้องใช้ `Nksp.exe`/`Engine.dll`
+ตัวเดิมของชุดข้อมูล หรือชุดข้อมูลที่ตรงกับซอร์ส หรือให้แพตช์ซอร์สแล้วคอมไพล์ใหม่
+
+รายละเอียด + หลักฐานทั้งหมด: `docs/CLIENT_READY_TH.md` หัวข้อ 6
