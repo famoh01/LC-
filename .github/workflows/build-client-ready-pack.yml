@@ -34,7 +34,7 @@ jobs:
         with:
           name: client-win32-thai
           path: dl/client
-          run-id: '48527335147'
+          run-id: '48724214818'
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/download-artifact@v4
         with:
@@ -95,7 +95,7 @@ jobs:
           test -f "$STAGE/payload/Data/ItemAll_th.lod" || { echo "::error::ขาด ItemAll_th.lod"; exit 1; }
           file "$STAGE/payload/Nksp.exe" | grep -q 'PE32' || { echo "::error::Nksp.exe ไม่ใช่ PE32"; exit 1; }
           echo "payload ไฟล์: $(find "$STAGE/payload" -type f | wc -l)"
-          ZIP="LastChaos_TH2018_Client_Ready_v2.zip"
+          ZIP="LastChaos_TH2018_Client_Ready_v3.zip"
           rm -f "$ZIP" "$ZIP.sha256"
           zip -r -9 "$ZIP" "$STAGE" >/dev/null
           sha256sum "$ZIP" | tee "$ZIP.sha256"
