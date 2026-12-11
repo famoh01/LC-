@@ -250,6 +250,83 @@ def compat_help_guards(data: bytes) -> bytes:
 
     return data if changed else data
 
+
+def compat_static_array(data: bytes) -> bytes:
+    """กัน array ล้น: ดัชนีที่อ่านจากไฟล์ต่างรุ่นทำให้เขียน/อ่านนอกขอบเขต -> access violation"""
+    if b"[LC-COMPAT] clamp" in data and b"sa_Count<=0" in data:
+        return data
+    changed = False
+
+    old = (
+        b"  inline Type &operator[](INDEX iObject)\r\n"
+        b"  {\r\n"
+        b"    ASSERT(this!=NULL);\r\n"
+        b"    ASSERT(iObject>=0 && iObject<sa_Count);     // check bounds\r\n"
+        b"    return sa_Array[iObject];\r\n"
+        b"  }"
+    )
+    new = (
+        b"  inline Type &operator[](INDEX iObject)\r\n"
+        b"  {\r\n"
+        b"    ASSERT(this!=NULL);\r\n"
+        b"    // [LC-COMPAT] clamp instead of trusting an index that came from a foreign data file\r\n"
+        b"    if( sa_Count<=0 || sa_Array==NULL ) { static Type saDummy; return saDummy; }\r\n"
+        b"    if( iObject<0 ) { iObject = 0; }\r\n"
+        b"    if( iObject>=sa_Count ) { iObject = sa_Count-1; }\r\n"
+        b"    return sa_Array[iObject];\r\n"
+        b"  }"
+    )
+    if old in data:
+        data = data.replace(old, new, 1)
+        changed = True
+
+    old_c = (
+        b"  inline const Type &operator[](INDEX iObject) const\r\n"
+        b"  {\r\n"
+        b"    ASSERT(this!=NULL);\r\n"
+        b"    ASSERT(iObject>=0 && iObject<sa_Count);     // check bounds\r\n"
+        b"    return sa_Array[iObject];\r\n"
+        b"  }"
+    )
+    new_c = (
+        b"  inline const Type &operator[](INDEX iObject) const\r\n"
+        b"  {\r\n"
+        b"    ASSERT(this!=NULL);\r\n"
+        b"    if( sa_Count<=0 || sa_Array==NULL ) { static Type saDummy; return saDummy; }\r\n"
+        b"    if( iObject<0 ) { iObject = 0; }\r\n"
+        b"    if( iObject>=sa_Count ) { iObject = sa_Count-1; }\r\n"
+        b"    return sa_Array[iObject];\r\n"
+        b"  }"
+    )
+    if old_c in data:
+        data = data.replace(old_c, new_c, 1)
+        changed = True
+
+    old_new = (
+        b"  ASSERT(sa_Count==0 && sa_Array==NULL);\r\n"
+        b"  sa_Count = iCount;\r\n"
+        b"  sa_Array = new Type[iCount+1]; //( +1 for cache-prefetch opt)"
+    )
+    if old_new not in data:
+        old_new = (
+            b"  ASSERT(sa_Count==0 && sa_Array==NULL);\r\n"
+            b"  sa_Count = iCount;\r\n"
+            b"  sa_Array = new Type[iCount+1]; //(+1 for cache-prefetch opt)"
+        )
+    new_new = (
+        b"  ASSERT(sa_Count==0 && sa_Array==NULL);\r\n"
+        b"  // [LC-COMPAT] never allocate for a nonsense count\r\n"
+        b"  if( iCount<0 ) { iCount = 0; }\r\n"
+        b"  if( iCount>2000000 ) { iCount = 2000000; }\r\n"
+        b"  sa_Count = iCount;\r\n"
+        b"  sa_Array = new Type[iCount+1]; //(+1 for cache-prefetch opt)"
+    )
+    if old_new in data:
+        data = data.replace(old_new, new_new, 1)
+        changed = True
+
+    return data if changed else data
+
 TARGETS = [
     (SRC + "/Engine/Contents/Base/UINoticeNew.cpp", fix_uinoticenew),
     (SRC + "/Engine/Contents/function/TargetInfoNewUI.cpp", fix_targetinfo),
@@ -261,6 +338,8 @@ TARGETS = [
     (SRC + "/Engine/Interface/UIManager.cpp", compat_help_guards),
     (SRC + "/Engine/World/WorldData.cpp", compat_worlddata),
     (SRC + "/Engine/World/WorldData.cpp", compat_stage_log),
+    (SRC + "/Engine/Templates/StaticArray.h", compat_static_array),
+    (SRC + "/Engine/Templates/StaticArray.cpp", compat_static_array),
     (SRC + "/Engine/StdH.h", compat_stdh),
 ]
 
