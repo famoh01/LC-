@@ -1,0 +1,134 @@
+name: test-client-with-listener
+# ไคลเอนต์แพตช์ + ดักพอร์ต 4001 ด้วย TCP เปล่า ๆ เพื่อดูว่าไคลเอนต์ "ส่งอะไรมาหาเซิร์ฟเวอร์"
+# (พิสูจน์ว่าไคลเอนต์กับเซิร์ฟเวอร์ 2018 คุยกันได้ในระดับแพ็กเก็ต และดูว่าไปถึงหน้าล็อกอินไหม)
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/test-client-with-listener.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run id ของ build-client'
+        required: false
+        default: '48724214818'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: ${{ inputs.run_id || '48724214818' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install the client
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $game -Force }
+          python tools/list_th_variants.py (Join-Path $game 'Engine.dll') (Join-Path (Resolve-Path payload).Path 'th_variants.json')
+          $inst = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir (Resolve-Path payload).Path -ServerIp 127.0.0.1 2>&1
+          $inst | Tee-Object -FilePath report/install.txt | Out-Null
+      - name: Listen on 4001 and launch the client
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $game = (Resolve-Path work/client).Path
+          $listenerScript = @'
+          import socket, sys, time, binascii
+          srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+          srv.bind(("0.0.0.0", 4001)); srv.listen(5); srv.settimeout(300)
+          end = time.time() + 300
+          while time.time() < end:
+              try:
+                  conn, addr = srv.accept()
+              except Exception:
+                  break
+              conn.settimeout(20)
+              try:
+                  data = conn.recv(4096)
+              except Exception:
+                  data = b""
+              print("CONNECT %s bytes=%d hex=%s" % (addr, len(data), binascii.hexlify(data[:120]).decode()), flush=True)
+              time.sleep(30)
+          print("LISTENER_DONE", flush=True)
+          '@
+          Set-Content -Path listener.py -Value $listenerScript -Encoding UTF8
+          $listener = Start-Process python -ArgumentList 'listener.py' -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
+          $bin = Join-Path $game 'Bin'
+          $proc = Start-Process (Join-Path $bin 'Nksp.exe') -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
+          $titles = New-Object System.Collections.Generic.List[string]
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 6
+            if ($proc.HasExited) { break }
+            $proc.Refresh()
+            $titles.Add(('t+{0}s responding={1} title={2}' -f ((($i + 1) * 6), $proc.Responding, $proc.MainWindowTitle)))
+              if ($titles.Count -gt 200) { break }
+          }
+          $proc.Refresh()
+          if ($proc.HasExited) { Write-Output ('::notice::STATE exited 0x{0:X}' -f $proc.ExitCode) } else { Write-Output ('::notice::STATE alive title=' + $proc.MainWindowTitle) }
+          Write-Output ('::notice::TITLES ' + (($titles | Select-Object -Last 4) -join ' | '))
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+          foreach ($name in @('listener.log', 'listener.err')) {
+            $p = Join-Path (Resolve-Path report).Path $name
+            if (Test-Path $p) {
+              $text = (Get-Content $p -Raw) -replace "`r"," " -replace "`n"," | "
+              if ($text.Length -gt 1200) { $text = $text.Substring(0, 1200) }
+              Write-Output ('::notice::' + $name + ' ' + $text.Replace('%','%25'))
+            }
+          }
+          foreach ($name in @('lc-compat.log','Nksp.log')) {
+            $f = Get-ChildItem $game -Filter $name -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($f) { Copy-Item $f.FullName (Join-Path (Resolve-Path report).Path $name) -Force }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-listener-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
