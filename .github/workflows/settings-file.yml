@@ -43,15 +43,19 @@ jobs:
           $root = (Get-ChildItem srcx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Engine') } | Select-Object -First 1).FullName
           $out = New-Object System.Collections.Generic.List[string]
           try {
-            $game = Join-Path $root 'GameMP\Game.cpp'
-            $lines = Get-Content -LiteralPath $game -Encoding Default
-            $out.Add("Game.cpp lines=$($lines.Count)")
-            for ($i = 1770; $i -lt [Math]::Min(1850, $lines.Count); $i++) { $out.Add("$($i+1): $($lines[$i])") }
+            $all = Get-ChildItem $root -Recurse -Include *.cpp, *.h -ErrorAction SilentlyContinue
+            foreach ($h in ($all | Select-String -Pattern 'gm_fnSaveFileName|TCP/IP NEW Client|TCP/IP New Client' -ErrorAction SilentlyContinue)) {
+              $out.Add("REF $($h.Path.Substring($root.Length + 1)):$($h.LineNumber): $($h.Line.Trim())")
+            }
           } catch { $out.Add("ERR $($_.Exception.Message)") }
           $appDir = (Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1).Directory.FullName
           $root2 = Split-Path $appDir -Parent
           $out.Add("APP $root2")
           Get-ChildItem $root2 -File | ForEach-Object { $out.Add("  FILE $($_.Name) $($_.Length)") }
+          $ini = Join-Path $root2 'Data\Etc\Setting.ini'
+          if (Test-Path $ini) { $out.Add('=== Setting.ini'); Get-Content $ini -Encoding Default | ForEach-Object { $out.Add("  INI $_") } }
+          $psi = Join-Path $root2 'Data\Etc\ps.ini'
+          if (Test-Path $psi) { $out.Add('=== ps.ini head'); Get-Content $psi -Encoding Default -TotalCount 20 | ForEach-Object { $out.Add("  PSI $_") } }
           Get-ChildItem (Join-Path $root2 'Data') -File -ErrorAction SilentlyContinue | ForEach-Object { $out.Add("  DATA $($_.Name) $($_.Length)") }
           Get-ChildItem (Join-Path $root2 'Data\Etc') -File -ErrorAction SilentlyContinue | ForEach-Object { $out.Add("  ETC $($_.Name) $($_.Length)") }
           foreach ($f in (Get-ChildItem $root2 -Recurse -File -Include *.dat, *.ini, *.txt, *.cfg -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 200000 })) {
@@ -71,7 +75,7 @@ jobs:
           git config user.name 'ci-observer'
           git add -f diag
           if (!(git diff --cached --quiet)) {
-            git commit -m 'chore(diag): settings scan [skip ci]'
+            git commit -m 'chore(diag): settings v2 [skip ci]'
             git pull --rebase origin arena/8225a827-lc
             git push origin HEAD:arena/8225a827-lc
           }
