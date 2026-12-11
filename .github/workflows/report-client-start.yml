@@ -1,0 +1,48 @@
+name: report-client-start
+# อ่านไฟล์รายงานจาก run ที่รันไคลเอนต์จริง แล้วพิมพ์เป็น annotation
+# (GitHub จำกัด notice ต่อ step ไว้ ~10 บรรทัด จึงแยกมาอ่านเฉพาะไฟล์สรุป)
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/report-client-start.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run id ของ build-cwebpage-and-verify-start'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch report artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" -n client-cwebpage-and-report -D rep
+          find rep -type f | head -20
+      - name: Print text findings
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          for name in ['windows.txt', 'install.txt']:
+              for path in pathlib.Path('rep').rglob(name):
+                  text = path.read_text(errors='replace')
+                  lines = [l for l in text.splitlines() if l.strip()]
+                  keep = [l for l in lines if 'WND' in l or '#32770' in l or 'Static' in l or 'copy ' in l or 'bridge' in l or 'warn' in l or 'OK ' in l]
+                  if name == 'windows.txt':
+                      payload = ' | '.join(keep) if keep else ' | '.join(lines[:20])
+                  else:
+                      payload = ' | '.join(lines[-14:])
+                  payload = payload.replace('%', '%25')[:3800]
+                  print(f'::notice::{name}: {payload}')
+          for log in pathlib.Path('rep').rglob('Nksp.log'):
+              lines = log.read_text(errors='replace').splitlines()[-14:]
+              print('::notice::Nksp.log: ' + ' | '.join(l.strip() for l in lines).replace('%', '%25')[:3800])
+          PY
