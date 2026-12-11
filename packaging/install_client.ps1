@@ -17,7 +17,9 @@ param(
     [int]$Port = 4001,
     [string]$PayloadDir = '',
     [switch]$DryRun,
-    [switch]$NoBridge
+    [switch]$NoBridge,
+    [int]$Country = 3,
+    [switch]$NoCountry
 )
 
 $ErrorActionPreference = 'Stop'
@@ -154,6 +156,91 @@ foreach ($pair in $helpFiles) {
         New-Item -ItemType Directory -Force $backup | Out-Null
         Copy-Item $thai.FullName (Join-Path $backup ($pair.Thai + '.invalid')) -Force
         Copy-Item $generic.FullName $thai.FullName -Force
+    }
+}
+
+$script:PsSeed = [System.Text.Encoding]::ASCII.GetBytes(';!k.az"MAEjhgasbube18340-fZ,;asAOJM.joqwAsefFsFjd')
+
+# ps.dat (persistent config) เข้ารหัสแบบสะสม: byte = rotl(text, (n-i)%8+1) XOR seed[(n+23i)%len]
+# เขียนใหม่เฉพาะตัวเลขประเทศ ตรวจ round-trip ก่อนเขียนทับ (ไม่มี python ในเครื่องผู้เล่นก็ใช้ได้)
+function ConvertFrom-PsData([byte[]]$data) {
+    $n = $data.Length
+    $out = New-Object byte[] $n
+    for ($i = 0; $i -lt $n; $i++) {
+        $shift = (($n - $i) % 8) + 1
+        $v = ([int]$data[$i]) -bxor ([int]$script:PsSeed[($n + 23 * $i) % $script:PsSeed.Length])
+        $out[$i] = [byte](((($v -shr $shift) -bor ($v -shl (8 - $shift))) -band 0xFF))
+    }
+    return $out
+}
+
+function ConvertTo-PsData([byte[]]$data) {
+    $n = $data.Length
+    $out = New-Object byte[] $n
+    for ($i = 0; $i -lt $n; $i++) {
+        $shift = (($n - $i) % 8) + 1
+        $v = [int]$data[$i]
+        $v = ((($v -shl $shift) -bor ($v -shr (8 - $shift))) -band 0xFF)
+        $out[$i] = [byte]($v -bxor ([int]$script:PsSeed[($n + 23 * $i) % $script:PsSeed.Length]))
+    }
+    return $out
+}
+
+function Get-PsCountry([string]$Path) {
+    $raw = [System.IO.File]::ReadAllBytes($Path)
+    if ($raw.Length -lt 5) { return $null }
+    $n = [BitConverter]::ToInt32($raw, 0)
+    if ($n -le 0 -or (4 + $n) -gt $raw.Length) { return $null }
+    $payload = New-Object byte[] $n
+    [Array]::Copy($raw, 4, $payload, 0, $n)
+    $text = [System.Text.Encoding]::ASCII.GetString((ConvertFrom-PsData $payload))
+    $m = [regex]::Match($text, '(?<pre>\bpersistent\s+extern\s+INDEX\s+g_iCountry\s*=\s*\(INDEX\)\s*)(?<val>-?\d+)(?<post>\s*;)')
+    if (-not $m.Success) { return $null }
+    return [int]$m.Groups['val'].Value
+}
+
+function Set-PsCountry([string]$Path, [int]$Country) {
+    $raw = [System.IO.File]::ReadAllBytes($Path)
+    $n = [BitConverter]::ToInt32($raw, 0)
+    if ($n -le 0 -or (4 + $n) -gt $raw.Length) { throw "ps.dat ยาวผิดปกติ: $Path" }
+    $payload = New-Object byte[] $n
+    [Array]::Copy($raw, 4, $payload, 0, $n)
+    $text = [System.Text.Encoding]::ASCII.GetString((ConvertFrom-PsData $payload))
+    $pattern = '(?<pre>\bpersistent\s+extern\s+INDEX\s+g_iCountry\s*=\s*\(INDEX\)\s*)(?<val>-?\d+)(?<post>\s*;)'
+    if (-not [regex]::IsMatch($text, $pattern)) { throw "ไม่พบ g_iCountry ใน ps.dat: $Path" }
+    $evaluator = [System.Text.RegularExpressions.MatchEvaluator] {
+        param($m)
+        return $m.Groups['pre'].Value + $Country.ToString() + $m.Groups['post'].Value
+    }
+    $patched = [regex]::Replace($text, $pattern, $evaluator, 1)
+    $encoded = ConvertTo-PsData ([System.Text.Encoding]::ASCII.GetBytes($patched))
+    $check = [System.Text.Encoding]::ASCII.GetString((ConvertFrom-PsData $encoded))
+    if ($check -ne $patched) { throw 'ตรวจ round-trip ของ ps.dat ไม่ผ่าน (จะไม่เขียนทับ)' }
+    $out = New-Object System.Collections.Generic.List[byte]
+    $out.AddRange([BitConverter]::GetBytes([int]$encoded.Length))
+    $out.AddRange($encoded)
+    for ($i = 4 + $n; $i -lt $raw.Length; $i++) { $out.Add($raw[$i]) }
+    [System.IO.File]::WriteAllBytes($Path, $out.ToArray())
+}
+
+# 5.7) ตั้งค่าประเทศใน ps.dat = 3 (ไทย) ให้ไคลเอนต์อ่าน Local\th และ data\*_th.lod
+#      ค่าอื่นจะหาไฟล์ข้อความไม่เจอ = เกมปิดทันทีที่เปิด (0xC0000409)
+if (!$NoCountry) {
+    $psFile = Get-ChildItem $root -Filter 'ps.dat' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$psFile) {
+        Write-Warn2 'ไม่พบ ps.dat (Data\etc) — ข้ามการตั้งค่าประเทศ'
+    } else {
+        $before = Get-PsCountry $psFile.FullName
+        if ($DryRun) {
+            Write-Host "   (dry-run) ps.dat country $before -> $Country"
+        } else {
+            New-Item -ItemType Directory -Force $backup | Out-Null
+            Copy-Item $psFile.FullName (Join-Path $backup 'ps.dat.orig') -Force
+            Set-PsCountry $psFile.FullName $Country
+            $after = Get-PsCountry $psFile.FullName
+            if ($after -ne $Country) { throw "ตั้งค่าประเทศไม่สำเร็จ (อ่านได้ $after)" }
+            Write-Ok "ps.dat country: $before -> $after ($($psFile.FullName))"
+        }
     }
 }
 

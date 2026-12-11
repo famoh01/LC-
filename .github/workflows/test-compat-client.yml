@@ -43,33 +43,37 @@ jobs:
           path: dl/cweb
           run-id: '48678033367'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Install patched build over the real data and launch
+      - name: Install the patched build with the real installer
         shell: pwsh
-        timeout-minutes: 80
+        timeout-minutes: 40
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force work, report | Out-Null
           $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
           7z x $zip.FullName -owork/client -y | Out-Null
           $game = (Resolve-Path work/client).Path
-          $bin = Join-Path $game 'Bin'
-          New-Item -ItemType Directory -Force $bin | Out-Null
-          $bins = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' | Where-Object { $_.FullName -notlike '*\Data\*' })
-          foreach ($f in $bins) { Copy-Item $f.FullName $game -Force; Copy-Item $f.FullName $bin -Force }
-          $lods = @(Get-ChildItem payload -Recurse -File -Include 'ItemAll*.lod')
-          foreach ($l in $lods) { $dst = Join-Path $game 'Data'; Copy-Item $l.FullName $dst -Force; Copy-Item $l.FullName $bin -Force }
           $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
-          if ($cweb) { Copy-Item $cweb.FullName $game -Force; Copy-Item $cweb.FullName $bin -Force }
-          Write-Output ('::notice::BINS ' + (($bins | ForEach-Object { $_.Name + '=' + $_.Length }) -join ', '))
+          if ($cweb) { Copy-Item $cweb.FullName $game -Force }
+          python tools/list_th_variants.py (Join-Path $game 'Engine.dll') (Join-Path (Resolve-Path payload).Path 'th_variants.json')
+          $inst = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir (Resolve-Path payload).Path -ServerIp 127.0.0.1 2>&1
+          $inst | Tee-Object -FilePath report/install.txt | Out-Null
+          if ($LASTEXITCODE) { Write-Output ('::notice::INSTALL exit=' + $LASTEXITCODE) }
+          $inst | Select-String -Pattern 'ps.dat country|warn|bridge|ขาด' | Select-Object -First 8 | ForEach-Object { Write-Output ('::notice::INST ' + $_.Line.Replace('%','%25')) }
           $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
-          $tmpPs = [string]$ps.FullName + '.tmp'
-          python tools/set_client_country.py $ps.FullName $tmpPs --country 3
-          if ($LASTEXITCODE) { throw 'cannot patch ps.dat' }
-          Move-Item $tmpPs $ps.FullName -Force
+          $ref = [string]$ps.FullName + '.ref'
+          Write-Output ('::notice::PSCOUNTRY ' + ((python tools/set_client_country.py $ps.FullName $ps.FullName --show) -join ' '))
+
+      - name: Launch the patched client
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $game = (Resolve-Path work/client).Path
+          $bin = Join-Path $game 'Bin'
           $exe = Join-Path $bin 'Nksp.exe'
           $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
           $states = New-Object System.Collections.Generic.List[string]
-          for ($i = 0; $i -lt 50; $i++) {
+          for ($i = 0; $i -lt 45; $i++) {
             Start-Sleep -Seconds 6
             if ($proc.HasExited) { break }
             $proc.Refresh()
@@ -78,7 +82,7 @@ jobs:
           $proc.Refresh()
           if ($proc.HasExited) { $state = 'exited 0x{0:X}' -f $proc.ExitCode } else { $state = "ALIVE responding=$($proc.Responding) title='$($proc.MainWindowTitle)'" }
           Write-Output ('::notice::STATE ' + $state)
-          Write-Output ('::notice::STATES ' + (($states | Select-Object -Last 6) -join ' | '))
+          Write-Output ('::notice::STATES ' + (($states | Select-Object -Last 5) -join ' | '))
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           try {
             $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -92,8 +96,8 @@ jobs:
             $f = Get-ChildItem $game -Filter $name -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($f) {
               Copy-Item $f.FullName (Join-Path (Resolve-Path report).Path $name) -Force
-              $tail = ((Get-Content $f.FullName -Tail 12) -join ' | ')
-              if ($tail.Length -gt 1100) { $tail = $tail.Substring($tail.Length - 1100) }
+              $tail = ((Get-Content $f.FullName -Tail 14) -join ' | ')
+              if ($tail.Length -gt 1200) { $tail = $tail.Substring($tail.Length - 1200) }
               Write-Output ('::notice::' + $name + ' ' + $tail.Replace('%','%25'))
             } else {
               Write-Output ('::notice::MISSING ' + $name)
