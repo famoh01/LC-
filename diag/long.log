@@ -1,0 +1,76 @@
+**********************
+PowerShell transcript start
+Start time: 20261211202635
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\19de9f77-9f6f-4aac-b571-7589a50321c8.ps1'
+Process ID: 7612
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+title='Asiasoft (Window 800x600)' pid=3640
+rect=109,69,915,698 acc=512,481 btn=439,610
+===== attempt 103.4.158.227:50100 =====
+ t=5s alive=True
+   netstat: (none)
+ t=10s alive=True
+   netstat: (none)
+ t=15s alive=True
+   netstat: (none)
+ t=20s alive=True
+   netstat: (none)
+ t=25s alive=True
+   netstat: (none)
+ t=30s alive=True
+   netstat: (none)
+ t=35s alive=True
+   netstat: (none)
+ t=40s alive=True
+   netstat: (none)
+ t=45s alive=True
+   netstat: (none)
+ t=50s alive=True
+   netstat: (none)
+ t=55s alive=True
+   netstat: (none)
+ t=60s alive=True
+   netstat: (none)
+===== attempt 61.90.1.1:4001 =====
+ t=5s alive=True
+   netstat: TCP    10.1.0.100:51492       103.4.158.227:50100    SYN_SENT        3640
+ t=10s alive=True
+   netstat: (none)
+ t=15s alive=True
+   netstat: (none)
+ t=20s alive=True
+   netstat: (none)
+ t=25s alive=True
+   netstat: (none)
+ t=30s alive=True
+   netstat: (none)
+ t=35s alive=True
+   netstat: (none)
+ t=40s alive=True
+   netstat: (none)
+ t=45s alive=True
+   netstat: (none)
+ t=50s alive=True
+   netstat: (none)
+ t=55s alive=True
+   netstat: (none)
+ t=60s alive=True
+   netstat: (none)
+LSN LISTENING 4001
+**********************
+PowerShell transcript end
+End time: 20261211202919
+**********************
