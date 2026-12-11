@@ -1,0 +1,69 @@
+name: lc2005-boot-test
+# ลองเปิดเซิร์ฟเวอร์ LC2005 (ELF 32-bit) จริงบน Ubuntu: MySQL + i386 libs + Connector/Helper/GameServer
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/lc2005-boot-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full >/dev/null
+      - name: Fetch the pack
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/yy2R5eMYdLqV
+          TRANSFER_ITEM: LC2005.zip
+          OUT_PATH: /tmp/lc2005.zip
+        run: |
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1 || true
+          mkdir -p x && 7z x -y -ox /tmp/lc2005.zip >/dev/null
+          7z x -y -o"x/server" x/LC2005/LastChaos2005.zip >/dev/null
+          chmod -R +x x/server/LastChaos/*/ 2>/dev/null || true
+          python3 - <<'PY'
+          import pathlib
+          def emit(tag, text, limit=3, size=2900):
+              text = text.replace('%', '%25')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/server/LastChaos')
+          for p in sorted(root.rglob('run')) + sorted(root.rglob('start')) + sorted(root.rglob('*.bin')):
+              if p.name == 'newStobm.bin' or p.name in ('run', 'start'):
+                  try:
+                      emit('SCRIPT ' + str(p.relative_to(root)), p.read_text(errors='replace')[:1200], limit=1)
+                  except Exception:
+                      pass
+          print('::notice::DIRS ' + ', '.join(sorted(p.name for p in root.iterdir())))
+          PY
+      - name: Install 32-bit runtime and database
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libc6:i386 libstdc++6:i386 zlib1g:i386 mariadb-server >/dev/null
+          file x/server/LastChaos/GameServer/GameServer x/server/LastChaos/Helper/Helper x/server/LastChaos/Connector/Connector || true
+      - name: Import the database
+        run: |
+          sudo service mariadb start
+          sudo mariadb -e "CREATE DATABASE IF NOT EXISTS lc2005_db; CREATE DATABASE IF NOT EXISTS lc2005_data; CREATE DATABASE IF NOT EXISTS lc2005_user;"
+          sudo mariadb lc2005_db < x/server/2005_db.sql || echo "db import rc=$?"
+          sudo mariadb lc2005_data < x/server/2005_data.sql || echo "data import rc=$?"
+          sudo mariadb -e "SHOW DATABASES; SELECT COUNT(*) AS chars FROM lc2005_db.t_characters; SELECT * FROM lc2005_data.t_clientversion LIMIT 5;"
+      - name: Try to start the servers
+        run: |
+          cd x/server/LastChaos
+          (cd Helper && timeout 60 ./Helper > /tmp/helper.log 2>&1 &) ; sleep 5
+          (cd Connector && timeout 60 ./Connector > /tmp/connector.log 2>&1 &) ; sleep 5
+          (cd GameServer && timeout 60 ./GameServer > /tmp/game.log 2>&1 &) ; sleep 35
+          for f in /tmp/helper.log /tmp/connector.log /tmp/game.log; do
+            echo "== $f"; tail -12 "$f" 2>/dev/null || echo "(no log)"
+          done
+          ss -ltnp | head -20
