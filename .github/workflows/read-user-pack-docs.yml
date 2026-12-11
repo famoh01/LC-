@@ -20,33 +20,31 @@ jobs:
           path: pack
           run-id: '48704199411'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Extract the user pack instructions
+      - name: read the before-you-start note
+        run: |
+          python3 tools/print_pack_doc.py 3
+      - name: read the overwrite guide
+        run: |
+          python3 tools/print_pack_doc.py 5
+      - name: read the install script
+        run: |
+          python3 tools/print_pack_doc.py 4
+      - name: read the compatibility test
+        run: |
+          python3 tools/print_pack_doc.py 1
+      - name: extract docs
         run: |
           python3 - <<'PY'
           import pathlib, zipfile
           out = pathlib.Path('out'); out.mkdir(exist_ok=True)
-          zips = list(pathlib.Path('pack').rglob('*.zip'))
-          z = zipfile.ZipFile(zips[0])
+          z = zipfile.ZipFile(list(pathlib.Path('pack').rglob('*.zip'))[0])
           wanted = []
           for target in z.namelist():
-              low = target.lower()
-              parts = target.replace('\\', '/').split('/')
-              if len(parts) > 3 or 'logfiles' in low:
-                  continue
-              if low.endswith(('.md', '.ps1', '.bat', '.txt')) and z.getinfo(target).file_size < 60000:
+              low = target.lower(); parts = target.replace('\\', '/').split('/')
+              if len(parts) > 3 or 'logfiles' in low: continue
+              if low.endswith(('.md', '.ps1', '.txt')) and z.getinfo(target).file_size < 60000:
                   wanted.append(target)
-          print('WANTED', len(wanted))
           for i, target in enumerate(wanted):
-              text = z.read(target).decode('utf-8', 'replace').replace('\r', '')
-              name = 'doc%02d.txt' % i
-              (out / name).write_text('=== ' + target + '\n' + text, encoding='utf-8')
-          index = '\n'.join('%02d %s' % (i, t) for i, t in enumerate(wanted))
-          (out / 'index.txt').write_text(index, encoding='utf-8')
-          for line in index.splitlines()[:8]:
-              print('::notice::DOC ' + line)
+              (out / ('doc%02d.txt' % i)).write_text(z.read(target).decode('utf-8', 'replace').replace('\r', ''), encoding='utf-8')
+          (out / 'index.txt').write_text('\n'.join('%02d %s' % (i, t) for i, t in enumerate(wanted)), encoding='utf-8')
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: user-pack-docs
-          path: out
-          retention-days: 5
