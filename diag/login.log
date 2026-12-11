@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261211140346
+Start time: 20261211141538
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\55d54892-6d2b-480f-a80b-4ab8dd75990e.ps1'
-Process ID: 8068
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\8658bdc4-5bfc-4af4-8c3c-d78edfa488a1.ps1'
+Process ID: 1352
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,32 +17,31 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-pktmon started
-pid=2484
-hwnd=393414 title='Asiasoft (Window 800x600)'
+pid=5212
+hwnd=393754 title='Asiasoft (Window 800x600)'
 rect=109,69,915,698
 OCR OCR engine lang=en-US
 OCR [21,42] Recyc
 OCR [148,63] Asiasoft (Window 800* 600)
-OCR [51,69] {"level .
-OCR [50,83] 95b4-61881•0.2.,
-OCR [50,101] scd423c7e
+OCR [51,69] { " level
+OCR [50,83] aedd-c7cel
+OCR [50,102] 66ccdc1b8
 OCR [65,117] level":
-OCR [48,150] 82 "trac
-OCR [48,165] {"level
-OCR [47,181] 95b4-6188
-OCR [46,197] scd423C7e
+OCR [56,149] 3", "trac
+OCR [48,165] {"level":
+OCR [47,181] edd- cec
+OCR [46,198] 6ccdc1b85
 OCR [46,213] {"level":
-OCR [45,230] stration
-OCR [44,243] dbb2e31Ü
+OCR [45,230] tration_i
+OCR [44,245] 4d46e863"
 OCR [44,261] {"level":
-OCR [44,277] "orchestr
-OCR [43,294] 7 c- 3c3dbb
+OCR [44,285] , "orchest
+OCR [43,293] ddb-83C24
 OCR [43,309] {"level":
-OCR [43,325] "orchestr
-OCR [41,342] 7c-3c3dbb
+OCR [41,325] orchestra
+OCR [41,341] b - 83c24d4
 OCR [41,357] {"level":
-OCR [40,373] df-7bdb-8
+OCR [40,374] 82-eS24-8
 OCR [39,389] ent" : "Oe-
 OCR [46,406] t c_ typ
 OCR [38,421] {"level":
@@ -57,24 +56,24 @@ OCR OCR engine lang=en-US
 OCR [136,77] Asiasoft (Window 80Dx6DO)
 OCR [9,160] Epi
 OCR [40,86] {"level
-OCR [40,102] 9554-6188
-OCR [40,118] scd423c7ß
+OCR [40,102] aedd-c7ce
+OCR [40,118] 66ccdc1b8
 OCR [49,134] "level" •
-OCR [40,166] 82", "trac
+OCR [40,166] 63", "trac
 OCR [40,182] {"level" •
-OCR [40,198] 9554-6188
-OCR [40,214] scd423c7ß
+OCR [40,198] edd-c7cec
+OCR [40,214] 6ccdc1b85
 OCR [40,230] {"level" •
-OCR [40,246] stration
-OCR [40,262] dbb2e3182
+OCR [39,246] tration i
+OCR [48,262] d46e863"
 OCR [40,278] {"level" •
-OCR [41,294] "orchestr
-OCR [40,310] 7c-3c3dbb
+OCR [41,302] , "orchest
+OCR [40,310] ddb-83c24
 OCR [40,326] {"level" •
-OCR [41,342] "orchestr
-OCR [40,358] 7c-3c3dbb
+OCR [40,342] orchestra
+OCR [40,358] b-83c24d4
 OCR [40,374] {"level" •
-OCR [40,390] df-7bdb-8
+OCR [40,391] 82-e524-8
 OCR [40,406] ent" : "88-
 OCR [40,422] etric_typ
 OCR [40,438] {"level" •
@@ -84,31 +83,80 @@ OCR OCR engine lang=en-US
 OCR [136,77] Asiasoft (Window 80Dx6DO)
 OCR [9,160] Epi
 OCR [40,86] {"level
-OCR [40,102] 9554-6188
-OCR [40,118] scd423c7ß
+OCR [40,102] aedd-c7ce
+OCR [40,118] 66ccdc1b8
 OCR [49,134] "level" •
-OCR [48,166] 2", "trac
+OCR [48,166] 3", "trac
 OCR [40,182] {"level" •
-OCR [40,198] 9554-6188
-OCR [40,214] scd423c7ß
+OCR [40,198] edd-c7cec
+OCR [40,214] 6ccdc1b85
 OCR [40,230] {"level" •
-OCR [40,246] stration
-OCR [40,262] dbb2e3182
+OCR [39,246] tration i
+OCR [48,262] d46e863"
 OCR [40,278] {"level" •
-OCR [41,294] "orchestr
-OCR [40,310] 7c-3c3dbb
+OCR [41,302] , "orchest
+OCR [40,310] ddb-83c24
 OCR [40,326] {"level" •
-OCR [41,342] "orchestr
-OCR [40,358] 7c-3c3dbb
+OCR [40,342] orchestra
+OCR [40,358] b-83c24d4
 OCR [40,374] {"level" •
-OCR [40,390] df-7bdb-8
+OCR [40,391] 82-e524-8
 OCR [40,406] ent" : "88-
 OCR [40,422] etric_typ
 OCR [40,438] {"level" •
 connect-after-click=False
 STATE alive=True responding=True title='Asiasoft (Window 800x600)' conns=[]
-pkt=True
-pkt-lines=44247
+---- sniff.log ----
+SNIFF SNIFF listening on 10.1.0.218 for 240s
+SNIFF SNIFF SYN 10.1.0.218:55728 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55729 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55730 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55731 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55732 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55733 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55734 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55735 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55736 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55737 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55738 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55739 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55740 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55741 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55742 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55743 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55744 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55745 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55746 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55747 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55748 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55749 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55750 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55751 -> 140.82.112.23:443
+SNIFF SNIFF SYN 10.1.0.218:55752 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55753 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55754 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55755 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55756 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55757 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55758 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55759 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55760 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55761 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55762 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55763 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55764 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55765 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55766 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55767 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55768 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55769 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55770 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55771 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55772 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55773 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55774 -> 168.63.129.16:80
+SNIFF SNIFF SYN 10.1.0.218:55775 -> 168.63.129.16:80
+SLDTA 00-00-00-00-00-00-00-00-00-00-00-01-00-00-00-20-00-00-00-46-A7-14-5C-BD-34-95-FE-67-87-B8-EA-21-4F-7F-AD-DD-0B-3C-5C-90-C0-F0-21-41-72-A2-D2-02-22-52
 ---- listener.log ----
 LSN LISTENING 4001
 no Nksp.log
@@ -117,5 +165,5 @@ WIN 'Asiasoft (Window 800x600)' <- Nksp
 WIN 'Windows Input Experience' <- TextInputHost
 **********************
 PowerShell transcript end
-End time: 20261211140555
+End time: 20261211141736
 **********************
