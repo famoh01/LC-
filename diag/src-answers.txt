@@ -1,4 +1,12 @@
 == who calls ReadInfo / Connect ==
+diag/src/CommunicationInterface.cpp:258:	SetIPFilter();
+diag/src/CommunicationInterface.cpp:599:BOOL CCommunicationInterface::CheckIPFilter()
+diag/src/CommunicationInterface.cpp:608:BOOL CCommunicationInterface::IsValidIP()
+diag/src/CommunicationInterface.cpp:657:void CCommunicationInterface::SetIPFilter()
+diag/src/CommunicationInterface.cpp:873:		int	ServerNum = ReadInfo(loginsvr);
+diag/src/CommunicationInterface.cpp:912:		if (CheckIPFilter() == TRUE)
+diag/src/CommunicationInterface.cpp:914:			if (IsValidIP() == FALSE)
+diag/src/CommunicationInterface.cpp:2154:int CCommunicationInterface::ReadInfo( LoginServer* stLogin )
 
 == lccnct ==
 diag/src/Nksp.cpp:1622:	// update lccnct.dta
@@ -6,5 +14,22 @@ diag/src/Nksp.cpp:1623:	CTString fnmLccnctNew = CTString(szDir) + "lccnctNew.dta
 diag/src/Nksp.cpp:1626:		CTString fnmLccnct = CTString(szDir) + "lccnct.dta";
 
 == connect call sites ==
+grep: diag/src/CommunicationInterface.cpp: binary file matches
+grep: diag/src/UIServerSelect.cpp: binary file matches
+diag/src/CommunicationInterface.cpp:355:	_tcpip.ConnectToServer(strIP.str_String, ulPort);
+diag/src/ServerSelect.cpp:24:ENGINE_API void CServerSelect::ConnectToServer( CTString strIP, ULONG ulPort )
+diag/src/TcpIpConnection.cpp:100:BOOL CTcpIpConnection::ConnectToServer(char* serverName, int _port)
+diag/src/UICharacterSelect.cpp:939:			pServerSelect->ConnectToServer(_cmiComm.cci_szAddr, _cmiComm.cci_iPort);
+diag/src/UISelChar.cpp:924:									pServerSelect->ConnectToServer(_cmiComm.cci_szAddr, _cmiComm.cci_iPort);
+diag/src/UISelChar.cpp:927:							//pUIManager->GetSelServer()->ConnectToServer(_cmiComm.cci_szAddr, _cmiComm.cci_iPort);
+diag/src/UISelectServer.cpp:624:			ConnectToServer( SI.strAddress, SI.iPortNum );
+diag/src/UISelectServer.cpp:779:void CUISelectServer::ConnectToServer(CTString strIP, ULONG ulPortNum)
 
 == login send ==
+diag/src/CNetwork.cpp:8263:void CNetworkLibrary::SendLoginMessage(CTString& strID, CTString& strPW, ULONG ulVersion)
+diag/src/LoginNew.cpp:95:	_pNetwork->SendLoginMessage(m_strUserID, m_strUserPW, pUIManager->GetVersion());		
+diag/src/ServerSelect.cpp:39:	_pNetwork->SendLoginMessage(_pNetwork->m_strUserID, _pNetwork->m_strUserPW, pUIManager->GetVersion());
+diag/src/UILogin.cpp:825:	_pNetwork->SendLoginMessage(m_strUserID, CT_tmpPass, pUIManager->GetVersion());
+diag/src/UILogin.cpp:827:	_pNetwork->SendLoginMessage(m_strUserID, m_strUserPW, pUIManager->GetVersion());		
+diag/src/UISelectServer.cpp:811:	_pNetwork->SendLoginMessage(_pNetwork->m_strUserID, CT_tmpPass, pUIManager->GetVersion());
+diag/src/UISelectServer.cpp:813:	_pNetwork->SendLoginMessage(_pNetwork->m_strUserID, _pNetwork->m_strUserPW, pUIManager->GetVersion());
