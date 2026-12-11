@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Root,
     [Parameter(Mandatory = $true)][string]$Bin,
     [Parameter(Mandatory = $true)][string]$Exe,
-    [string[]]$Candidates = @('10.1.90.10'),
+    [string[]]$Candidates = @('61.90.1.1', '202.183.1.1', '103.251.1.1', '10.1.90.10'),
     [int]$Port = 4001,
     [int]$WaitPerCase = 15
 )
@@ -92,10 +92,17 @@ foreach ($ip in $Candidates) {
     $gfx.Dispose(); $bmp.Dispose()
     $after = ''
     if (Test-Path 'report/listener.log') { $after = (Get-Content 'report/listener.log' -Raw) }
+    $sniffBefore = ''
+    if (Test-Path 'report/sniff.log') { $sniffBefore = (Get-Content 'report/sniff.log' -Raw) }
     $hit = ($after -ne $before) -and ($after -match 'CONNECT')
+    $sniffHit = $false
+    if (Test-Path 'report/sniff.log') {
+        $sniffDelta = ((Get-Content 'report/sniff.log' -Raw)) -replace [regex]::Escape($sniffBefore), ''
+        $sniffHit = $sniffDelta -match ('-> ' + [regex]::Escape($ip) + ':')
+    }
     $proc.Refresh()
     $results += "$ip=$hit"
-    Notice "case $ip connect=$hit alive=$(!$proc.HasExited)"
+    Notice "case $ip connect=$hit syn=$sniffHit alive=$(!$proc.HasExited)"
     if ($hit) { Notice "FOUND $ip" ; break }
     # ปิดกล่องข้อความ error ถ้ามี
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')

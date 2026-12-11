@@ -60,11 +60,13 @@ jobs:
           New-Item -ItemType Directory -Force report | Out-Null
           $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
           $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','900') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
-          Start-Sleep -Seconds 2
+          $sniffer = Start-Process python -ArgumentList @('tools/sniff_tcp.py','900') -RedirectStandardOutput report/sniff.log -RedirectStandardError report/sniff.err -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
           try {
             & powershell -NoProfile -ExecutionPolicy Bypass -File tools/probe_net.ps1 -Root (Split-Path $game.Directory.FullName -Parent) -Bin $game.Directory.FullName -Exe $game.FullName 2>&1 | ForEach-Object { Write-Host $_ }
           } finally {
             if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+            if ($sniffer -and !$sniffer.HasExited) { Stop-Process -Id $sniffer.Id -Force -ErrorAction SilentlyContinue }
           }
           Write-Host '---- listener.log ----'
           if (Test-Path report/listener.log) { Get-Content report/listener.log | ForEach-Object { Write-Host "LSN $_" } }
