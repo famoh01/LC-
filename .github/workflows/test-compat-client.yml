@@ -1,6 +1,9 @@
 name: test-compat-client
 # ทดสอบไคลเอนต์ที่แพตช์ให้ "ทนข้อมูล" กับชุดข้อมูลจริงของผู้ใช้ + ตั้ง country = 3 (ไทย)
 on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/test-compat-client.yml']
   workflow_dispatch:
     inputs:
       run_id:
@@ -29,7 +32,7 @@ jobs:
         with:
           name: client-win32-thai
           path: payload
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id || '48707864803' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/download-artifact@v4
         with:
