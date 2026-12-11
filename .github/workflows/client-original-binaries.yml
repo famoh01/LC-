@@ -1,0 +1,165 @@
+name: client-original-binaries
+# เอา Nksp.exe + Engine.dll ตัวเดิมจาก zip ที่ผู้ใช้ให้ มาแทนไบนารีที่คอมไพล์เอง แล้วทดสอบกับข้อมูลจริง
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/client-original-binaries.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install browser
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Download the client/server pack without executing it
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/mYDn3TcSqgr8
+          TRANSFER_ITEM: LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip
+          OUT_PATH: /tmp/pack.zip
+        run: |
+          set +e
+          python3 -u tools/download_transfr_item.py > /tmp/summary.txt 2>&1
+          status=$?
+          python3 - <<'PY'
+          import pathlib, re
+          text = pathlib.Path('/tmp/summary.txt').read_text(errors='replace')
+          text = re.sub(r"https?://[^\s'\"<>]+", '[URL redacted]', text)
+          for line in text.splitlines():
+              line = line.strip()
+              if not line:
+                  continue
+              for i in range(0, len(line), 3200):
+                  print('::notice::' + line[i:i+3200].replace('%', '%25'))
+          PY
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: orig-client-pack
+          path: /tmp/pack.zip
+          if-no-files-found: ignore
+          retention-days: 5
+
+  run:
+    needs: fetch
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: orig-client-pack
+          path: dl/pack
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test the original Nksp.exe + Engine.dll against the real data
+        shell: pwsh
+        timeout-minutes: 80
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report, flat | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $pack = Get-ChildItem dl/pack -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $pack.FullName -opack -y | Out-Null
+          Write-Output ('::notice::PACKFILES ' + ((Get-ChildItem pack -Recurse -File | Select-Object -First 40 -ExpandProperty Name) -join ', '))
+          $origExe = Get-ChildItem pack -Filter 'Nksp.exe' -Recurse -File | Select-Object -First 1
+          if (!$origExe) { throw 'Nksp.exe not found in the user pack' }
+          $origDir = $origExe.Directory
+          $flatPath = (Resolve-Path flat).Path
+          Copy-Item (Join-Path $origDir.FullName '*.exe') $flatPath -Force
+          Copy-Item (Join-Path $origDir.FullName '*.dll') $flatPath -Force
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $flatPath -Force }
+          Write-Output ('::notice::ORIGBIN ' + ((Get-ChildItem $flatPath -File | ForEach-Object { $_.Name + '=' + $_.Length }) -join ', '))
+          $inst = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir $flatPath -ServerIp 127.0.0.1 2>&1
+          $inst | Tee-Object -FilePath report/install.txt | Out-Null
+          $inst -match 'SKIP|missing|MISSING' | Select-Object -First 12 | ForEach-Object { Write-Output ('::notice::INST ' + $_.Replace('%','%25')) }
+          $exePath = Join-Path $game 'Bin\Nksp.exe'
+          $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
+          Copy-Item $ps.FullName report/ps-original.dat -Force
+          $attempts = @(
+            @{ label = 'orig + arg';   args = 'fkzktlfgod!'; country = $null },
+            @{ label = 'orig no arg';  args = '';             country = $null },
+            @{ label = 'country 3';    args = 'fkzktlfgod!'; country = 3 },
+            @{ label = 'country 0';    args = 'fkzktlfgod!'; country = 0 }
+          )
+          foreach ($attempt in $attempts) {
+            Copy-Item report/ps-original.dat $ps.FullName -Force
+            if ($null -ne $attempt.country) {
+              $tmpPs = [string]$ps.FullName + '.tmp'
+              python tools/set_client_country.py $ps.FullName $tmpPs --country $attempt.country
+              if ($LASTEXITCODE) { continue }
+              Move-Item $tmpPs $ps.FullName -Force
+            }
+            $proc = if ($attempt.args) { Start-Process $exePath -ArgumentList $attempt.args -WorkingDirectory (Join-Path $game 'Bin') -PassThru } else { Start-Process $exePath -WorkingDirectory (Join-Path $game 'Bin') -PassThru }
+            $dialogs = New-Object System.Collections.Generic.List[string]
+            for ($i = 0; $i -lt 14; $i++) {
+              Start-Sleep -Seconds 3
+              if ($proc.HasExited) { break }
+              $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $proc.Id)
+              if (($texts -join ' ') -match '#32770') {
+                $static = ((($texts | Where-Object { $_ -match 'Static' }) -join ' ') -replace 'CHILD\[Static\]', '').Trim()
+                if ($static.Length -gt 110) { $static = $static.Substring(0, 110) }
+                $dialogs.Add($static)
+                & pwsh -NoProfile -File tools/win/click_ok.ps1 -ProcessId $proc.Id | Out-Null
+                Start-Sleep -Seconds 4
+              }
+              if ($dialogs.Count -ge 4) { break }
+            }
+            $proc.Refresh()
+            if ($proc.HasExited) {
+              $state = 'exited 0x{0:X}' -f $proc.ExitCode
+            } else {
+              $state = "ALIVE responding=$($proc.Responding) title='$($proc.MainWindowTitle)'"
+              Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+              try {
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $graphics = [Drawing.Graphics]::FromImage($bitmap)
+                $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bitmap.Save((Join-Path (Resolve-Path report).Path ('screen-' + ($attempt.label -replace '[^a-z0-9]+','') + '.png')), [Drawing.Imaging.ImageFormat]::Png)
+                $graphics.Dispose(); $bitmap.Dispose()
+              } catch { }
+            }
+            Write-Output ('::notice::TRY ' + $attempt.label + ' -> ' + $state + ' dialogs=' + $dialogs.Count + ' [' + (($dialogs | Select-Object -First 4) -join ' || ').Replace('%','%25') + ']')
+            $dialogs | Out-File -FilePath ('report/dialogs-' + ($attempt.label -replace '[^a-z0-9]+','') + '.txt') -Encoding utf8
+            $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($log) { Copy-Item $log.FullName ('report/Nksp-' + ($attempt.label -replace '[^a-z0-9]+','') + '.log') -Force }
+            if (!$proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 3
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-original-binaries-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
