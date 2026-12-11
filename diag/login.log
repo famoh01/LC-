@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261211135717
+Start time: 20261211140346
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\cd17393a-6a4e-4404-a71b-012b9f7f445d.ps1'
-Process ID: 7196
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\55d54892-6d2b-480f-a80b-4ab8dd75990e.ps1'
+Process ID: 8068
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -18,95 +18,97 @@ SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
 pktmon started
-pid=7852
-hwnd=393238 title='Asiasoft (Window 800x600)'
+pid=2484
+hwnd=393414 title='Asiasoft (Window 800x600)'
 rect=109,69,915,698
 OCR OCR engine lang=en-US
 OCR [21,42] Recyc
 OCR [148,63] Asiasoft (Window 800* 600)
 OCR [51,69] {"level .
-OCR [50,83] a12-87417L0.2.l
-OCR [34,94] EPd
-OCR [58,102] lab82esa
+OCR [50,83] 95b4-61881•0.2.,
+OCR [50,101] scd423c7e
 OCR [65,117] level":
-OCR [48,149] b4", "trac
+OCR [48,150] 82 "trac
 OCR [48,165] {"level
-OCR [47,181] ba12-8741
-OCR [46,197] bdl ab8285
+OCR [47,181] 95b4-6188
+OCR [46,197] scd423C7e
 OCR [46,213] {"level":
 OCR [45,230] stration
-OCR [44,243] ee9f612bä
+OCR [44,243] dbb2e31Ü
 OCR [44,261] {"level":
-OCR [44,285] , "orchest
-OCR [43,296] a 67-eSfee
+OCR [44,277] "orchestr
+OCR [43,294] 7 c- 3c3dbb
 OCR [43,309] {"level":
-OCR [43,333] , "orchest
-OCR [41,342] a67 - e5fee
+OCR [43,325] "orchestr
+OCR [41,342] 7c-3c3dbb
 OCR [41,357] {"level":
-OCR [40,373] ld-5c98-8
+OCR [40,373] df-7bdb-8
 OCR [39,389] ent" : "Oe-
 OCR [46,406] t c_ typ
+OCR [38,421] {"level":
 SCREEN a_login_screen saved
 rect=109,69,915,698 size=806x629
+click server combo at 593,399
+click first server at 512,431
 click account field at 512,481
 click password field at 512,523
 typed the credentials
 OCR OCR engine lang=en-US
-OCR [21,42] Recyc
-OCR [148,63] Asiasoft (Window 800* 600)
-OCR [51,69] {"level .
-OCR [50,83] a12-87417L0.2.l
-OCR [34,94] EPd
-OCR [58,102] lab82esa
-OCR [65,117] level":
-OCR [48,149] b4", "trac
-OCR [48,165] {"level
-OCR [47,181] ba12-8741
-OCR [46,197] bdl ab8285
-OCR [46,213] {"level":
-OCR [45,230] stration
-OCR [44,243] ee9f612bä
-OCR [44,261] {"level":
-OCR [44,285] , "orchest
-OCR [43,296] a 67-eSfee
-OCR [43,309] {"level":
-OCR [43,333] , "orchest
-OCR [41,342] a67 - e5fee
-OCR [41,357] {"level":
-OCR [40,373] ld-5c98-8
-OCR [39,389] ent" : "Oe-
-OCR [46,406] t c_ typ
+OCR [136,77] Asiasoft (Window 80Dx6DO)
+OCR [9,160] Epi
+OCR [40,86] {"level
+OCR [40,102] 9554-6188
+OCR [40,118] scd423c7ß
+OCR [49,134] "level" •
+OCR [40,166] 82", "trac
+OCR [40,182] {"level" •
+OCR [40,198] 9554-6188
+OCR [40,214] scd423c7ß
+OCR [40,230] {"level" •
+OCR [40,246] stration
+OCR [40,262] dbb2e3182
+OCR [40,278] {"level" •
+OCR [41,294] "orchestr
+OCR [40,310] 7c-3c3dbb
+OCR [40,326] {"level" •
+OCR [41,342] "orchestr
+OCR [40,358] 7c-3c3dbb
+OCR [40,374] {"level" •
+OCR [40,390] df-7bdb-8
+OCR [40,406] ent" : "88-
+OCR [40,422] etric_typ
+OCR [40,438] {"level" •
 connect-after-enter=False
 click login button at 439,610
 OCR OCR engine lang=en-US
 OCR [136,77] Asiasoft (Window 80Dx6DO)
-OCR [40,86] {"level
-OCR [40,103] a12-87417
-OCR [40,118] diab82ß5a
-OCR [49,134] "level" •
 OCR [9,160] Epi
-OCR [40,166] b4" , "trac
+OCR [40,86] {"level
+OCR [40,102] 9554-6188
+OCR [40,118] scd423c7ß
+OCR [49,134] "level" •
+OCR [48,166] 2", "trac
 OCR [40,182] {"level" •
-OCR [40,198] ba12-8741
-OCR [40,214] bdlab82ß5
+OCR [40,198] 9554-6188
+OCR [40,214] scd423c7ß
 OCR [40,230] {"level" •
 OCR [40,246] stration
-OCR [40,262] ee9f612b4
+OCR [40,262] dbb2e3182
 OCR [40,278] {"level" •
-OCR [41,302] , "orchest
-OCR [40,313] a 67 - eSfee
+OCR [41,294] "orchestr
+OCR [40,310] 7c-3c3dbb
 OCR [40,326] {"level" •
-OCR [41,350] , "orchest
-OCR [40,361] a 67 - eSfee
+OCR [41,342] "orchestr
+OCR [40,358] 7c-3c3dbb
 OCR [40,374] {"level" •
-OCR [40,390] ld-sc98-8
+OCR [40,390] df-7bdb-8
 OCR [40,406] ent" : "88-
 OCR [40,422] etric_typ
 OCR [40,438] {"level" •
 connect-after-click=False
 STATE alive=True responding=True title='Asiasoft (Window 800x600)' conns=[]
 pkt=True
-pkt-lines=3702
+pkt-lines=44247
 ---- listener.log ----
 LSN LISTENING 4001
 no Nksp.log
@@ -115,5 +117,5 @@ WIN 'Asiasoft (Window 800x600)' <- Nksp
 WIN 'Windows Input Experience' <- TextInputHost
 **********************
 PowerShell transcript end
-End time: 20261211135852
+End time: 20261211140555
 **********************
