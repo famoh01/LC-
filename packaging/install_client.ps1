@@ -260,7 +260,14 @@ foreach ($slDir in @($root, $targetDir)) {
 # 6.5) เขียนตัวเปิดเกม (ต้องมีอาร์กิวเมนต์ fkzktlfgod! และ cwd ต้องเป็นโฟลเดอร์ Bin)
 $launcher = Join-Path $root 'เล่นเกม.bat'
 if (!$DryRun) {
-    $bat = "@echo off`r`nchcp 65001 >nul`r`ncd /d \"%~dp0Bin\"`r`nif not exist Nksp.exe (echo ไม่พบ Bin\Nksp.exe & pause & exit /b 1)`r`nstart \"\" \"Nksp.exe\" fkzktlfgod!`r`n"
+    $batLines = @(
+        '@echo off',
+        'chcp 65001 >nul',
+        'cd /d "%~dp0Bin"',
+        'if not exist Nksp.exe (echo ไม่พบ Bin\Nksp.exe & pause & exit /b 1)',
+        'start "" "Nksp.exe" fkzktlfgod!'
+    )
+    $bat = ($batLines -join "`r`n") + "`r`n"
     [System.IO.File]::WriteAllText($launcher, $bat, (New-Object System.Text.UTF8Encoding($false)))
     Write-Ok "เล่นเกม.bat -> $launcher"
 }
