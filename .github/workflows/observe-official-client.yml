@@ -1,0 +1,180 @@
+name: observe-official-client
+# เปิดไคลเอนต์ไทยทางการบน Windows แล้วเก็บ "สิ่งที่เห็นจริง" กลับมาเป็นไฟล์ใน diag/
+# ทำทุกอย่างใน job เดียว: โหลด Setup 181010 -> innoextract ทั้งชุด -> เปิดเกม -> ถ่ายภาพ + OCR + netstat
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'ป้ายของ runner (windows-2022 หรือ self-hosted)'
+        required: false
+        default: 'windows-2022'
+      seconds:
+        description: 'จำนวนวินาทีที่เฝ้าเกม'
+        required: false
+        default: '200'
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/observe-official-client.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+
+jobs:
+  observe:
+    runs-on: ${{ github.event.inputs.runner || 'windows-2022' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Launch the official client and record what happens
+        shell: pwsh
+        timeout-minutes: 110
+        run: |
+          $watch = [int]("${{ github.event.inputs.seconds }}" -replace '[^0-9]', '')
+          if ($watch -le 0) { $watch = 200 }
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          Start-Transcript -Path report/run.log -Force | Out-Null
+          try {
+            $ErrorActionPreference = 'Stop'
+            $ProgressPreference = 'SilentlyContinue'
+            if (!(Test-Path dl/setup.zip)) {
+              Write-Host 'downloading the official setup...'
+              Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600
+            }
+            Write-Host "setup=$((Get-Item dl/setup.zip).Length)"
+            if (!(Test-Path dl/innoextract.exe)) {
+              Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+              Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+              $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+              if (!$ie) { throw 'innoextract.exe not found in the downloaded archive' }
+              Copy-Item $ie.FullName dl/innoextract.exe -Force
+            }
+            7z x dl/setup.zip -odl/setup -y | Out-Null
+            $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+            Write-Host "installer=$($setup.FullName) $($setup.Length)"
+            & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 3 | ForEach-Object { Write-Host "inno: $_" }
+            $game = (Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1)
+            if (!$game) { throw 'Nksp.exe not found after extraction' }
+            $bin = $game.Directory.FullName
+            $root = $bin
+            if ((Split-Path $bin -Leaf) -ieq 'Bin') { $root = Split-Path $bin -Parent }
+            Write-Host "bin=$bin root=$root files=$((Get-ChildItem $root -Recurse -File).Count)"
+            # country = 3 (ไทย) ใน ps.dat ถ้ามี
+            $ps = Get-ChildItem $root -Filter 'ps.dat' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($ps) {
+              $tmp = [string]$ps.FullName + '.tmp'
+              python tools/set_client_country.py $ps.FullName $tmp --country 3 2>&1 | Out-Null
+              if (!$LASTEXITCODE) { Move-Item $tmp $ps.FullName -Force; Write-Host "ps.dat patched: $($ps.FullName)" }
+            }
+            # sl.dta ชี้เซิร์ฟเวอร์เรา
+            $line = [System.Text.Encoding]::ASCII.GetBytes('FamHawaii 127.0.0.1 4001 1000 0')
+            $dta = New-Object System.Collections.Generic.List[byte]
+            foreach ($i in 1..6) { $dta.Add(0) }
+            $dta.AddRange([BitConverter]::GetBytes([int]0))
+            $dta.Add(0)
+            $dta.AddRange([BitConverter]::GetBytes([int]1))
+            $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+            $key = 0
+            foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
+            [System.IO.File]::WriteAllBytes((Join-Path $root 'sl.dta'), $dta.ToArray())
+            if (Test-Path (Join-Path $bin 'sl.dta')) { [System.IO.File]::WriteAllBytes((Join-Path $bin 'sl.dta'), $dta.ToArray()) }
+            Write-Host "sl.dta written ($($dta.Count) bytes) at $root"
+            $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001',"$($watch+60)") -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+            Start-Sleep -Seconds 3
+            $proc = Start-Process (Join-Path $bin 'Nksp.exe') -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
+            Write-Host "pid=$($proc.Id)"
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $shot = {
+              param($name)
+              try {
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bmp = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $g = [Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bmp.Save((Join-Path (Resolve-Path report).Path $name), [Drawing.Imaging.ImageFormat]::Png)
+                $w = 900
+                $h = [int]($bmp.Height * $w / $bmp.Width)
+                $small = New-Object Drawing.Bitmap $w, $h
+                $gs = [Drawing.Graphics]::FromImage($small)
+                $gs.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $gs.DrawImage($bmp, 0, 0, $w, $h)
+                $small.Save((Join-Path (Resolve-Path report).Path ($name -replace '\.png$', '.jpg')), [Drawing.Imaging.ImageFormat]::Jpeg)
+                $gs.Dispose(); $small.Dispose(); $g.Dispose(); $bmp.Dispose()
+                Write-Host "SCREEN $name"
+              } catch { Write-Host "screenshot $name failed: $($_.Exception.Message)" }
+            }
+            $elapsed = 0
+            foreach ($gap in @(20, 40, 60, 80)) {
+              $sleep = [Math]::Min($gap, [Math]::Max(5, $watch - $elapsed))
+              Start-Sleep -Seconds $sleep
+              $elapsed += $sleep
+              if ($proc.HasExited) { Write-Host ("EXIT at t=$elapsed code=0x{0:X}" -f $proc.ExitCode); break }
+              $proc.Refresh()
+              $conns = ''
+              try { $conns = (Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalPort)>$($_.RemoteAddress):$($_.RemotePort)" }) -join ',' } catch {}
+              Write-Host "T$elapsed alive responding=$($proc.Responding) title='$($proc.MainWindowTitle)' conns=[$conns]"
+              & $shot ("screen-t$elapsed.png")
+              if ($elapsed -ge $watch) { break }
+            }
+            $proc.Refresh()
+            if ($proc.HasExited) { Write-Host ("STATE exited 0x{0:X}" -f $proc.ExitCode) } else { Write-Host "STATE alive responding=$($proc.Responding) title='$($proc.MainWindowTitle)'" }
+            $last = Get-ChildItem report -Filter 'screen-t*.png' | Sort-Object LastWriteTime | Select-Object -Last 1
+            if ($last) {
+              & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path $last.FullName 2>&1 | ForEach-Object { Write-Host "OCR $_" }
+              Copy-Item $last.FullName report/screen-last.png -Force
+            }
+            Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { Write-Host "WIN '$($_.MainWindowTitle)' <- $($_.ProcessName)" }
+            $log = Get-ChildItem $root -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($log) { Copy-Item $log.FullName report/Nksp.log -Force; Get-Content $log.FullName -Tail 20 | ForEach-Object { Write-Host "LOG $_" } } else { Write-Host 'no Nksp.log' }
+            if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 1
+            foreach ($n in @('listener.log','listener.err')) { if (Test-Path "report/$n") { Write-Host "---- $n ----"; Get-Content "report/$n" | ForEach-Object { Write-Host "LSN $_" } } }
+            foreach ($d in @('sl.dta','lccnct.dta')) { $p = Join-Path $root $d; if (Test-Path $p) { Write-Host ("FILE $d " + [BitConverter]::ToString([System.IO.File]::ReadAllBytes($p))) } }
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          } catch {
+            Write-Host "FAILED: $($_.Exception.Message)"
+            Write-Host $_.ScriptStackTrace
+          } finally {
+            Stop-Transcript | Out-Null
+          }
+
+      - name: Show the run log
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem report -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "$($_.Name) $($_.Length)" }
+          if (!(Test-Path report/run.log)) { Write-Output '::notice::NO LOG'; exit 0 }
+          $joined = (Get-Content report/run.log | Select-Object -Last 80) -join ' | '
+          for ($i = 0; $i -lt [Math]::Min(4, [Math]::Ceiling($joined.Length / 2800)); $i++) {
+            Write-Output ('::notice::RUNLOG ' + $joined.Substring($i * 2800, [Math]::Min(2800, $joined.Length - $i * 2800)).Replace('%', '%25'))
+          }
+
+      - name: Publish the screenshots and logs back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Include *.jpg,*.png,*.log -Recurse | Where-Object { $_.Length -lt 400000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): observed official client run [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          } else { Write-Host 'nothing to publish' }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observe-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 14
