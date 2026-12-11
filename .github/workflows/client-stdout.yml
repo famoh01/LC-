@@ -48,6 +48,7 @@ jobs:
         timeout-minutes: 20
         shell: pwsh
         run: |
+          Start-Transcript -Path report/session.log -Force | Out-Null
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
           $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
@@ -71,6 +72,8 @@ jobs:
           $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
           $acc = & $pt 0.50 0.655
           $btn = & $pt 0.41 0.86
+          Write-Host "rect=$left,$top,$right,$bottom size=${w}x${ht} acc=$($acc -join ',') btn=$($btn -join ',')"
+
           [WinInput]::Focus($h)
           [WinInput]::Click($acc[0], $acc[1])
           Start-Sleep -Milliseconds 400
@@ -85,8 +88,10 @@ jobs:
           (netstat -ano | Select-String " $($proc.Id)$") | ForEach-Object { Write-Host "NSB $_" }
           [WinInput]::Click($btn[0], $btn[1])
           Start-Sleep -Seconds 2
+          Write-Host "==== after click 1 ===="
           Write-Host '---- netstat after 2s ----'
           (netstat -ano | Select-String " $($proc.Id)$") | ForEach-Object { Write-Host "NSA $_" }
+          [WinInput]::Click($btn[0], $btn[1])
           Start-Sleep -Seconds 4
           Write-Host '---- netstat after 6s ----'
           (netstat -ano | Select-String " $($proc.Id)$") | ForEach-Object { Write-Host "NSA2 $_" }
@@ -107,6 +112,7 @@ jobs:
           if (Test-Path report/client-out.log) { Get-Content report/client-out.log | Select-Object -First 120 | ForEach-Object { Write-Host "OUT $_" } }
           Write-Host '---- client stderr ----'
           if (Test-Path report/client-err.log) { Get-Content report/client-err.log | Select-Object -First 20 | ForEach-Object { Write-Host "ERR $_" } }
+          Stop-Transcript | Out-Null
       - name: Publish back to the branch
         if: always()
         shell: pwsh
