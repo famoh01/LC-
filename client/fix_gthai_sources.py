@@ -94,6 +94,7 @@ def compat_stringdata(data: bytes) -> bytes:
             anchor,
             b"\tCTFileStream\tfsString;\r\n"
             b"\t// [LC-COMPAT] missing string table must not abort the client\r\n"
+            b"\tLC_LOG( \"[stage] LoadStringData %s\", ( const char * ) fnString );\r\n"
             b"\tif( !FileExists( fnString ) ) { return; }\r\n"
             b"\tfsString.Open_t( fnString );\r\n",
         )
@@ -145,9 +146,47 @@ def compat_stdh(data: bytes) -> bytes:
         b"\t}\r\n"
         b"\treturn 1;\r\n"
         b"}\r\n"
+        b"#include <stdarg.h>\r\n"
+        b"static void _lc_compat_log( const char *fmt, ... )\r\n"
+        b"{\r\n"
+        b"\tFILE *fp = fopen( \"lc-compat.log\", \"a\" );\r\n"
+        b"\tif( fp == NULL ) { return; }\r\n"
+        b"\tva_list ap; va_start( ap, fmt ); vfprintf( fp, fmt, ap ); va_end( ap );\r\n"
+        b"\tfputc( '\\n', fp ); fclose( fp );\r\n"
+        b"}\r\n"
+        b"#define LC_LOG(...) _lc_compat_log(__VA_ARGS__)\r\n"
         b"#define MessageBox _lc_compat_messagebox\r\n"
     )
     return data + addition
+
+
+def compat_stage_log(data: bytes, prefix: bytes = b"void CWorld::") -> bytes:
+    """เขียนบรรทัด stage ลง lc-compat.log ทุกครั้งที่เข้าฟังก์ชันโหลดข้อมูล"""
+    if b"LC_LOG( \"[stage]" in data:
+        return data
+    out = bytearray()
+    i = 0
+    changed = False
+    needle = prefix + b"load"
+    while True:
+        j = data.find(needle, i)
+        if j < 0:
+            out += data[i:]
+            break
+        # หา signature จนถึง ") {" แล้วแทรก log
+        k = data.find(b")\r\n{", j)
+        if k < 0 or k - j > 120:
+            out += data[i:j + len(needle)]
+            i = j + len(needle)
+            continue
+        end = k + 4
+        name_end = data.find(b"(", j)
+        name = data[j + len(prefix):name_end] if name_end > 0 else b"?"
+        out += data[i:end]
+        out += b'\r\n\tLC_LOG( "[stage] ' + name + b'" );'
+        i = end
+        changed = True
+    return bytes(out) if changed else data
 
 TARGETS = [
     (SRC + "/Engine/Contents/Base/UINoticeNew.cpp", fix_uinoticenew),
@@ -158,6 +197,7 @@ TARGETS = [
     (SRC + "/Engine/Secure/FileSecure.cpp", compat_filesecure),
     (SRC + "/Engine/Interface/UIManager.cpp", compat_stringdata),
     (SRC + "/Engine/World/WorldData.cpp", compat_worlddata),
+    (SRC + "/Engine/World/WorldData.cpp", compat_stage_log),
     (SRC + "/Engine/StdH.h", compat_stdh),
 ]
 
