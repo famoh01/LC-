@@ -33,6 +33,17 @@ jobs:
           $zip = Get-ChildItem dl/src -Filter '*.zip' -File -Recurse | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath src -Force
           Get-ChildItem src | Select-Object -ExpandProperty Name
+      - name: Install MFC/ATL (the client uses _AFXDLL)
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+          $vs = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise"
+          if (Test-Path $installer) {
+            Start-Process $installer -ArgumentList "modify --installPath `"$vs`" --add Microsoft.VisualStudio.Component.VC.ATLMFC --quiet --norestart" -Wait
+          }
+          Get-ChildItem "$vs\VC\Tools\MSVC" | Select-Object -ExpandProperty Name
+          Get-ChildItem "$vs\VC\Tools\MSVC\*\atlmfc\lib\x86" -ErrorAction SilentlyContinue | Select-Object -First 3 -ExpandProperty Name
       - name: Install parser generators
         shell: pwsh
         run: |

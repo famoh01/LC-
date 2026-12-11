@@ -42,7 +42,7 @@ if (!$sln) { throw 'ไม่พบโซลูชันของไคลเอ
 Write-Host "== solution: $($sln.FullName)"
 Anno 'CONFIGS' ((Select-String -Path $sln.FullName -Pattern '=\s*(Debug|Release|[A-Za-z]+Release)\|' -AllMatches).Matches.Value -join ' | ')
 
-$configs = @('FinalRelease', 'Release')
+$configs = @('THAILIVE', 'FinalRelease', 'Release')
 $ok = $false
 foreach ($cfg in $configs) {
     $log = Join-Path $logDir ("build-$cfg.log")
