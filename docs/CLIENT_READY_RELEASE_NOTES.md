@@ -2,9 +2,9 @@
 
 ## ทำไมก่อนหน้านี้เปิดเกมไม่ขึ้น (แก้แล้วทั้ง 3 ข้อ)
 
-1. **ตำแหน่ง `Nksp.exe`** — Engine หาไฟล์ข้อมูลจากโฟลเดอร์ของ exe (`_fnmApplicationPath` ใน `Engine/World/WorldData.cpp`)
-   แพ็กก่อนวาง exe ไว้ใน `Bin\` → เกมไปหา `Bin\data\npchelp_th.lod` ไม่เจอ
-   **รอบนี้ติดตั้งที่ root ของเกม** (ระดับเดียวกับ `Data\`, `Local\`, `Fonts\`)
+1. **ตำแหน่ง `Nksp.exe`** — เกมหา `Data\`/`Fonts\` ที่ระดับ **เหนือ `Bin\` ขึ้นไปหนึ่งชั้น**
+   (ทดลองวาง exe ที่ root แล้วได้ `Fatal Error: Cannot open file '..\Fonts\Standard.fnt'`)
+   **installer วาง exe/DLL ใน `Bin\` และตั้ง cwd เป็น `Bin\`** เหมือน launcher เดิม
 2. **ไฟล์ `_th` ที่ชุดข้อมูลไม่มี** — บิลด์ `G_THAI` เปิด `data\mobhelp_th.lod` ก่อน
    (ชุดข้อมูลมีแต่ `mobhelp.lod`) → ขึ้น `MobHelp file is not correct` แล้วเกมหยุด
    **installer เติมไฟล์ `_th` ที่ขาดด้วยไฟล์กลางให้อัตโนมัติ** (รายการสร้างจาก literal ใน `Engine.dll`)
@@ -15,8 +15,8 @@
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install_client.ps1 -GameDir "C:\FamHawaii_Complete_TH2018" -ServerIp 127.0.0.1
-.\เล่นเกม.bat
 ```
+แล้วเปิด `เล่นเกม.bat` ที่ installer สร้างไว้ในโฟลเดอร์เกม
 
 ล็อกอินทดสอบ `test / 1234` · เซิร์ฟเวอร์อยู่ที่ release `th2018-server-playable-v1` (Linux x64 / WSL2)
 
@@ -26,3 +26,14 @@ powershell -ExecutionPolicy Bypass -File .\install_client.ps1 -GameDir "C:\FamHa
   (เหลือแค่คำเตือน `Failed to load CWebPage.dll` ซึ่งเป็นตัวเปิดหน้าเว็บในเกม — ไม่กระทบการเล่น)
 - ก่อนเติมไฟล์: `TH_MISSING 3` (`Actions_th.lod`, `Skills_th.lod`, `mobhelp_th.lod`) → หลังเติม: `TH_MISSING 0`
 - รายละเอียดเต็ม: `docs/CLIENT_READY_TH.md` ใน repo
+
+## สถานะจริง (อ่านก่อนโหลด)
+
+- ✅ แก้ครบ 3 ด่านแรก: launcher arg, ตำแหน่ง `Bin\`, ไฟล์ `_th` ที่ขาด + `CWebPage.dll`
+- ✅ เกมเริ่ม Direct3D, โหลดฟอนต์/texture/mesh ได้ (`All textures reloaded. All meshes reloaded.`)
+- ❌ ยัง **crash `0xC0000409`** ตอนโหลดโลก/login ด้วยชุดข้อมูล 4.8 GB นี้
+
+หลักฐานว่าต้นเหตุคือ "ไบนารีไม่ตรงรุ่นกับชุดข้อมูล": `Data\npchelp_th.lod` ของชุดข้อมูล
+มี 12,311 ไบต์ ซึ่งไม่ลงตัวกับเรกคอร์ด 8 ไบต์ (`mod 8 = 3`) ขณะที่ `npchelp.lod`/`mobhelp.lod` ลงตัว
+→ ต้องใช้ `Nksp.exe`/`Engine.dll` ตัวเดิมของชุดข้อมูลนั้น หรือส่ง crash dump มาให้ไล่ต่อ
+(รายละเอียดใน `docs/CLIENT_READY_TH.md` หัวข้อ 6)

@@ -114,3 +114,35 @@ sudo ./db/import_db.sh        # 3 ฐาน + บัญชีทดสอบ tes
 | ตำแหน่งไฟล์ข้อมูล | `CWorld::loadNPCHelp()` ใช้ `CTString strFullPath = _fnmApplicationPath.FileDir();` → โฟลเดอร์ของ exe |
 | รายการไฟล์ `_th` ทั้งหมด | `tools/list_th_variants.py` สแกน literal ใน `Engine.dll` → `payload/th_variants.json` |
 | ตรวจว่าเครื่องคุณขาดไฟล์อะไร | `python tools/check_client_data.py Engine.dll <โฟลเดอร์เกม>` |
+
+---
+
+## 6. สถานะจริง ณ รอบนี้ (พูดตรง ๆ)
+
+ทำได้ถึงขั้นนี้แล้ว (ยืนยันจากการรันจริงบน Windows Server 2022 runner):
+
+| ขั้น | ผล |
+|---|---|
+| ผ่านด่าน "This program could not be run itself" | ✅ (ด้วย `fkzktlfgod!`) |
+| โหลด `data\npchelp*.lod` / `mobhelp*.lod` | ✅ (หลังเติม/แทนไฟล์ที่ขนาดไม่ถูกต้อง — `TH_MISSING 3 → 0`) |
+| เริ่ม Direct3D, โหลดฟอนต์, texture, mesh | ✅ (`All textures reloaded. All meshes reloaded.`) |
+| โหลดโลก/เข้าหน้าล็อกอิน | ❌ **crash `0xC0000409`** (fail-fast) หลังโหลด mesh เสร็จ |
+
+ข้อสันนิษฐานที่มีหลักฐานหนุน: **ไบนารีที่เราคอมไพล์ (ซอร์ส `LCSources-D3D9` รุ่น 2018)
+ไม่ตรงรุ่นกับชุดข้อมูล 4.8 GB นี้** — ตัวอย่างที่จับได้: `Data\npchelp_th.lod` ของชุดข้อมูล
+มีขนาด 12,311 ไบต์ ซึ่งหารด้วยขนาดเรกคอร์ด 8 ไบต์ไม่ลงตัว (`mod 8 = 3`)
+ทั้งที่ `npchelp.lod` (2,204) และ `mobhelp.lod` (2,404) ลงตัวพอดี
+→ ไฟล์ `_th` บางตัวในชุดข้อมูลถูกสร้างด้วยสคีมาคนละรุ่น
+
+**สิ่งที่ต้องใช้เพื่อไปต่อ (อย่างใดอย่างหนึ่ง)**
+
+1. **`Nksp.exe` / `Engine.dll` ตัวเดิม** ที่ใช้กับชุดข้อมูลนี้ (อยู่ในเครื่องคุณก่อน zip
+   หรือใน `Last-Chaos-Thai-Windows-Server-Pack.zip`) — เอามาวางใน `Bin\` แล้วผมจะเทียบว่า
+   our build ต่างตรงไหน
+2. หรือปล่อยให้ผมเดินต่อด้วย **crash dump** (`%LOCALAPPDATA%\CrashDumps\Nksp.exe.*.dmp`)
+   + ไฟล์ `Nksp.log` จากเครื่องคุณ (ได้จาก AutoDump ของ Windows หรือ Procdump)
+3. หรือให้คุณเลือก: ใช้ข้อมูลชุดอื่นที่ตรงกับซอร์ส `LCSources-D3D9` (เช่นชุดข้อมูลจาก repo
+   ไคลเอนต์ตัวเดียวกัน) ซึ่งจะไม่มีปัญหาสคีมาไม่ตรง
+
+> หมายเหตุ: ทุกอย่างฝั่ง **เซิร์ฟเวอร์** (6 โปรเซส + DB + login probe) ยังใช้ได้ตามเดิม
+> ปัญหาที่เหลืออยู่ที่ "ไบนารีไคลเอนต์ ↔ ชุดข้อมูล" เท่านั้น
