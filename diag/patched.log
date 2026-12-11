@@ -1,0 +1,54 @@
+**********************
+PowerShell transcript start
+Start time: 20261211162306
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\fe357ca2-d167-4a9d-ae4b-fb250e49964a.ps1'
+Process ID: 5488
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+PATCH scan D:\a\LC-\LC-\game\app\Bin\Engine.dll size=5968856 matches=0
+PATCH Traceback (most recent call last):
+PATCH   File "D:\a\LC-\LC-\tools\patch_ip_filter.py", line 59, in <module>
+PATCH     sys.exit(main())
+PATCH              ^^^^^^
+PATCH   File "D:\a\LC-\LC-\tools\patch_ip_filter.py", line 37, in main
+PATCH     print('\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e01\u0e32\u0e23\u0e40\u0e0a\u0e47\u0e01 IP')
+PATCH   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\encodings\cp1252.py", line 19, in encode
+PATCH     return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+PATCH            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PATCH UnicodeEncodeError: 'charmap' codec can't encode characters in position 0-17: character maps to <undefined>
+PATCH scan D:\a\LC-\LC-\game\app\Bin\Engine.dll size=5968856 matches=0
+PATCH Traceback (most recent call last):
+PATCH   File "D:\a\LC-\LC-\tools\patch_ip_filter.py", line 59, in <module>
+PATCH     sys.exit(main())
+PATCH              ^^^^^^
+PATCH   File "D:\a\LC-\LC-\tools\patch_ip_filter.py", line 37, in main
+PATCH     print('\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e01\u0e32\u0e23\u0e40\u0e0a\u0e47\u0e01 IP')
+PATCH   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\encodings\cp1252.py", line 19, in encode
+PATCH     return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+PATCH            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+PATCH UnicodeEncodeError: 'charmap' codec can't encode characters in position 0-17: character maps to <undefined>
+pid=5116
+title='Asiasoft (Window 800x600)' alive=True
+RESULT connected=False alive=True title='Asiasoft (Window 800x600)'
+---- sniff (non-microsoft) ----
+SNIFF SNIFF listening on 10.1.0.10 for 600s
+SNIFF SNIFF SYN 10.1.0.10:60282 -> 184.31.136.215:443
+SNIFF SNIFF SYN 10.1.0.10:60283 -> 184.25.134.85:443
+---- listener.log ----
+LSN LISTENING 4001
+**********************
+PowerShell transcript end
+End time: 20261211162341
+**********************
