@@ -188,6 +188,68 @@ def compat_stage_log(data: bytes, prefix: bytes = b"void CWorld::") -> bytes:
         changed = True
     return bytes(out) if changed else data
 
+
+def compat_help_guards(data: bytes) -> bytes:
+    """กัน header เพี้ยนของไฟล์ .dta/.lod: ตรวจจำนวน/ดัชนีก่อนใช้ + log ค่าจริง"""
+    if b"[LC-COMPAT] help header" in data:
+        return data
+    changed = False
+
+    # LoadHelp1Data: m_aHelp1Data
+    old = (
+        b"\tfsString >> iTotalCount;\r\n"
+        b"\tfsString >> iLastIndex;\r\n"
+        b"\tm_aHelp1Data.New( iLastIndex + 1 );"
+    )
+    new = (
+        b"\tfsString >> iTotalCount;\r\n"
+        b"\tfsString >> iLastIndex;\r\n"
+        b"\tLC_LOG( \"[LC-COMPAT] help header total=%d last=%d\", ( int ) iTotalCount, ( int ) iLastIndex );\r\n"
+        b"\tif( iTotalCount < 0 || iTotalCount > 100000 || iLastIndex < 0 || iLastIndex > 100000 )\r\n"
+        b"\t{\r\n"
+        b"\t\tLC_LOG( \"[LC-COMPAT] help header looks invalid, skipping this file\" );\r\n"
+        b"\t\treturn;\r\n"
+        b"\t}\r\n"
+        b"\tm_aHelp1Data.New( iLastIndex + 1 );"
+    )
+    if old in data:
+        data = data.replace(old, new, 1)
+        changed = True
+
+    old2 = b"\t\tfsString >> iIndex;\r\n\t\tm_aHelp1Data[iIndex].m_index = iIndex;"
+    new2 = (
+        b"\t\tfsString >> iIndex;\r\n"
+        b"\t\tif( iIndex < 0 ) { iIndex = 0; }\r\n"
+        b"\t\tif( iIndex >= m_aHelp1Data.Count() ) { iIndex = m_aHelp1Data.Count() - 1; }\r\n"
+        b"\t\tm_aHelp1Data[iIndex].m_index = iIndex;"
+    )
+    if old2 in data:
+        data = data.replace(old2, new2, 1)
+        changed = True
+
+    # LoadStringData: m_aStringData
+    old3 = (
+        b"\tfsString >> iTotalCount;\r\n"
+        b"\tfsString >> iLastIndex;\r\n"
+        b"\tm_aStringData.New( iLastIndex + 1 );"
+    )
+    new3 = (
+        b"\tfsString >> iTotalCount;\r\n"
+        b"\tfsString >> iLastIndex;\r\n"
+        b"\tLC_LOG( \"[LC-COMPAT] string header total=%d last=%d\", ( int ) iTotalCount, ( int ) iLastIndex );\r\n"
+        b"\tif( iTotalCount < 0 || iTotalCount > 100000 || iLastIndex < 0 || iLastIndex > 100000 )\r\n"
+        b"\t{\r\n"
+        b"\t\tLC_LOG( \"[LC-COMPAT] string header looks invalid, skipping this file\" );\r\n"
+        b"\t\treturn;\r\n"
+        b"\t}\r\n"
+        b"\tm_aStringData.New( iLastIndex + 1 );"
+    )
+    if old3 in data:
+        data = data.replace(old3, new3, 1)
+        changed = True
+
+    return data if changed else data
+
 TARGETS = [
     (SRC + "/Engine/Contents/Base/UINoticeNew.cpp", fix_uinoticenew),
     (SRC + "/Engine/Contents/function/TargetInfoNewUI.cpp", fix_targetinfo),
@@ -196,6 +258,7 @@ TARGETS = [
     # [LC-COMPAT] ทำให้ไคลเอนต์ทนชุดข้อมูลของผู้ใช้ (ต้องมาก่อน build)
     (SRC + "/Engine/Secure/FileSecure.cpp", compat_filesecure),
     (SRC + "/Engine/Interface/UIManager.cpp", compat_stringdata),
+    (SRC + "/Engine/Interface/UIManager.cpp", compat_help_guards),
     (SRC + "/Engine/World/WorldData.cpp", compat_worlddata),
     (SRC + "/Engine/World/WorldData.cpp", compat_stage_log),
     (SRC + "/Engine/StdH.h", compat_stdh),
