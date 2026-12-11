@@ -1,0 +1,37 @@
+**********************
+PowerShell transcript start
+Start time: 20261211125832
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\87278128-0e56-4912-8070-131ef9fba0e8.ps1'
+Process ID: 6436
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+[notice] A new release of pip is available: 26.3 -> 26.3.1
+[notice] To update, run: python.exe -m pip install --upgrade pip
+got vcredist_x86.exe 8993744
+install vcredist_x86.exe exit=0
+got vcredist_x64.exe 10277328
+install vcredist_x64.exe exit=0
+present C:\Windows\SysWOW64\msvcp100.dll
+present C:\Windows\System32\msvcp100.dll
+present C:\Windows\SysWOW64\msvcr100.dll
+present C:\Windows\System32\msvcr100.dll
+present C:\Windows\SysWOW64\mfc100.dll
+present C:\Windows\System32\mfc100.dll
+present C:\Windows\SysWOW64\mfc100u.dll
+present C:\Windows\System32\mfc100u.dll
+**********************
+PowerShell transcript end
+End time: 20261211125857
+**********************
