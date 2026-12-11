@@ -1,0 +1,124 @@
+name: client-stdout
+# จับ stdout ของไคลเอนต์ตอนกดเข้าสู่ระบบ + ดู netstat ว่ามี socket พยายามต่อหรือไม่
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/client-stdout.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+jobs:
+  stdout:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Extract client
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $url -OutFile "dl/$name" -TimeoutSec 600 }
+            Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
+          }
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Host "inno: $_" }
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $root = Split-Path $game.Directory.FullName -Parent
+          Write-Host "root=$root"
+          Get-ChildItem $root -Filter 'sl*.dta' | ForEach-Object { Write-Host "sl file: $($_.Name) $($_.Length)" }
+      - name: Login with stdout captured
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $bin = $game.Directory.FullName
+          $root = Split-Path $bin -Parent
+          $sniffer = Start-Process python -ArgumentList @('tools/sniff_tcp.py','240') -RedirectStandardOutput report/sniff.log -RedirectStandardError report/sniff.err -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
+          $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -RedirectStandardOutput report/client-out.log -RedirectStandardError report/client-err.log -PassThru
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 2
+            $proc.Refresh()
+            if ($proc.MainWindowTitle -match 'Asiasoft') { break }
+          }
+          Start-Sleep -Seconds 3
+          $proc.Refresh()
+          Write-Host "title='$($proc.MainWindowTitle)' pid=$($proc.Id)"
+          $h = $proc.MainWindowHandle
+          $r = [WinInput]::Rect($h).Split(',')
+          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+          $w = $right - $left; $ht = $bottom - $top
+          $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+          $acc = & $pt 0.50 0.655
+          $btn = & $pt 0.41 0.86
+          [WinInput]::Focus($h)
+          [WinInput]::Click($acc[0], $acc[1])
+          Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait('^a')
+          [System.Windows.Forms.SendKeys]::SendWait('test')
+          Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+          Start-Sleep -Milliseconds 200
+          [System.Windows.Forms.SendKeys]::SendWait('1234')
+          Start-Sleep -Milliseconds 300
+          Write-Host '---- netstat before ----'
+          (netstat -ano | Select-String " $($proc.Id)$") | ForEach-Object { Write-Host "NSB $_" }
+          [WinInput]::Click($btn[0], $btn[1])
+          Start-Sleep -Seconds 2
+          Write-Host '---- netstat after 2s ----'
+          (netstat -ano | Select-String " $($proc.Id)$") | ForEach-Object { Write-Host "NSA $_" }
+          Start-Sleep -Seconds 4
+          Write-Host '---- netstat after 6s ----'
+          (netstat -ano | Select-String " $($proc.Id)$") | ForEach-Object { Write-Host "NSA2 $_" }
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $w2 = 900; $h2 = [int]($bmp.Height * $w2 / $bmp.Width)
+          $small = New-Object System.Drawing.Bitmap $w2, $h2
+          $gs = [System.Drawing.Graphics]::FromImage($small)
+          $gs.DrawImage($bmp, 0, 0, $w2, $h2)
+          $small.Save((Join-Path (Resolve-Path report).Path 'after_login.jpg'), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          $gs.Dispose(); $small.Dispose(); $g.Dispose(); $bmp.Dispose()
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 1
+          if (!$sniffer.HasExited) { Stop-Process -Id $sniffer.Id -Force -ErrorAction SilentlyContinue }
+          Write-Host '---- client stdout ----'
+          if (Test-Path report/client-out.log) { Get-Content report/client-out.log | Select-Object -First 120 | ForEach-Object { Write-Host "OUT $_" } }
+          Write-Host '---- client stderr ----'
+          if (Test-Path report/client-err.log) { Get-Content report/client-err.log | Select-Object -First 20 | ForEach-Object { Write-Host "ERR $_" } }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 400000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): client stdout [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
