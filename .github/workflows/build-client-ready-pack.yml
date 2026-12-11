@@ -1,8 +1,14 @@
 name: build-client-ready-pack
 # ประกอบ "ชุดไคลเอนต์พร้อมเล่น" (ทับลงบนข้อมูลเกมของผู้ใช้) แล้วปล่อยเป็น Release
-# ใช้เฉพาะเมื่อ verify-client-launch เขียวแล้วเท่านั้น
+# - ถ้ามี artifact CWebPage.dll จาก build-cwebpage-and-verify-start จะใส่มาให้ด้วย
+#   (ตัดคำเตือน "Failed to load CWebPage.dll" ตอนเปิดเกม)
 on:
   workflow_dispatch:
+    inputs:
+      cwebpage_run_id:
+        description: 'run id ของ build-cwebpage-and-verify-start (เว้นว่าง = ใช้ run ที่เขียวล่าสุด)'
+        required: false
+        default: ''
   push:
     branches: ['arena/8225a827-lc']
     paths:
@@ -36,6 +42,23 @@ jobs:
           path: dl/item
           run-id: '48522205481'
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fetch CWebPage.dll build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQUESTED: ${{ inputs.cwebpage_run_id }}
+        run: |
+          set -uo pipefail
+          RUN_ID="$REQUESTED"
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --workflow build-cwebpage-and-verify-start.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          if [ -n "$RUN_ID" ]; then
+            echo "ใช้ run $RUN_ID"
+            gh run download "$RUN_ID" -n client-cwebpage-and-report -D dl/cweb || echo '::warning::ดาวน์โหลด CWebPage ไม่สำเร็จ'
+          else
+            echo '::warning::ยังไม่มี run ที่เขียวของ build-cwebpage-and-verify-start'
+          fi
+          find dl -name 'CWebPage.dll' -print
       - name: Stage pack
         shell: bash
         run: |
@@ -44,16 +67,12 @@ jobs:
           mkdir -p "$STAGE/payload/Data"
           find dl/client -type f \( -iname '*.exe' -o -iname '*.dll' \) -exec cp -f {} "$STAGE/payload/" \;
           find dl/item -type f -iname 'ItemAll*.lod' -exec cp -f {} "$STAGE/payload/Data/" \;
+          CWebPage=$(find dl -name 'CWebPage.dll' -print -quit || true)
+          if [ -n "$CWebPage" ]; then cp -f "$CWebPage" "$STAGE/payload/CWebPage.dll"; fi
           cp packaging/install_client.ps1 "$STAGE/"
           cp docs/CLIENT_READY_TH.md "$STAGE/README_อ่านก่อน_TH.md"
-          cat > "$STAGE/เล่นเกม.bat" <<'EOF'
-          @echo off
-          chcp 65001 >nul
-          cd /d "%~dp0"
-          start "" "Nksp.exe" fkzktlfgod!
-          EOF
+          printf '@echo off\r\nchcp 65001 >nul\r\ncd /d "%%~dp0"\r\nstart "" "Nksp.exe" fkzktlfgod!\r\n' > "$STAGE/เล่นเกม.bat"
           python3 tools/list_th_variants.py "$STAGE/payload/Engine.dll" "$STAGE/payload/th_variants.json" | tee variant-list.txt
-          # sl.dta ชี้ 127.0.0.1:4001 (installer เขียนใหม่ให้ถ้าใส่ -ServerIp)
           python3 - <<'PY'
           import struct
           line = b"FamHawaii 127.0.0.1 4001 1000 0"
@@ -70,18 +89,23 @@ jobs:
           open("sl.dta", "wb").write(out)
           PY
           cp sl.dta "$STAGE/sl.dta"
-          # ---- ตรวจความครบถ้วนก่อนปล่อย ----
           test -f "$STAGE/payload/Nksp.exe" || { echo "::error::ขาด Nksp.exe"; exit 1; }
           test -f "$STAGE/payload/Engine.dll" || { echo "::error::ขาด Engine.dll"; exit 1; }
           test -f "$STAGE/payload/Data/ItemAll.lod" || { echo "::error::ขาด ItemAll.lod"; exit 1; }
           test -f "$STAGE/payload/Data/ItemAll_th.lod" || { echo "::error::ขาด ItemAll_th.lod"; exit 1; }
-          echo "ไฟล์ payload: $(find "$STAGE/payload" -type f | wc -l)"
           file "$STAGE/payload/Nksp.exe" | grep -q 'PE32' || { echo "::error::Nksp.exe ไม่ใช่ PE32"; exit 1; }
-          ZIP="LastChaos_TH2018_Client_Ready_v1.zip"
+          echo "payload ไฟล์: $(find "$STAGE/payload" -type f | wc -l)"
+          ZIP="LastChaos_TH2018_Client_Ready_v2.zip"
+          rm -f "$ZIP" "$ZIP.sha256"
           zip -r -9 "$ZIP" "$STAGE" >/dev/null
           sha256sum "$ZIP" | tee "$ZIP.sha256"
           ls -lh "$ZIP"
           echo "ZIPNAME=$ZIP" >> "$GITHUB_ENV"
+          if [ -n "$(find dl -name 'CWebPage.dll' -print -quit)" ]; then
+            echo 'HAS_CWEBPAGE=1' >> "$GITHUB_ENV"
+          else
+            echo 'HAS_CWEBPAGE=0' >> "$GITHUB_ENV"
+          fi
       - name: Publish release
         shell: bash
         env:
@@ -91,14 +115,18 @@ jobs:
           SHA=$(cut -d' ' -f1 "$ZIPNAME.sha256")
           NOTES_FILE=release-notes.md
           cp docs/CLIENT_READY_RELEASE_NOTES.md "$NOTES_FILE"
+          if [ "$HAS_CWEBPAGE" = "1" ]; then
+            printf '\nรวม `CWebPage.dll` (คอมไพล์ x86 จากซอร์ส) แล้ว — ไม่มีคำเตือนตอนเปิดเกม\n' >> "$NOTES_FILE"
+          fi
           printf '\nSHA256: `%s`\n' "$SHA" >> "$NOTES_FILE"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
-            gh release edit "$TAG" --notes-file "$NOTES_FILE"
-          else
-            gh release create "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" \
-              --repo "$GITHUB_REPOSITORY" \
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "LastChaos TH2018 — ชุดไคลเอนต์พร้อมเล่น (ทับบนข้อมูลเกม)" \
               --notes-file "$NOTES_FILE" --target "$GITHUB_SHA"
           fi
+          for old in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+            gh release delete-asset "$TAG" "$old" -y >/dev/null 2>&1 || true
+          done
+          gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
+          gh release edit "$TAG" --notes-file "$NOTES_FILE"
           echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIPNAME"
