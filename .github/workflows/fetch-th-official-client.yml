@@ -1,0 +1,68 @@
+name: fetch-th-official-client
+# ดึงไคลเอนต์ไทยทางการ (LastChaos_TH_Setup181010) + DevPack มาดูว่าตรงกับข้อมูลผู้ใช้ไหม
+# ไม่รันไฟล์ที่ดาวน์โหลด — แตกไฟล์และตรวจอย่างเดียว
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/fetch-th-official-client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the official Thai client and the dev pack
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full unzip >/dev/null
+          mkdir -p dl
+          curl -fL --retry 3 -o dl/th181010.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          ls -l dl/th181010.zip
+          file dl/th181010.zip
+          curl -fL --retry 3 -o dl/devpack.zip "https://lckb.sutz.dev/files/index.php?download=Source%2FDevPack-dethunter12.zip" || true
+          ls -l dl/
+      - name: Unpack without running anything
+        run: |
+          mkdir -p x/th x/dev
+          7z x -y -ox/th dl/th181010.zip >/dev/null || unzip -q dl/th181010.zip -d x/th
+          find x/th -maxdepth 2 | head -30
+          if [ -f dl/devpack.zip ]; then
+            7z x -y -ox/dev dl/devpack.zip >/dev/null || unzip -q dl/devpack.zip -d x/dev
+            find x/dev -maxdepth 2 | head -40
+          fi
+      - name: Report key files and compare with the owner's data
+        run: |
+          python3 - <<'PY'
+          import pathlib, hashlib
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/th')
+          files = [p for p in root.rglob('*') if p.is_file()]
+          emit('TH_SUMMARY', '%d files %.1f MB' % (len(files), sum(p.stat().st_size for p in files)/1048576), limit=1)
+          for name in ('nksp.exe', 'engine.dll', 'entitiesmp.dll', 'gamemp.dll', 'shaders.dll'):
+              hits = [p for p in files if p.name.lower() == name]
+              emit('TH_BIN ' + name, ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in hits) or 'missing', limit=1)
+          # เทียบขนาดไฟล์ข้อมูลสำคัญกับชุดข้อมูลของผู้ใช้
+          known = {'npchelp_th.lod': 12311, 'npchelp.lod': 2204, 'mobhelp.lod': 2404, 'itemall.lod': 5024314}
+          for name, expected in known.items():
+              hits = [p for p in files if p.name.lower() == name]
+              info = ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in hits) or 'missing'
+              match = any(p.stat().st_size == expected for p in hits)
+              emit('TH_DATA ' + name, 'expected_owner=%d match=%s :: %s' % (expected, match, info), limit=1)
+          locals_ = sorted({str(p.relative_to(root)) for p in files if '\\local' in str(p).lower() or '/local' in str(p).lower()})
+          emit('TH_LOCAL', ' | '.join(locals_[:30]), limit=2)
+          dev = pathlib.Path('x/dev')
+          if dev.exists():
+              dfiles = [p for p in dev.rglob('*') if p.is_file()]
+              emit('DEV_SUMMARY', '%d files %.1f MB' % (len(dfiles), sum(p.stat().st_size for p in dfiles)/1048576), limit=1)
+              tops = sorted({str(p.relative_to(dev)).split('/')[0] for p in dfiles})
+              emit('DEV_ROOTS', ' | '.join(tops[:30]))
+              bins = [p for p in dfiles if p.suffix.lower() in ('.exe', '.dll')]
+              emit('DEV_BINS', ' | '.join('%s=%d' % (p.relative_to(dev), p.stat().st_size) for p in bins[:40]), limit=3)
+          PY
