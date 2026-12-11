@@ -81,7 +81,7 @@ jobs:
             Start-Sleep -Seconds 6
             if ($proc.HasExited) { break }
             $proc.Refresh()
-            $states.Add(('t+{0}s responding={1} title={2}' -f ((($i + 1) * 6), $proc.Responding, $proc.MainWindowTitle))
+            $states.Add("t+$((($i+1)*6))s responding=$($proc.Responding) title=$($proc.MainWindowTitle)"
           }
           $proc.Refresh()
           if ($proc.HasExited) { $state = 'exited 0x{0:X}' -f $proc.ExitCode } else { $state = "ALIVE responding=$($proc.Responding) title='$($proc.MainWindowTitle)'" }

@@ -95,7 +95,7 @@ jobs:
             Start-Sleep -Seconds 6
             if ($proc.HasExited) { break }
             $proc.Refresh()
-            $titles.Add(('t+{0}s responding={1} title={2}' -f ((($i + 1) * 6), $proc.Responding, $proc.MainWindowTitle)))
+            $titles.Add("t+$((($i+1)*6))s responding=$($proc.Responding) title=$($proc.MainWindowTitle)")
               if ($titles.Count -gt 200) { break }
           }
           $proc.Refresh()
