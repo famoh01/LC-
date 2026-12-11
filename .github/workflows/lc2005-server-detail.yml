@@ -1,0 +1,58 @@
+name: lc2005-server-detail
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/lc2005-server-detail.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  detail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full >/dev/null
+      - name: Fetch
+        env:
+          TRANSFER_URL: https://www.transfr.me/t/yy2R5eMYdLqV
+          TRANSFER_ITEM: LC2005.zip
+          OUT_PATH: /tmp/lc2005.zip
+        run: |
+          python3 -u tools/download_transfr_item.py > /tmp/dl.txt 2>&1 || true
+          mkdir -p x && 7z x -y -ox /tmp/lc2005.zip >/dev/null
+          7z x -y -o"x/server" x/LC2005/LastChaos2005.zip >/dev/null
+      - name: Server inventory and binary types
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          def emit(tag, text, limit=4, size=2900):
+              text = text.replace('%', '%25').replace('\r', ' ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/server')
+          files = sorted(p for p in root.rglob('*') if p.is_file())
+          emit('FILES', ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in files), limit=4)
+          kinds = []
+          for p in files:
+              head = p.open('rb').read(4)
+              kind = 'PE' if head[:2] == b'MZ' else ('ELF' if head[:4] == b'\x7fELF' else 'other')
+              kinds.append(kind)
+          emit('KINDS', ', '.join('%s:%s' % (p.relative_to(root), k) for p, k in zip(files, kinds)), limit=4)
+          for p in files:
+              if p.suffix.lower() in ('.txt', '.ini', '.cfg', '.conf') or p.name.lower().endswith('.txt'):
+                  try:
+                      emit('CFG ' + p.name, p.read_text(errors='replace')[:2500], limit=2)
+                  except Exception:
+                      pass
+          sqls = [p for p in files if p.suffix.lower() == '.sql']
+          for s in sqls:
+              text = s.read_text(errors='replace')
+              tables = [l for l in text.splitlines() if l.upper().startswith('CREATE TABLE')]
+              emit('SQL ' + s.name, 'tables=%d | %s' % (len(tables), ' ; '.join(tables[:12])), limit=3)
+          PY
