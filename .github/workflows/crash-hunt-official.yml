@@ -1,0 +1,196 @@
+name: crash-hunt-official
+# หาสาเหตุที่ Nksp.exe (ไบนารีทางการ) แครช 0xC0000005 ทันทีหลังเปิด: ลองหลายรูปแบบการเปิด + อ่าน event log บอกโมดูลที่พัง
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'runner'
+        required: false
+        default: 'windows-2022'
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/crash-hunt-official.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+
+jobs:
+  hunt:
+    runs-on: ${{ github.event.inputs.runner || 'windows-2022' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install the VC++ runtimes
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            try {
+              if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $url -OutFile "dl/$name" -TimeoutSec 600 }
+              $p = Start-Process "dl/$name" -ArgumentList '/q', '/norestart' -Wait -PassThru
+              Write-Host "install $name exit=$($p.ExitCode)"
+            } catch { Write-Host "install $name failed: $($_.Exception.Message)" }
+          }
+          Write-Host "msvcp100 present: $(Test-Path "$env:SystemRoot\SysWOW64\msvcp100.dll")"
+      - name: Extract the official client once
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 2 | ForEach-Object { Write-Host "inno: $_" }
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $bin = $game.Directory.FullName
+          $root = Split-Path $bin -Parent
+          Write-Host "bin=$bin root=$root"
+          Copy-Item (Join-Path $root 'Data\Etc\ps.dat') report/ps-original.dat -Force -ErrorAction SilentlyContinue
+          Get-ChildItem $bin -File | Select-Object -ExpandProperty Name | ForEach-Object { Write-Host "binfile $_" }
+      - name: Try several ways of starting the client
+        shell: pwsh
+        timeout-minutes: 90
+        run: |
+          Start-Transcript -Path report/hunt.log -Force | Out-Null
+          try {
+            $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+            $bin = $game.Directory.FullName
+            $root = Split-Path $bin -Parent
+            $exe = $game.FullName
+            $psPath = Join-Path $root 'Data\Etc\ps.dat'
+            $psOriginal = 'report/ps-original.dat'
+            # sl.dta ชี้เซิร์ฟเวอร์เรา
+            $line = [System.Text.Encoding]::ASCII.GetBytes('FamHawaii 127.0.0.1 4001 1000 0')
+            $dta = New-Object System.Collections.Generic.List[byte]
+            foreach ($i in 1..6) { $dta.Add(0) }
+            $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
+            $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+            $key = 0
+            foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
+            [System.IO.File]::WriteAllBytes((Join-Path $root 'sl.dta'), $dta.ToArray())
+            if (Test-Path (Join-Path $bin 'sl.dta')) { [System.IO.File]::WriteAllBytes((Join-Path $bin 'sl.dta'), $dta.ToArray()) }
+            $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','1500') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+            Start-Sleep -Seconds 2
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $variants = @(
+              @{ id='v1_arg_patched_cwd_bin';  args='fkzktlfgod!'; cwd=$bin;  patch=$true;  via='Nksp.exe' },
+              @{ id='v2_noarg_patched_cwd_bin'; args='';           cwd=$bin;  patch=$true;  via='Nksp.exe' },
+              @{ id='v3_noarg_patched_cwd_root'; args='';          cwd=$root; patch=$true;  via='Nksp.exe' },
+              @{ id='v4_noarg_original_ps';     args='';           cwd=$bin;  patch=$false; via='Nksp.exe' },
+              @{ id='v5_via_launchgame';        args='';           cwd=$root; patch=$true;  via='Launch_Game.exe' }
+            )
+            foreach ($v in $variants) {
+              Write-Host "===== $($v.id) ====="
+              if ($v.patch) {
+                if (Test-Path $psOriginal) {
+                  $tmp = "$psPath.tmp"
+                  python tools/set_client_country.py $psOriginal $tmp --country 3 2>&1 | Out-Null
+                  if (!$LASTEXITCODE) { Move-Item $tmp $psPath -Force; Write-Host 'ps.dat=patched(country 3)' }
+                }
+              } else {
+                if (Test-Path $psOriginal) { Copy-Item $psOriginal $psPath -Force; Write-Host 'ps.dat=official' }
+              }
+              $target = if ($v.via -eq 'Launch_Game.exe') { Join-Path $root 'Launch_Game.exe' } else { $exe }
+              if (!(Test-Path $target)) { Write-Host "skip: $target missing"; continue }
+              $argList = @()
+              if ($v.args -ne '') { $argList = @($v.args) }
+              $start = Get-Date
+              $proc = Start-Process $target -ArgumentList $argList -WorkingDirectory $v.cwd -PassThru
+              $alive = $false
+              for ($i = 0; $i -lt 12; $i++) {
+                Start-Sleep -Seconds 5
+                if ($proc.HasExited) { break }
+                $alive = $true
+              }
+              if ($proc.HasExited) {
+                $proc.Refresh()
+                Write-Host ("RESULT $($v.id) exited code=0x{0:X8}" -f $proc.ExitCode)
+                $events = Get-WinEvent -FilterHashtable @{ LogName='Application'; StartTime=$start.AddSeconds(-5) } -ErrorAction SilentlyContinue |
+                  Where-Object { $_.ProviderName -in @('Application Error','Windows Error Reporting','.NET Runtime') } |
+                  Select-Object -First 3
+                if (!$events) {
+                  $events = Get-WinEvent -LogName Application -MaxEvents 12 -ErrorAction SilentlyContinue |
+                    Where-Object { $_.TimeCreated -ge $start.AddSeconds(-5) }
+                }
+                foreach ($e in $events) {
+                  $m = ($e.Message -split "`r?`n" | Where-Object { $_ -match '\S' } | Select-Object -First 6) -join ' | '
+                  Write-Host "EVENT $($e.ProviderName) :: $m"
+                }
+              } else {
+                $proc.Refresh()
+                $connInfo = ''
+                try { $connInfo = (Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalPort)>$($_.RemoteAddress):$($_.RemotePort)" }) -join ',' } catch {}
+                Write-Host "RESULT $($v.id) alive responding=$($proc.Responding) title='$($proc.MainWindowTitle)' conns=[$connInfo]"
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bmp = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $g = [Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bmp.Save((Join-Path (Resolve-Path report).Path "screen-$($v.id).png"), [Drawing.Imaging.ImageFormat]::Png)
+                $w = 900; $h = [int]($bmp.Height * $w / $bmp.Width)
+                $small = New-Object Drawing.Bitmap $w, $h
+                $gs = [Drawing.Graphics]::FromImage($small)
+                $gs.DrawImage($bmp, 0, 0, $w, $h)
+                $small.Save((Join-Path (Resolve-Path report).Path "screen-$($v.id).jpg"), [Drawing.Imaging.ImageFormat]::Jpeg)
+                $gs.Dispose(); $small.Dispose(); $g.Dispose(); $bmp.Dispose()
+                & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path (Join-Path (Resolve-Path report).Path "screen-$($v.id).png") 2>&1 | Select-Object -First 25 | ForEach-Object { Write-Host "OCR $_" }
+                Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              }
+              Start-Sleep -Seconds 3
+            }
+            if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+            Write-Host '---- listener.log ----'
+            if (Test-Path report/listener.log) { Get-Content report/listener.log | ForEach-Object { Write-Host "LSN $_" } }
+            $log = Get-ChildItem $root -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($log) { Copy-Item $log.FullName report/Nksp.log -Force; Get-Content $log.FullName -Tail 30 | ForEach-Object { Write-Host "LOG $_" } } else { Write-Host 'no Nksp.log' }
+          } catch {
+            Write-Host "FAILED: $($_.Exception.Message)"
+            Write-Host $_.ScriptStackTrace
+          } finally {
+            Stop-Transcript | Out-Null
+          }
+      - name: Show the log
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path report/hunt.log) {
+            $joined = (Get-Content report/hunt.log | Select-Object -Last 90) -join ' | '
+            for ($i = 0; $i -lt [Math]::Min(4, [Math]::Ceiling($joined.Length / 2800)); $i++) {
+              Write-Output ('::notice::HUNT ' + $joined.Substring($i * 2800, [Math]::Min(2800, $joined.Length - $i * 2800)).Replace('%', '%25'))
+            }
+          } else { Write-Output '::notice::NO HUNT LOG' }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 500000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): crash hunt results [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crash-hunt-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 14
