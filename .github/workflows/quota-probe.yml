@@ -1,0 +1,16 @@
+name: quota-probe
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/quota-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          date -u
+          echo "::notice::PROBE ubuntu ok"
