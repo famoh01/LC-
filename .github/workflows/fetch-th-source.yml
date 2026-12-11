@@ -1,0 +1,52 @@
+name: fetch-th-source
+# ดึงซอร์สไคลเอนต์ TH (november-2018) จาก host มาเก็บเฉพาะไฟล์ที่เกี่ยวกับการเชื่อมต่อ/login ไว้ใน diag/src
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/fetch-th-source.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Find and download the 2018 client source
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full >/dev/null
+          mkdir -p dl diag/src
+          curl -fsSL 'https://lckb.sutz.dev/files/' -o dl/listing.html
+          grep -oiE 'href="[^"]*"' dl/listing.html | grep -iE 'november|2018' | head -20 || true
+          grep -oiE "index\.php\?path=[^\"']*" dl/listing.html | head -20 || true
+      - name: Publish the listing so the path is visible
+        run: |
+          cp dl/listing.html diag/listing.html 2>/dev/null || true
+          python3 - <<'PY'
+          import re
+          html = open('dl/listing.html', encoding='utf-8', errors='replace').read()
+          links = re.findall(r'''href=["']([^"']+)["']''', html)
+          want = [l for l in links if re.search(r'november|2018|Source', l, re.I)]
+          with open('diag/links.txt', 'w') as fh:
+              for l in want[:80]:
+                  fh.write(l + '\n')
+          print('\n'.join(want[:40]))
+          PY
+      - name: Publish back to the branch
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-source'
+          git add -f diag
+          if git diff --cached --quiet; then echo nothing; exit 0; fi
+          git commit -m 'chore(diag): source listing [skip ci]'
+          git pull --rebase origin arena/8225a827-lc || true
+          git push origin HEAD:arena/8225a827-lc
