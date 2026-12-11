@@ -1,0 +1,31 @@
+**********************
+PowerShell transcript start
+Start time: 20261211192814
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\3b901d15-ec04-4574-982c-fd17161e1e92.ps1'
+Process ID: 6924
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+title='Asiasoft (Window 800x600)' pid=3168
+rect=109,69,915,698 size=806x629 acc=512,481 btn=439,610
+---- netstat before ----
+==== after click 1 ====
+---- netstat after 2s ----
+---- netstat after 6s ----
+---- client stdout ----
+---- client stderr ----
+**********************
+PowerShell transcript end
+End time: 20261211192848
+**********************
