@@ -1,0 +1,54 @@
+name: build-owner-client
+# คอมไพล์ซอร์สไคลเอนต์จริงของผู้ใช้ (พย. 2018) เป็นไบนารี 32-bit
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/build-owner-client.yml', 'client/build_owner_client.ps1']
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: 'run id ที่มี artifact owner-client-source'
+        required: false
+        default: '48748947004'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: owner-client-source
+          path: dl/src
+          run-id: ${{ inputs.source_run_id || '48748947004' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Unpack
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dl/src -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath src -Force
+          Get-ChildItem src | Select-Object -ExpandProperty Name
+      - uses: microsoft/setup-msbuild@v2
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+      - name: Build
+        shell: pwsh
+        timeout-minutes: 150
+        run: |
+          $root = (Get-ChildItem src -Directory | Select-Object -First 1).FullName
+          pwsh -NoProfile -File client/build_owner_client.ps1 -SourceRoot $root
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-owner-build
+          path: |
+            dist/client-owner
+            buildlogs-owner
+          if-no-files-found: ignore
+          retention-days: 14
