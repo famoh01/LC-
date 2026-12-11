@@ -1,0 +1,76 @@
+name: analyze-client-crash
+# อ่าน crash dump ที่เก็บไว้แล้ว (artifact) แล้ววิเคราะห์ด้วย cdb — ไม่ต้องโหลดข้อมูลเกมซ้ำ
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/analyze-client-crash.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'run id ที่มี artifact client-crash-dump-report'
+        required: true
+        default: '48685430778'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-crash-dump-report
+          path: dl
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: List artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem dl -Recurse -File | Select-Object -First 12 | ForEach-Object { Write-Output ("::notice::file " + $_.FullName.Substring((Resolve-Path dl).Path.Length) + ' ' + $_.Length) }
+      - name: Install x86 debugger
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          if (!(Test-Path $cdb)) {
+            $setup = Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2173743' -OutFile $setup
+            $sig = Get-AuthenticodeSignature $setup
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw 'untrusted SDK installer' }
+            $proc = Start-Process $setup -ArgumentList '/features OptionId.WindowsDesktopDebuggers /quiet /norestart' -Wait -PassThru
+            if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) { throw "SDK install failed $($proc.ExitCode)" }
+          }
+          Write-Output ("::notice::cdb=" + (Test-Path $cdb))
+      - name: Run !analyze
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          $dump = Get-ChildItem dl -Filter '*.dmp' -Recurse -File | Sort-Object Length -Descending | Select-Object -First 1
+          if (!$dump) { throw 'no dump in artifact' }
+          $env:_NT_SYMBOL_PATH = 'srv*' + (Join-Path $env:RUNNER_TEMP 'sym') + '*https://msdl.microsoft.com/download/symbols'
+          $outFile = Join-Path (Resolve-Path .).Path 'analysis.txt'
+          & $cdb -z $dump.FullName -c '.symfix; .reload; !analyze -v; .ecxr; kv; ~0k; q' 2>&1 | Out-File $outFile -Encoding utf8
+          Write-Output ("::notice::analysis bytes=" + (Get-Item $outFile).Length)
+          $lines = Get-Content $outFile
+          $keep = $lines | Where-Object { $_ -match 'EXCEPTION_CODE|EXCEPTION_RECORD|FAULTING_IP|FAULTING_MODULE|STACK_TEXT|SYMBOL_NAME|MODULE_NAME|IMAGE_NAME|PROCESS_NAME|ERROR_CODE|ChildEBP|Engine!|GameMP!|EntitiesMP!|Shaders!|Nksp!|kernel32!|ntdll!|msvcrt!|ucrtbase!|WARNING' }
+          $joined = ($keep | Select-Object -First 160) -join ' | '
+          $i = 0
+          while ($i -lt $joined.Length -and $i -lt 14000) {
+            $len = [Math]::Min(3400, $joined.Length - $i)
+            Write-Output ('::notice::CRASH ' + $joined.Substring($i, $len).Replace('%', '%25'))
+            $i += $len
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-crash-analysis
+          path: analysis.txt
+          if-no-files-found: warn
+          retention-days: 5
