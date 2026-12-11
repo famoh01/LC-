@@ -1,0 +1,10 @@
+DedicatedServer\DedicatedServer.cpp:160: _pGame->gm_strNetworkProvider = "TCP/IP Server";
+GameMP\Game.cpp:1673: if( strProviderName == gm_strNetworkProvider)
+GameMP\Game.cpp:1676: gm_npNetworkProvider = litProviders.Current();
+GameMP\Game.cpp:1692: _pNetwork->StartProvider_t( gm_npNetworkProvider);
+GameMP\Game.cpp:1805: strmFile>>gm_strNetworkProvider;
+GameMP\Game.cpp:1834: strmFile<<gm_strNetworkProvider;
+GameMP\Game.h:172: CNetworkProvider	gm_npNetworkProvider;
+GameMP\Game.h:174: CTString			gm_strNetworkProvider;
+GameMP\WEDInterface.cpp:74: gm_strNetworkProvider = "Local";
+GameMP\WEDInterface.cpp:250: gm_strNetworkProvider = "Local";
