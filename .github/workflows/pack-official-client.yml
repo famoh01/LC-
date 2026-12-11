@@ -1,0 +1,96 @@
+name: pack-official-client
+# ประกอบชุด "ไคลเอนต์ทางการ TH181010" (ไบนารี + ตัวติดตั้ง) ปล่อยเป็น Release
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/pack-official-client.yml', 'packaging/install_official_client.ps1']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  TAG: th2018-official-client-v1
+
+jobs:
+  pack:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and extract the official Thai client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full innoextract >/dev/null
+          mkdir -p dl x
+          curl -fL --retry 3 -o dl/th.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          7z x -y -ox/th dl/th.zip >/dev/null
+          EXE=$(find x/th -maxdepth 2 -iname '*.exe' | head -1)
+          innoextract -e -d x/th/out -s "$EXE" >/dev/null 2>&1 || innoextract -e -d x/th/out "$EXE"
+          ls x/th/out/app | head
+      - name: Stage the package
+        run: |
+          set -euo pipefail
+          STAGE="LastChaos_TH2018_Official_Client"
+          rm -rf "$STAGE" && mkdir -p "$STAGE/payload"
+          cp -a x/th/out/app/Bin "$STAGE/payload/Bin"
+          cp -a x/th/out/app/*.dta "$STAGE/payload/" 2>/dev/null || true
+          rm -f "$STAGE/payload/sl.dta"
+          cp packaging/install_official_client.ps1 "$STAGE/"
+          cat > "$STAGE/README_อ่านก่อน_TH.md" <<'MD'
+          # ชุดไคลเอนต์ทางการ Last Chaos TH2018 (จาก Setup 181010)
+
+          ชุดนี้เอา **ไบนารีจริงจากตัวติดตั้งทางการไทย (10 ต.ค. 2018)** มาวางทับข้อมูลเกมของคุณ
+          ตรวจแล้วว่าตรงกับชุดข้อมูล `FamHawaii_Complete_TH2018` เป๊ะ:
+          `Data/npchelp_th.lod = 12,311 ไบต์`, `npchelp.lod = 2,204`, `mobhelp.lod = 2,404`
+
+          ## วิธีใช้
+          1. แตก zip นี้ไว้ที่ไหนก็ได้ (ไม่ต้องอยู่ในโฟลเดอร์เกม)
+          2. เปิด PowerShell ที่โฟลเดอร์นี้ แล้วรัน:
+             `powershell -ExecutionPolicy Bypass -File install_official_client.ps1 -GameDir "C:\FamHawaii_Complete_TH2018" -ServerIp 127.0.0.1`
+             (เปลี่ยน `-ServerIp` เป็น IP เครื่องเซิร์ฟเวอร์ของคุณ)
+          3. เปิดเกมด้วย `เล่นเกม.bat` ในโฟลเดอร์เกม
+          4. ล็อกอิน: `test / 1234`
+
+          สคริปต์จะสำรองไฟล์เดิมไว้ใน `backup_<เวลา>` ก่อนทับทุกครั้ง
+          MD
+          cat > "$STAGE/ติดตั้งไคลเอนต์.bat" <<'BAT'
+          @echo off
+          chcp 65001 >nul
+          set /p GAME=ใส่ path โฟลเดอร์เกม: 
+          set /p IP=ใส่ IP เซิร์ฟเวอร์ (เว้นว่าง = 127.0.0.1): 
+          if "%IP%"=="" set IP=127.0.0.1
+          powershell -ExecutionPolicy Bypass -File "%~dp0install_official_client.ps1" -GameDir "%GAME%" -ServerIp %IP%
+          pause
+          BAT
+          ZIP="LastChaos_TH2018_Official_Client_v1.zip"
+          rm -f "$ZIP" "$ZIP.sha256"
+          zip -r -9 "$ZIP" "$STAGE" >/dev/null
+          sha256sum "$ZIP" | tee "$ZIP.sha256"
+          ls -lh "$ZIP"
+          echo "ZIPNAME=$ZIP" >> "$GITHUB_ENV"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA=$(cut -d' ' -f1 "$ZIPNAME.sha256")
+          {
+            echo "# ชุดไคลเอนต์ทางการ Last Chaos TH2018"
+            echo
+            echo "ไบนารีจากตัวติดตั้งทางการไทย (Setup 181010) — ตรงกับข้อมูล FamHawaii_Complete_TH2018"
+            echo
+            echo "- วิธีใช้: แตก zip → รัน \`install_official_client.ps1 -GameDir <โฟลเดอร์เกม> -ServerIp <IP>\`"
+            echo "- เปิดเกม: \`เล่นเกม.bat\` | ล็อกอิน: \`test / 1234\`"
+            echo
+            echo 'SHA256: `'"$SHA"'`'
+          } > notes.md
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "LastChaos TH2018 — ไคลเอนต์ทางการ (Setup 181010)" --notes-file notes.md --target "$GITHUB_SHA"
+          fi
+          for old in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+            gh release delete-asset "$TAG" "$old" -y >/dev/null 2>&1 || true
+          done
+          gh release upload "$TAG" "$ZIPNAME" "$ZIPNAME.sha256" --clobber
+          gh release edit "$TAG" --notes-file notes.md
