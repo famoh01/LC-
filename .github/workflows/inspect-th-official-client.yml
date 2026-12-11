@@ -1,0 +1,64 @@
+name: inspect-th-official-client
+# แตกไคลเอนต์ไทยทางการ (LastChaos_TH_Setup181010) ให้ถึงชั้นในสุด แล้วเทียบกับข้อมูลผู้ใช้
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/inspect-th-official-client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full p7zip-rar unzip >/dev/null
+          mkdir -p dl x
+          curl -fL --retry 3 -o dl/th.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          ls -l dl/th.zip
+          7z l dl/th.zip | tail -12
+      - name: Unpack recursively without executing
+        run: |
+          set -x
+          7z x -y -ox/th dl/th.zip >/dev/null
+          for i in 1 2 3; do
+            found=0
+            while IFS= read -r f; do
+              case "${f,,}" in
+                *.zip|*.rar|*.7z) 7z x -y -o"x/th/in$i" "$f" >/dev/null 2>&1 && found=1 ;;
+                *.exe) 7z x -y -o"x/th/exe$i" "$f" >/dev/null 2>&1 && found=1 ;;
+              esac
+            done < <(find x/th -maxdepth 4 -type f \( -iname '*.zip' -o -iname '*.rar' -o -iname '*.7z' -o -iname '*.exe' \) | head -12)
+            [ $found -eq 0 ] && break
+          done
+          find x/th -maxdepth 3 -type d | head -40
+      - name: Report and compare
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/th')
+          files = [p for p in root.rglob('*') if p.is_file()]
+          emit('SUMMARY', '%d files %.1f MB' % (len(files), sum(p.stat().st_size for p in files)/1048576), limit=1)
+          for name in ('nksp.exe', 'engine.dll', 'entitiesmp.dll', 'gamemp.dll', 'shaders.dll', 'cwebpage.dll'):
+              hits = [p for p in files if p.name.lower() == name]
+              emit('BIN ' + name, ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in hits[:4]) or 'missing', limit=1)
+          known = {'npchelp_th.lod': 12311, 'npchelp.lod': 2204, 'mobhelp.lod': 2404, 'itemall.lod': 5024314, 'skills_th.lod': None}
+          for name, expected in known.items():
+              hits = [p for p in files if p.name.lower() == name]
+              info = ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in hits[:3]) or 'missing'
+              match = (expected is not None) and any(p.stat().st_size == expected for p in hits)
+              emit('DATA ' + name, 'owner=%s match=%s :: %s' % (expected, match, info), limit=1)
+          locals_ = sorted({str(p.relative_to(root)) for p in files if '/local' in str(p).lower()})[:20]
+          emit('LOCAL', ' | '.join(locals_), limit=2)
+          data = [p for p in files if p.suffix.lower() in ('.lod', '.dta')][:25]
+          emit('DATA_FILES', ' | '.join('%s=%d' % (p.relative_to(root), p.stat().st_size) for p in data), limit=2)
+          PY
