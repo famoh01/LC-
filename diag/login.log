@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261211133826
+Start time: 20261211134607
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\30899eb0-2d31-4fad-83c3-38c9ab212e95.ps1'
-Process ID: 1612
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\1ad566ce-b00d-4728-acad-09a81089cc55.ps1'
+Process ID: 7872
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,91 +17,111 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-pid=1372
-hwnd=197054 title='gamigo AG'
+pktmon started
+pid=8052
+hwnd=458926 title='Asiasoft (Window 800x600)'
 rect=109,69,915,698
 OCR OCR engine lang=en-US
-OCR [21,42] Recyc
-OCR [148,63] Asiasoft (Window 800* 600)
-OCR [51,69] {"level .
-OCR [50,83] a2bd-cebfl.o.2.l
-OCR [58,102] 5Øecfa2d
-OCR [65,117] level":
-OCR [42,130] -n_id": "f4
-OCR [48,149] 5b", "trac
-OCR [48,165] {"level
-OCR [47,184] a 2 bd- cebf
-OCR [54,198] 5eecfa2d
-OCR [46,213] {"level":
-OCR [45,230] stration
-OCR [44,246] 843717asb
-OCR [44,261] {"level":
-OCR [44,277] "orchestr
-OCR [43,294] aa-4eee43
-OCR [43,309] {"level":
-OCR [43,333] , "orchest
-OCR [41,344] a -4eØØ4
-OCR [41,357] {"level":
-OCR [40,374] 3-0484-84
-OCR [65,392] : "00-2
-OCR [47,405] ric_type
+OCR [10,61] Recycle din
+OCR [136,77] Asiasoft (Window 80DxöDO)
+OCR [56,112] level
+OCR [31,135] A ,8974-389d
+OCR [32,144] -d129bee75
+OCR [9,160] Epi
+OCR [40,160] {"level" •
+OCR [40,192] 63", "trac
+OCR [40,208] {"level" •
+OCR [40,224] 974-389d8
+OCR [40,240] 129bee757
+OCR [40,256] {"level" •
+OCR [48,272] ration i
+OCR [40,288] 82424263"
+OCR [40,304] {"level" •
+OCR [41,328] , "orchest
+OCR [40,336] 882-adcb8
+OCR [40,352] {"level" •
+OCR [41,376] , "orchest
+OCR [40,384] 882-adcb8
+OCR [40,400] {"level" •
+OCR [40,416] 3d-3b73-8
+OCR [40,432] ent" : "88-
+OCR [40,448] etric_typ
 SCREEN a_login_screen saved
-appactivate=True
+rect=109,69,915,698 size=806x629
+click account field at 585,509
+click password field at 585,560
 typed the credentials
 OCR OCR engine lang=en-US
-OCR [136,77] Asiasoft (Window 80Dx6DO)
+OCR [10,61] Recycle din
+OCR [136,77] Asiasoft (Window 80DxöDO)
+OCR [56,112] level
+OCR [31,135] A ,8974-389d
+OCR [32,144] -d129bee75
 OCR [9,160] Epi
-OCR [40,86] {"level
-OCR [40,102] a2bd - cßbf
-OCR [24,112] EP45ßecfa2d
-OCR [49,134] "level" •
-OCR [40,166] 5b", "trac
-OCR [40,182] {"level" •
-OCR [40,198] a2bd - cßbf
-OCR [48,214] Sßecfa2d
-OCR [40,230] {"level" •
-OCR [40,246] stration
-OCR [40,262] 843717a5b
-OCR [40,278] {"level" •
-OCR [41,294] "orchestr
-OCR [40,311] oa-4eßß43
-OCR [40,326] {"level" •
-OCR [41,350] , "orchest
-OCR [40,359] aea-4eßß4
-OCR [40,374] {"level" •
-OCR [40,391] 8-8484-84
-OCR [40,406] nt": "88-2
-OCR [48,422] ri c _ type
-OCR [40,438] {"level" •
+OCR [40,160] {"level" •
+OCR [40,192] 63", "trac
+OCR [40,208] {"level" •
+OCR [40,224] 974-389d8
+OCR [40,240] 129bee757
+OCR [40,256] {"level" •
+OCR [48,272] ration i
+OCR [40,288] 82424263"
+OCR [40,304] {"level" •
+OCR [41,328] , "orchest
+OCR [40,336] 882-adcb8
+OCR [40,352] {"level" •
+OCR [41,376] , "orchest
+OCR [40,384] 882-adcb8
+OCR [40,400] {"level" •
+OCR [40,416] 3d-3b73-8
+OCR [40,432] ent" : "88-
+OCR [40,448] etric_typ
 connect-after-enter=False
 click login button at 496,660
 OCR OCR engine lang=en-US
-OCR [136,77] Asiasoft (Window 80Dx6DO)
+OCR [10,61] Recycle din
+OCR [136,77] Asiasoft (Window 80DxöDO)
+OCR [56,112] level
+OCR [31,135] A ,8974-389d
+OCR [32,144] -d129bee75
 OCR [9,160] Epi
-OCR [40,86] {"level
-OCR [40,102] a2bd - cßbf
-OCR [24,112] EP45ßecfa2d
-OCR [49,134] "level" •
-OCR [40,166] 5b", "trac
-OCR [40,182] {"level" •
-OCR [40,198] a2bd - cßbf
-OCR [48,214] Sßecfa2d
-OCR [40,230] {"level" •
-OCR [40,246] stration
-OCR [40,262] 843717a5b
-OCR [40,278] {"level" •
-OCR [41,294] "orchestr
-OCR [40,311] oa-4eßß43
-OCR [40,326] {"level" •
-OCR [41,350] , "orchest
-OCR [40,359] aea-4eßß4
-OCR [40,374] {"level" •
-OCR [40,391] 8-8484-84
-OCR [40,406] nt": "88-2
-OCR [48,422] ri c _ type
-OCR [40,438] {"level" •
+OCR [40,160] {"level" •
+OCR [40,192] 63", "trac
+OCR [40,208] {"level" •
+OCR [40,224] 974-389d8
+OCR [40,240] 129bee757
+OCR [40,256] {"level" •
+OCR [48,272] ration i
+OCR [40,288] 82424263"
+OCR [40,304] {"level" •
+OCR [41,328] , "orchest
+OCR [40,336] 882-adcb8
+OCR [40,352] {"level" •
+OCR [41,376] , "orchest
+OCR [40,384] 882-adcb8
+OCR [40,400] {"level" •
+OCR [40,416] 3d-3b73-8
+OCR [40,432] ent" : "88-
+OCR [40,448] etric_typ
 connect-after-click=False
 STATE alive=True responding=True title='Asiasoft (Window 800x600)' conns=[]
+pkt=True
+PKT [00]0244.0D24::2026-12-11 13:47:31.038601200 [Microsoft-Windows-PktMon] Component 35, Type IPSec , Name tcpip.sys, IPSEC
+PKT [00]0244.0D24::2026-12-11 13:47:31.038602600 [Microsoft-Windows-PktMon] Component 34, Type 11, Name tcpip.sys, TCP/IPv6 - L3/L4
+PKT [00]0244.0D24::2026-12-11 13:47:31.038605400 [Microsoft-Windows-PktMon] Component 33, Type 11, Name tcpip.sys, TCP/IPv6 - L3/L4
+PKT [00]0244.0D24::2026-12-11 13:47:31.038607900 [Microsoft-Windows-PktMon] Component 32, Type 11, Name tcpip.sys, TCP/IPv6 - L3/L4
+PKT [00]0244.0D24::2026-12-11 13:47:31.038610300 [Microsoft-Windows-PktMon] Component 31, Type 11, Name tcpip.sys, TCP/IPv4 - L3/L4
+PKT [00]0244.0D24::2026-12-11 13:47:31.038613300 [Microsoft-Windows-PktMon] Component 30, Type 11, Name tcpip.sys, TCP/IPv4 - L3/L4
+PKT [00]0244.0D24::2026-12-11 13:47:31.038615800 [Microsoft-Windows-PktMon] Component 29, Type 11, Name tcpip.sys, TCP/IPv4 - L3/L4
+PKT [00]0244.0D24::2026-12-11 13:47:31.038618300 [Microsoft-Windows-PktMon] Component 28, Type Protocol , Name tcpip.sys, TCP/IPv6 - L2
+PKT [00]0244.0D24::2026-12-11 13:47:31.038621200 [Microsoft-Windows-PktMon] Component 27, Type Protocol , Name tcpip.sys, TCP/IPv6 - L2
+PKT [00]0244.0D24::2026-12-11 13:47:31.038623800 [Microsoft-Windows-PktMon] Component 26, Type Protocol , Name tcpip.sys, TCP/IPv4 - L2
+PKT [00]0244.0D24::2026-12-11 13:47:31.038626700 [Microsoft-Windows-PktMon] Component 25, Type Protocol , Name tcpip.sys, TCP/IPv4 - L2
+PKT [00]0244.0D24::2026-12-11 13:47:31.038630900 [Microsoft-Windows-PktMon] Component 24, Type Protocol , Name tcpip.sys, TCPIP6
+PKT [00]0244.0D24::2026-12-11 13:47:31.038634500 [Microsoft-Windows-PktMon] Component 23, Type Protocol , Name tcpip.sys, TCPIP
+PKT [00]0244.0D24::2026-12-11 13:47:31.038649100 [Microsoft-Windows-PktMon] Component 18, Type Protocol , Name tcpip.sys, TCPIP6
+PKT [00]0244.0D24::2026-12-11 13:47:31.038653000 [Microsoft-Windows-PktMon] Component 17, Type Protocol , Name tcpip.sys, TCPIP
+PKT [00]0244.0D24::2026-12-11 13:47:31.038727500 [Microsoft-Windows-PktMon] Packet Filter 1, Name Tcp, MAC-1 0x000000000000, MAC-2 0x000000000000, EtherType 0, VlanId 0, IP-1 0.0.0.0, IP-2 0.0.0.0, Protocol 0, Port-1 0, Port-2 0, TCPFlags 0
 ---- listener.log ----
 LSN LISTENING 4001
 no Nksp.log
@@ -110,5 +130,5 @@ WIN 'Asiasoft (Window 800x600)' <- Nksp
 WIN 'Windows Input Experience' <- TextInputHost
 **********************
 PowerShell transcript end
-End time: 20261211134006
+End time: 20261211134735
 **********************
