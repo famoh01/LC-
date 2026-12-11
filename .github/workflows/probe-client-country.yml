@@ -82,10 +82,14 @@ jobs:
             $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $game 'Bin') -PassThru
             $secs = 0
             while (!$p.HasExited -and $secs -lt 40) { Start-Sleep -Seconds 2; $secs += 2 }
-            if ($p.HasExited) { $results += ("$c:exit=0x{0:X}" -f $p.ExitCode) }
-            else {
+            if ($p.HasExited) {
+              $results += ("{0}:exit=0x{1:X}" -f $c, $p.ExitCode)
+            } else {
               $p.Refresh()
-              $results += ("$c:ALIVE title='" + $p.MainWindowTitle + "'")
+              $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+              $static = (($texts | Where-Object { $_ -match 'Static' }) -join ' ') -replace '\s+', ' '
+              if ($static.Length -gt 90) { $static = $static.Substring(0, 90) }
+              $results += ("{0}:ALIVE title='{1}' dlg='{2}'" -f $c, $p.MainWindowTitle, $static)
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             }
             Start-Sleep -Seconds 2
