@@ -86,6 +86,48 @@ jobs:
               if (!$LASTEXITCODE) { Move-Item $tmpPs $ps.FullName -Force }
               Write-Host "ps.dat=$($ps.FullName)"
             }
+            # เขียน sl.dta ของเราเองให้ชี้ 127.0.0.1:4001 (ของทางการอาจชี้เซิร์ฟเวอร์เก่าที่ตายแล้ว)
+            python - <<'PYEOF'
+            import struct, pathlib
+            line = b"FamHawaii 127.0.0.1 4001 1000 0"
+            out = bytearray(b"\x00" * 6)
+            out += struct.pack("<i", 0)
+            out += b"\x00"
+            out += struct.pack("<i", 1)
+            out += struct.pack("<i", len(line) + 1)
+            key = 0
+            for ch in line:
+                payload = (ch + key) & 0xFF
+                out.append(payload)
+                key = payload
+            for target in (pathlib.Path("work/client/sl.dta"), pathlib.Path("work/client/Bin/sl.dta")):
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(bytes(out))
+                print("wrote", target)
+            PYEOF
+            # ดักพอร์ต 4001 เพื่อดูว่าไคลเอนต์ส่งแพ็กเก็ตอะไรมาบ้าง
+            $listenerSrc = @'
+            import socket, time, binascii, sys
+            srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            srv.bind(("0.0.0.0", 4001)); srv.listen(5); srv.settimeout(420)
+            end = time.time() + 420
+            while time.time() < end:
+                try:
+                    conn, addr = srv.accept()
+                except Exception:
+                    break
+                conn.settimeout(30)
+                try:
+                    data = conn.recv(4096)
+                except Exception:
+                    data = b""
+                print("CONNECT %s bytes=%d hex=%s" % (addr, len(data), binascii.hexlify(data[:160]).decode()), flush=True)
+                time.sleep(20)
+            print("LISTENER_DONE", flush=True)
+            '@
+            Set-Content -Path work/listener.py -Value $listenerSrc -Encoding UTF8
+            $listener = Start-Process python -ArgumentList 'work/listener.py' -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
+            Start-Sleep -Seconds 3
             $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
             $states = New-Object System.Collections.Generic.List[string]
             for ($i = 0; $i -lt 40; $i++) {
@@ -108,6 +150,33 @@ jobs:
             } catch { Write-Host "screenshot failed: $($_.Exception.Message)" }
             $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($log) { Copy-Item $log.FullName report/Nksp.log -Force; Write-Host "---- Nksp.log tail ----"; Get-Content $log.FullName -Tail 10 | ForEach-Object { Write-Host $_ } }
+            # เก็บภาพหน้าจอ 2 ช่วง + สถิติ pixel เพื่อยืนยันว่ามีอะไรวาดบนจอจริง
+            Add-Type -AssemblyName System.Drawing
+            $shot = { param($name)
+              try {
+                $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+                $bmp = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+                $g = [Drawing.Graphics]::FromImage($bmp)
+                $g.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+                $bmp.Save((Join-Path (Resolve-Path report).Path $name), [Drawing.Imaging.ImageFormat]::Png)
+                $bright = 0; $nonBlack = 0; $total = 0
+                for ($y = 0; $y -lt $bmp.Height; $y += 24) {
+                  for ($x = 0; $x -lt $bmp.Width; $x += 24) {
+                    $c = $bmp.GetPixel($x, $y); $total++
+                    if (($c.R + $c.G + $c.B) -gt 24) { $nonBlack++; $bright += ($c.R + $c.G + $c.B) }
+                  }
+                }
+                $g.Dispose(); $bmp.Dispose()
+                Write-Host ("SCREEN $name nonBlack={0:P1} avgBrightness={1:N0} samples={2}" -f ($nonBlack / $total), ($(if ($nonBlack -gt 0) { $bright / ($nonBlack * 3) } else { 0 })), $total)
+              } catch { Write-Host "screenshot $name failed: $($_.Exception.Message)" }
+            }
+            & $shot 'screen-late.png'
+            if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+            Start-Sleep -Seconds 1
+            Get-ChildItem report -Filter 'listener.*' -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Host ("---- " + $_.Name + " ----")
+              Get-Content $_.FullName -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+            }
             if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
           } catch {
             Write-Host "FAILED: $($_.Exception.Message)"
