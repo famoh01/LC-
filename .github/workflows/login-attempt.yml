@@ -79,6 +79,13 @@ jobs:
             foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
             [System.IO.File]::WriteAllBytes((Join-Path $root 'sl.dta'), $dta.ToArray())
             if (Test-Path (Join-Path $bin 'sl.dta')) { [System.IO.File]::WriteAllBytes((Join-Path $bin 'sl.dta'), $dta.ToArray()) }
+            # เก็บแพ็กเก็ตเพื่อดูว่าไคลเอนต์พยายามต่อไปที่ไหน
+            try {
+              Start-Process pktmon -ArgumentList @('filter','remove') -Wait -NoNewWindow | Out-Null
+              Start-Process pktmon -ArgumentList @('filter','add','Tcp','-p','0','-d','0') -Wait -NoNewWindow | Out-Null
+              Start-Process pktmon -ArgumentList @('start','--capture','--comp','nics','--pkt-size','128','--file','report/pkt.etl') -Wait -NoNewWindow | Out-Null
+              Write-Host 'pktmon started'
+            } catch { Write-Host "pktmon failed: $($_.Exception.Message)" }
             $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','4001','900') -RedirectStandardOutput report/listener.log -RedirectStandardError report/listener.err -PassThru -NoNewWindow
             Start-Sleep -Seconds 2
             $shot = {
@@ -98,11 +105,12 @@ jobs:
             $connectSeen = { return (Test-Path report/listener.log) -and ((Get-Content report/listener.log -Raw) -match 'CONNECT') }
             $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
             Write-Host "pid=$($proc.Id)"
-            for ($i = 0; $i -lt 30; $i++) {
+            for ($i = 0; $i -lt 60; $i++) {
               Start-Sleep -Seconds 2
               $proc.Refresh()
-              if ($proc.MainWindowHandle -ne 0) { break }
+              if ($proc.MainWindowTitle -match 'Asiasoft') { break }
             }
+            Start-Sleep -Seconds 5
             $proc.Refresh()
             $h = $proc.MainWindowHandle
             Write-Host "hwnd=$h title='$($proc.MainWindowTitle)'"
@@ -112,17 +120,30 @@ jobs:
             & $shot 'a_login_screen'
             & powershell -NoProfile -ExecutionPolicy Bypass -File tools/ocr_shot.ps1 -Path (Join-Path (Resolve-Path report).Path 'a_login_screen.png') 2>&1 | Select-Object -First 25 | ForEach-Object { Write-Host "OCR $_" }
             Write-Host "SCREEN a_login_screen saved"
-            # พิมพ์บัญชี/รหัสผ่าน (เคอร์เซอร์อยู่ช่องแรกหลังเปิดหน้าต่าง)
-            try { $wshell = New-Object -ComObject WScript.Shell; Write-Host "appactivate=$($wshell.AppActivate($proc.Id))" } catch { Write-Host "appactivate failed: $($_.Exception.Message)" }
-            [WinInput]::Focus($h)
-            Start-Sleep -Milliseconds 600
+            # คลิกช่องบัญชี/รหัสผ่านด้วยพิกัดเทียบกับกรอบหน้าต่าง แล้วพิมพ์
+            $r = [WinInput]::Rect($h).Split(',')
+            $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+            $w = $right - $left; $ht = $bottom - $top
+            Write-Host "rect=$left,$top,$right,$bottom size=${w}x${ht}"
+            $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+            $acc = & $pt 0.59 0.70
+            Write-Host "click account field at $($acc[0]),$($acc[1])"
+            [WinInput]::Click($acc[0], $acc[1])
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait('^a')
+            Start-Sleep -Milliseconds 200
             [System.Windows.Forms.SendKeys]::SendWait('test')
-            Start-Sleep -Milliseconds 400
-            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
-            Start-Sleep -Milliseconds 400
+            Start-Sleep -Milliseconds 500
+            & $shot 'b_typed_account'
+            $pw = & $pt 0.59 0.78
+            Write-Host "click password field at $($pw[0]),$($pw[1])"
+            [WinInput]::Click($pw[0], $pw[1])
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait('^a')
+            Start-Sleep -Milliseconds 200
             [System.Windows.Forms.SendKeys]::SendWait('1234')
-            Start-Sleep -Milliseconds 400
-            & $shot 'b_typed'
+            Start-Sleep -Milliseconds 500
+            & $shot 'b_typed_both'
             Write-Host 'typed the credentials'
             # กด Enter
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
@@ -150,6 +171,15 @@ jobs:
             Write-Host "STATE alive=$(!$proc.HasExited) responding=$($proc.Responding) title='$($proc.MainWindowTitle)' conns=[$connInfo]"
             Start-Sleep -Seconds 5
             & $shot 'e_final'
+            try {
+              Start-Process pktmon -ArgumentList @('stop') -Wait -NoNewWindow | Out-Null
+              Start-Process pktmon -ArgumentList @('etl2txt','report/pkt.etl','-o','report/pkt.txt') -Wait -NoNewWindow | Out-Null
+              Write-Host "pkt=$(Test-Path report/pkt.txt)"
+              if (Test-Path report/pkt.txt) {
+                $lines = Get-Content report/pkt.txt | Where-Object { $_ -match 'TCP|UDP' } | Select-Object -First 80
+                $lines | ForEach-Object { Write-Host "PKT $_" }
+              }
+            } catch { Write-Host "pktmon stop failed: $($_.Exception.Message)" }
             Write-Host '---- listener.log ----'
             if (Test-Path report/listener.log) { Get-Content report/listener.log | ForEach-Object { Write-Host "LSN $_" } }
             $log = Get-ChildItem $root -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
