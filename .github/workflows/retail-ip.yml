@@ -1,0 +1,121 @@
+name: retail-ip
+# ใช้ IP ที่ผ่านตัวกรอง (103.4.158.227) เป็น IP ท้องถิ่นของเครื่อง แล้วให้ไคลเอนต์ต่อเข้ามาหาเรา
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/retail-ip.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip'
+  INNO_URL: 'https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip'
+jobs:
+  retail:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Extract client
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $url -OutFile "dl/$name" -TimeoutSec 600 }
+            Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
+          }
+          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/innoextract.exe)) {
+            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
+            $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
+            Copy-Item $ie.FullName dl/innoextract.exe -Force
+          }
+          7z x dl/setup.zip -odl/setup -y | Out-Null
+          $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
+          & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Host "inno: $_" }
+          $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
+          try { New-NetIPAddress -IPAddress '103.4.158.227' -PrefixLength 24 -InterfaceAlias $nic -SkipAsSource $true -ErrorAction Stop | Out-Null; Write-Host 'alias added' }
+          catch { Write-Host "alias failed: $($_.Exception.Message)" }
+          Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { Write-Host "ip $($_.IPAddress)" }
+      - name: Login against the aliased retail address
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          Start-Transcript -Path report/retail.log -Force | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $bin = $game.Directory.FullName
+          $root = Split-Path $bin -Parent
+          # ใช้ sl.dta ตัวจริงจากชุดติดตั้ง (test 103.4.158.227 50100) โดยไม่แก้ไข
+          Get-ChildItem $root -Filter 'sl*.dta' | ForEach-Object { Write-Host "sl: $($_.Name) $($_.Length)" }
+          $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','50100','420') -RedirectStandardOutput report/listener50100.log -RedirectStandardError report/listener50100.err -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
+          $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 2; $proc.Refresh(); if ($proc.MainWindowTitle -match 'Asiasoft') { break } }
+          Start-Sleep -Seconds 3
+          $proc.Refresh()
+          Write-Host "pid=$($proc.Id) title='$($proc.MainWindowTitle)'"
+          $h = $proc.MainWindowHandle
+          $r = [WinInput]::Rect($h).Split(',')
+          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+          $w = $right - $left; $ht = $bottom - $top
+          $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+          $acc = & $pt 0.50 0.655
+          $btn = & $pt 0.41 0.86
+          [WinInput]::Focus($h)
+          [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
+          Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 200
+          [System.Windows.Forms.SendKeys]::SendWait('1234')
+          Start-Sleep -Milliseconds 300
+          Write-Host '===== click login ====='
+          [WinInput]::Click($btn[0], $btn[1])
+          for ($i = 1; $i -le 24; $i++) {
+            Start-Sleep -Seconds 5
+            $proc.Refresh()
+            $lines = @(netstat -ano | Select-String " $($proc.Id)$")
+            if ($lines.Count -eq 0) { Write-Host " t=$($i*5)s alive=$(!$proc.HasExited) netstat:(none)" }
+            else { foreach ($l in $lines) { Write-Host " t=$($i*5)s $($l.ToString().Trim())" } }
+            if (Test-Path report/listener50100.log) {
+              $txt = Get-Content report/listener50100.log -Raw
+              if ($txt -match 'CONNECT') { Write-Host "  CONNECTED at t=$($i*5)s"; break }
+            }
+          }
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $w2 = 900; $h2 = [int]($bmp.Height * $w2 / $bmp.Width)
+          $small = New-Object System.Drawing.Bitmap $w2, $h2
+          $gs = [System.Drawing.Graphics]::FromImage($small)
+          $gs.DrawImage($bmp, 0, 0, $w2, $h2)
+          $small.Save((Join-Path (Resolve-Path report).Path 'retail_after.jpg'), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          $gs.Dispose(); $small.Dispose(); $gfx.Dispose(); $bmp.Dispose()
+          if (Test-Path report/listener50100.log) { Get-Content report/listener50100.log | ForEach-Object { Write-Host "LSN $_" } }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+          Stop-Transcript | Out-Null
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 900000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): retail ip [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
