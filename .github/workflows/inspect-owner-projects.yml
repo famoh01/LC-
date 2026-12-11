@@ -1,0 +1,56 @@
+name: inspect-owner-projects
+# อ่านชื่อ configuration/platform จริงของซอร์สผู้ใช้ + เช็กว่ามีไฟล์ที่ Ecc สร้างไว้แล้วหรือยัง
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/inspect-owner-projects.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: owner-client-source
+          path: dl
+          run-id: '48748947004'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Report configurations
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, zipfile
+          def emit(tag, text, limit=4, size=2900):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          z = zipfile.ZipFile(next(pathlib.Path('dl').rglob('*.zip')))
+          names = [n.replace('\\', '/') for n in z.namelist()]
+          sln = [n for n in names if n.endswith('All_2010.sln')]
+          if sln:
+              text = z.read(sln[0]).decode('utf-8', 'replace')
+              block = re.search(r'GlobalSection\(SolutionConfigurationPlatforms\).*?EndGlobalSection', text, re.S)
+              emit('SLNCFG', block.group(0) if block else 'not found')
+          for proj in [n for n in names if n.endswith(('Nksp/Nksp_2010.vcxproj', 'Engine/Engine_2010.vcxproj'))]:
+              text = z.read(proj).decode('utf-8', 'replace')
+              combos = sorted(set(re.findall(r'<ProjectConfiguration Include="([^"]+)"', text)))
+              emit('PROJCFG ' + proj.split('/')[-1], ' | '.join(combos[:20]))
+              pre = sorted(set(re.findall(r'<PreprocessorDefinitions>([^<]*)</PreprocessorDefinitions>', text)))
+              emit('PROJDEF ' + proj.split('/')[-1], ' | '.join(p[:400] for p in pre[:4]), limit=3)
+              deps = re.findall(r'<ProjectReference Include="([^"]+)"', text)
+              emit('PROJREF ' + proj.split('/')[-1], ' | '.join(deps[:10]))
+          gen = [n for n in names if re.search(r'(StdH\.cpp|Engine/.*_ecc\.cpp|/Ecc/.*\.cpp|Parser\.cpp|Scanner\.cpp)$', n)]
+          emit('GENERATED', '%d | %s' % (len(gen), ' | '.join(gen[:20])), limit=2)
+          eccbin = [n for n in names if n.lower().endswith(('ecc.exe', 'ecc_2010.exe'))]
+          emit('ECCBIN', ' | '.join(eccbin) or 'none')
+          for n in names:
+              if n.endswith('.ecc') and 'Engine' in n:
+                  emit('ECCSAMPLE', n, limit=1)
+                  break
+          PY
