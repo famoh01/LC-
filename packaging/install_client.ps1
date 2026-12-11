@@ -6,9 +6,10 @@
     powershell -ExecutionPolicy Bypass -File install_client.ps1 -GameDir "C:\FamHawaii_Complete_TH2018"
     powershell -ExecutionPolicy Bypass -File install_client.ps1 -GameDir "C:\Game" -ServerIp 192.168.1.50
 
-  หลักการสำคัญ: Engine หาไฟล์ข้อมูลจาก "โฟลเดอร์ที่มี Nksp.exe"
-  (Engine/World/WorldData.cpp ใช้ _fnmApplicationPath) ดังนั้น Nksp.exe ต้องอยู่
-  ระดับเดียวกับ Data\ , Local\ , Fonts\ — ไม่ใช่ใน Bin\
+  หลักการสำคัญเรื่องตำแหน่งไฟล์ (ยืนยันจากการรันจริงบน Windows runner):
+    Nksp.exe ต้องอยู่ "โฟลเดอร์ย่อย" (Bin\) ของโฟลเดอร์เกม
+    เพราะ Engine/โค้ดฝั่งเกมหาไฟล์ข้อมูล (Data\, Local\, Fonts\) ที่ระดับเหนือขึ้นไปหนึ่งชั้น
+    ถ้าเอา exe ไปวางที่ root จะได้ Fatal Error: Cannot open file '..\Fonts\Standard.fnt'
 #>
 param(
     [Parameter(Mandatory = $true)][string]$GameDir,
@@ -76,13 +77,15 @@ foreach ($f in @('npchelp_th.lod', 'mobhelp_th.lod')) {
     if ($hit) { Write-Ok "data\$f ($($hit.Length) ไบต์)" } else { Write-Warn2 "data\$f ไม่มี (G_THAI จะเปิดไฟล์นี้ก่อน)" }
 }
 
-# 4) สำรอง + คัดลอกไฟล์ไคลเอนต์ลง "root ของเกม" (ไม่ใช่ Bin)
+# 4) สำรอง + คัดลอกไฟล์ไคลเอนต์ลงโฟลเดอร์ Bin\ ของเกม
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $backup = Join-Path $root ("_backup_client_" + $stamp)
+$targetDir = Join-Path $root 'Bin'
+if (!$DryRun) { New-Item -ItemType Directory -Force $targetDir | Out-Null }
 $copied = 0
 $files = Get-ChildItem $payload -File | Where-Object { $_.Extension -in @('.exe', '.dll', '.dta', '.lod', '.txt', '.ini') }
 foreach ($file in $files) {
-    $dst = Join-Path $root $file.Name
+    $dst = Join-Path $targetDir $file.Name
     if ($DryRun) { Write-Host "   (dry-run) $($file.Name) -> $dst"; continue }
     if (Test-Path $dst) {
         New-Item -ItemType Directory -Force $backup | Out-Null
@@ -92,7 +95,7 @@ foreach ($file in $files) {
     $copied++
     Write-Host "   copy $($file.Name)"
 }
-Write-Step "คัดลอกไบนารี $copied ไฟล์ไปที่ root ของเกม"
+Write-Step "คัดลอกไบนารี $copied ไฟล์ไปที่ Bin\ ของเกม"
 
 # 5) ItemAll*.lod ลง Data
 $lodSource = Join-Path $payload 'Data'
@@ -130,30 +133,38 @@ if (!$NoBridge -and (Test-Path $variantFile)) {
     if ($bridged) { Write-Warn2 "เชื่อมไฟล์ _th ที่ขาด $bridged ไฟล์ด้วยไฟล์กลาง (ข้อความอาจเป็นภาษาอังกฤษ)" }
 }
 
-# 6) sl.dta ชี้เซิร์ฟเวอร์
-$slPath = Join-Path $root 'sl.dta'
-if ($DryRun) {
-    Write-Host "   (dry-run) sl.dta -> $ServerIp`:$Port"
-} else {
+# 6) sl.dta ชี้เซิร์ฟเวอร์ (วางทั้งที่ root และ Bin\ เพราะต่างรุ่นอ่านต่างที่)
+$slBytes = New-SlDta $ServerIp $Port
+foreach ($slDir in @($root, $targetDir)) {
+    $slPath = Join-Path $slDir 'sl.dta'
+    if ($DryRun) { Write-Host "   (dry-run) sl.dta -> $slPath ($ServerIp`:$Port)"; continue }
     if (Test-Path $slPath) {
         New-Item -ItemType Directory -Force $backup | Out-Null
-        Copy-Item $slPath (Join-Path $backup 'sl.dta') -Force
+        Copy-Item $slPath (Join-Path $backup ('sl.dta.' + (Split-Path $slDir -Leaf))) -Force
     }
-    [System.IO.File]::WriteAllBytes($slPath, (New-SlDta $ServerIp $Port))
-    Write-Ok "sl.dta = FamHawaii $ServerIp`:$Port"
+    [System.IO.File]::WriteAllBytes($slPath, $slBytes)
+    Write-Ok "sl.dta -> $slPath = FamHawaii $ServerIp`:$Port"
+}
+
+# 6.5) เขียนตัวเปิดเกม (ต้องมีอาร์กิวเมนต์ fkzktlfgod! และ cwd ต้องเป็นโฟลเดอร์ Bin)
+$launcher = Join-Path $root 'เล่นเกม.bat'
+if (!$DryRun) {
+    $bat = "@echo off`r`nchcp 65001 >nul`r`ncd /d \"%~dp0Bin\"`r`nif not exist Nksp.exe (echo ไม่พบ Bin\Nksp.exe & pause & exit /b 1)`r`nstart \"\" \"Nksp.exe\" fkzktlfgod!`r`n"
+    [System.IO.File]::WriteAllText($launcher, $bat, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Ok "เล่นเกม.bat -> $launcher"
 }
 
 # 7) ตรวจผลลัพธ์
 Write-Step 'ตรวจผลลัพธ์'
 $checks = @(
-    @{ Name = 'Nksp.exe'; Path = (Join-Path $root 'Nksp.exe') },
-    @{ Name = 'Engine.dll'; Path = (Join-Path $root 'Engine.dll') },
-    @{ Name = 'GameMP.dll'; Path = (Join-Path $root 'GameMP.dll') },
-    @{ Name = 'EntitiesMP.dll'; Path = (Join-Path $root 'EntitiesMP.dll') },
-    @{ Name = 'Shaders.dll'; Path = (Join-Path $root 'Shaders.dll') },
+    @{ Name = 'Bin\Nksp.exe'; Path = (Join-Path $targetDir 'Nksp.exe') },
+    @{ Name = 'Bin\Engine.dll'; Path = (Join-Path $targetDir 'Engine.dll') },
+    @{ Name = 'Bin\GameMP.dll'; Path = (Join-Path $targetDir 'GameMP.dll') },
+    @{ Name = 'Bin\EntitiesMP.dll'; Path = (Join-Path $targetDir 'EntitiesMP.dll') },
+    @{ Name = 'Bin\Shaders.dll'; Path = (Join-Path $targetDir 'Shaders.dll') },
     @{ Name = 'Data\ItemAll.lod'; Path = (Join-Path $dataDir 'ItemAll.lod') },
     @{ Name = 'Data\ItemAll_th.lod'; Path = (Join-Path $dataDir 'ItemAll_th.lod') },
-    @{ Name = 'sl.dta'; Path = $slPath }
+    @{ Name = 'sl.dta'; Path = (Join-Path $targetDir 'sl.dta') }
 )
 $missing = 0
 foreach ($check in $checks) {
@@ -162,7 +173,7 @@ foreach ($check in $checks) {
 
 if (Test-Path $backup) { Write-Host "`nไฟล์เดิมที่ถูกทับ สำรองไว้ที่: $backup" -ForegroundColor DarkGray }
 if ($missing -eq 0) {
-    Write-Host "`nเสร็จแล้ว — เปิด $root\Nksp.exe ได้เลย" -ForegroundColor Green
+    Write-Host "`nเสร็จแล้ว — เปิดเกมด้วย เล่นเกม.bat (หรือ $targetDir\Nksp.exe fkzktlfgod!)" -ForegroundColor Green
     Write-Host "ล็อกอินทดสอบ: test / 1234 (ต้องเปิดเซิร์ฟเวอร์ก่อน)" -ForegroundColor Green
 } else {
     Write-Host "`nยังขาด $missing รายการ — ดูข้อความ warn ด้านบน" -ForegroundColor Yellow

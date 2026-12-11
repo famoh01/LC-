@@ -71,7 +71,7 @@ jobs:
           if [ -n "$CWebPage" ]; then cp -f "$CWebPage" "$STAGE/payload/CWebPage.dll"; fi
           cp packaging/install_client.ps1 "$STAGE/"
           cp docs/CLIENT_READY_TH.md "$STAGE/README_อ่านก่อน_TH.md"
-          printf '@echo off\r\nchcp 65001 >nul\r\ncd /d "%%~dp0"\r\nstart "" "Nksp.exe" fkzktlfgod!\r\n' > "$STAGE/เล่นเกม.bat"
+          printf '@echo off\r\nchcp 65001 >nul\r\ncd /d "%%~dp0Bin"\r\nstart "" "Nksp.exe" fkzktlfgod!\r\n' > "$STAGE/เล่นเกม.bat"
           python3 tools/list_th_variants.py "$STAGE/payload/Engine.dll" "$STAGE/payload/th_variants.json" | tee variant-list.txt
           python3 - <<'PY'
           import struct

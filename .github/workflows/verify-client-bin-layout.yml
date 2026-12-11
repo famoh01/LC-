@@ -1,0 +1,122 @@
+name: verify-client-bin-layout
+# ตรวจรอบสุดท้าย: installer เวอร์ชันแก้ไข (exe อยู่ใน Bin\, cwd = Bin\)
+# + CWebPage.dll + เติมไฟล์ _th ที่ขาด -> เกมควรผ่านการโหลดฟอนต์/ข้อมูล และไปถึงหน้าล็อกอิน
+# พิมพ์ notice ไม่เกิน 8 บรรทัด เพราะ GitHub จำกัด annotation ต่อ step
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/verify-client-bin-layout.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-win32-thai
+          path: payload
+          run-id: '48527335147'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-itemAll-lod
+          path: payload/Data
+          run-id: '48522205481'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-cwebpage-and-report
+          path: dl/cweb
+          run-id: '48678033367'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install with the fixed layout and launch
+        shell: pwsh
+        timeout-minutes: 45
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          if ($LASTEXITCODE) { throw 'game data extraction failed' }
+          $game = (Resolve-Path work/client).Path
+          $flat = Join-Path (Resolve-Path payload).Path 'flat'
+          $binaries = @(Get-ChildItem payload -Recurse -File -Include '*.exe','*.dll' |
+            Where-Object { $_.FullName -notlike '*\Data\*' -and $_.FullName -notlike '*\flat\*' })
+          $itemLods = @(Get-ChildItem payload -Recurse -File -Filter 'ItemAll*.lod' |
+            Where-Object { $_.FullName -notlike '*\flat\*' })
+          New-Item -ItemType Directory -Force (Join-Path $flat 'Data') | Out-Null
+          foreach ($file in $binaries) { Copy-Item $file.FullName $flat -Force }
+          foreach ($lod in $itemLods) { Copy-Item $lod.FullName (Join-Path $flat 'Data') -Force }
+          $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
+          if ($cweb) { Copy-Item $cweb.FullName $flat -Force }
+          python tools/list_th_variants.py (Join-Path $flat 'Engine.dll') (Join-Path $flat 'th_variants.json')
+          $out = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir $flat -ServerIp 127.0.0.1 2>&1
+          $out | Tee-Object -FilePath report/install.txt | Out-Null
+          $warn = ($out | Select-String -Pattern 'warn|bridge|OK   |เล่นเกม' | Select-Object -Last 6) -join ' ; '
+          Write-Output ('::notice::INSTALL ' + $warn.Replace('%', '%25'))
+          $bat = Join-Path $game 'เล่นเกม.bat'
+          Write-Output ("::notice::launcher bat=" + (Test-Path $bat) + " cwebpage=" + [bool]$cweb)
+          $exe = Join-Path $game 'Bin\Nksp.exe'
+          if (!(Test-Path $exe)) { throw 'Nksp.exe not in Bin' }
+          $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $game 'Bin') -PassThru
+          $dialogs = New-Object System.Collections.Generic.List[string]
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { break }
+            $texts = @(& pwsh -NoProfile -File tools/win/dialog_probe.ps1 -ProcessId $p.Id)
+            $joined = ($texts -join ' ')
+            if ($joined -match '#32770') {
+              $dialogLine = ($texts | Where-Object { $_ -match 'Static|Button' }) -join ' | '
+              $dialogs.Add($dialogLine)
+              & pwsh -NoProfile -File tools/win/click_ok.ps1 -ProcessId $p.Id | Out-Null
+              Start-Sleep -Seconds 5
+            }
+            if ($dialogs.Count -ge 3) { break }
+          }
+          $p.Refresh()
+          $state = if ($p.HasExited) { "exited code=$($p.ExitCode)" } else { "alive=$($p.Responding) title='$($p.MainWindowTitle)'" }
+          Write-Output ("::notice::STATE $state dialogs=$($dialogs.Count)")
+          for ($d = 0; $d -lt [Math]::Min(3, $dialogs.Count); $d++) {
+            $safe = $dialogs[$d].Replace('%', '%25')
+            if ($safe.Length -gt 600) { $safe = $safe.Substring(0, 600) }
+            Write-Output ("::notice::DIALOG$($d + 1) $safe")
+          }
+          $dialogs | Out-File report/dialogs.txt -Encoding utf8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            Copy-Item $log.FullName report/Nksp.log -Force
+            $tail = (Get-Content $log.FullName -Tail 6) -join ' | '
+            Write-Output ('::notice::LOG ' + $tail.Replace('%', '%25'))
+          }
+          if (!$p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-bin-layout-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
