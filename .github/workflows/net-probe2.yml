@@ -47,7 +47,10 @@ jobs:
           $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
           Write-Host "nic=$nic root=$(Split-Path $game.Directory.FullName -Parent)"
           foreach ($ip in @('10.1.90.10','61.90.1.1','202.183.1.1','103.251.1.1')) {
-            & netsh interface ipv4 add address name="$nic" $ip 255.255.255.0 2>&1 | Out-Null
+            try {
+              New-NetIPAddress -IPAddress $ip -PrefixLength 24 -InterfaceAlias $nic -SkipAsSource $true -ErrorAction Stop | Out-Null
+              Write-Host "added $ip"
+            } catch { Write-Host "add $ip failed: $($_.Exception.Message)" }
           }
           Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { Write-Host "ip $($_.IPAddress)" }
       - name: Run the probe
