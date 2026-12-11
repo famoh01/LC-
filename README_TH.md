@@ -31,10 +31,15 @@ workflow จะ `git clone` ซอร์สจาก GitHub แล้วใส�
 |---|---|---|
 | `This program could not be run itself` | `Nksp.exe` ต้องได้อาร์กิวเมนต์ `fkzktlfgod!` (launcher ส่งให้) | เปิดด้วย `เล่นเกม.bat` |
 | `MobHelp file is not correct` | บิลด์ `G_THAI` เปิด `data\mobhelp_th.lod` แต่ชุดข้อมูลมีแต่ `mobhelp.lod` | installer เติมไฟล์ `_th` ที่ขาดด้วยไฟล์กลาง (`TH_MISSING 3 → 0`) |
-| เกมหาไฟล์ข้อมูลไม่เจอ | Engine หาไฟล์จากโฟลเดอร์ของ exe — เดิม exe อยู่ใน `Bin\` | ติดตั้ง exe ที่ **root ของเกม** |
+| `Fatal Error: ... '..\Fonts\Standard.fnt'` | เกมหา `Data\`/`Fonts\` เหนือ `Bin\` ขึ้นไปหนึ่งชั้น | ติดตั้ง exe ไว้ใน `Bin\` + cwd = `Bin\` |
 
 คู่มือ: [`docs/CLIENT_READY_TH.md`](docs/CLIENT_READY_TH.md) ·
 เครื่องมือใหม่: `tools/list_th_variants.py`, `tools/check_client_data.py`, `tools/client_strings_scan.py`
+
+**สถานะจริง:** ผ่านด่าน launcher/layout/ข้อมูลครบ แล้ว (เกมโหลดฟอนต์/texture/mesh ได้)
+แต่ยัง **crash `0xC0000409` ตอนโหลดโลก** กับชุดข้อมูล 4.8 GB นี้ — หลักฐานชี้ว่าไบนารี
+ไม่ตรงรุ่นกับชุดข้อมูล (`Data\npchelp_th.lod` = 12,311 ไบต์ ไม่ลงตัวกับเรกคอร์ด 8 ไบต์)
+ต้องใช้ `Nksp.exe`/`Engine.dll` ตัวเดิมของชุดข้อมูล หรือ crash dump เพื่อไล่ต่อ (หัวข้อ 6 ในคู่มือ)
 
 รายงานและลิงก์ดาวน์โหลดดูที่ [`docs/REPORT_TH.md`](docs/REPORT_TH.md)
 
