@@ -1,0 +1,5 @@
+330: CTString strFileName = CTString( "temp\\DemoProfile.lst");
+1041: void CGame::InitInternal( void)
+1673: if( strProviderName == gm_strNetworkProvider)
+1805: strmFile>>gm_strNetworkProvider;
+1834: strmFile<<gm_strNetworkProvider;

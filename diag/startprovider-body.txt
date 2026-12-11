@@ -1,83 +1,121 @@
-BOOL CGame::StartProviderFromName(void)
 {
-	BOOL bSuccess = FALSE;
-	// list to contain available network providers
-	CListHead lhAvailableProviders;
-	// enumerate all providers
-	_pNetwork->EnumNetworkProviders( lhAvailableProviders);
-
-	// for each provider
-	FOREACHINLIST(CNetworkProvider, np_Node, lhAvailableProviders, litProviders)
-	{
-		// generate provider description
-		CTString strProviderName = litProviders->GetDescription();
-		// is this the provider we are searching for ?
-		if( strProviderName == gm_strNetworkProvider)
-		{
-			// it is, set it as active network provider
-			gm_npNetworkProvider = litProviders.Current();
-			bSuccess = TRUE;
-			break;
-		}
-	}
-
-	// delete list of providers
-	FORDELETELIST(CNetworkProvider, np_Node, lhAvailableProviders, litDelete)
-	{
-		delete &litDelete.Current();
-	}
-
-	// try to
-	try
-	{
-		// start selected network provider
-		_pNetwork->StartProvider_t( gm_npNetworkProvider);
-	}
-	// catch throwed error
-	catch (char *strError)
-	{
-		// if unable, report error
-		CPrintF( TRANS("Can't start provider:\n%s\n"), strError);
-		bSuccess = FALSE;
-	}
-	return bSuccess;
-}
-
-/*
-CHighScoreEntry::CHighScoreEntry(void)
-{
-	hse_strPlayer = "";
-	hse_gdDifficulty = (CSessionProperties::GameDifficulty)-100;
-	hse_tmTime = -1.0f;
-	hse_ctKills = -1;
-	hse_ctScore = 0;
-}
-SLONG CGame::PackHighScoreTable(void)
-{
+	// just copy it for now
+	memcpy(_aubHighScoreBuffer, _aubHighScorePacked, slSize);
 	// start at the beginning of buffer
 	UBYTE *pub = _aubHighScoreBuffer;
 	// for each entry
 	for (INDEX i=0; i<HIGHSCORE_COUNT; i++) {
-		// make its string
-		char str[MAX_HIGHSCORENAME+1];
-		memset(str, 0, sizeof(str));
-		strncpy(str, gm_ahseHighScores[i].hse_strPlayer, MAX_HIGHSCORENAME);
-		// copy the value and the string
-		memcpy(pub, str, sizeof(str));
+		gm_ahseHighScores[i].hse_strPlayer = (const char*)pub;
 		pub += MAX_HIGHSCORENAME+1;
-		memcpy(pub, &gm_ahseHighScores[i].hse_gdDifficulty, sizeof(INDEX));
+		memcpy(&gm_ahseHighScores[i].hse_gdDifficulty, pub, sizeof(INDEX));
 		pub += sizeof(INDEX);
-		memcpy(pub, &gm_ahseHighScores[i].hse_tmTime,       sizeof(FLOAT));
+		memcpy(&gm_ahseHighScores[i].hse_tmTime      , pub, sizeof(FLOAT));
 		pub += sizeof(FLOAT);
-		memcpy(pub, &gm_ahseHighScores[i].hse_ctKills,      sizeof(INDEX));
+		memcpy(&gm_ahseHighScores[i].hse_ctKills     , pub, sizeof(INDEX));
 		pub += sizeof(INDEX);
-		memcpy(pub, &gm_ahseHighScores[i].hse_ctScore,      sizeof(INDEX));
+		memcpy(&gm_ahseHighScores[i].hse_ctScore     , pub, sizeof(INDEX));
 		pub += sizeof(INDEX);
 	}
-	// just copy it for now
-	memcpy(_aubHighScorePacked, _aubHighScoreBuffer, MAX_HIGHSCORETABLESIZE);
-	return MAX_HIGHSCORETABLESIZE;
+
+	// try to
+	try {
+		CTFileStream strm;
+		strm.Open_t(CTString("table.txt"));
+		{for (INDEX i=0; i<HIGHSCORE_COUNT; i++) {
+			gm_ahseHighScores[i].hse_gdDifficulty = (CSessionProperties::GameDifficulty)-100;
+		}}
+		{for (INDEX i=0; i<HIGHSCORE_COUNT; i++) {
+			CTString strLine;
+			strm.GetLine_t(strLine);
+			char strName[256];
+			strLine.ScanF("\"%256[^\"]\" %d %g %d %d", 
+				strName, 
+				&gm_ahseHighScores[i].hse_gdDifficulty,
+				&gm_ahseHighScores[i].hse_tmTime,
+				&gm_ahseHighScores[i].hse_ctKills,
+				&gm_ahseHighScores[i].hse_ctScore);
+			gm_ahseHighScores[i].hse_strPlayer = strName;
+		}}
+	} catch (char *strError) {
+		(void)strError;
+	}
+
+	// remember best for player hud and statistics
+	plr_iHiScore = gm_ahseHighScores[0].hse_ctScore;
+
+	// no last set
+	gm_iLastSetHighScore = -1;
+}
+*/
+
+void CGame::Load_t( void)
+{
+	ASSERT( gm_fnSaveFileName != "");
+	CTFileStream strmFile;
+	// open file with saved CGameObject
+	strmFile.Open_t( gm_fnSaveFileName,CTStream::OM_READ);
+	// read file ID
+	strmFile.ExpectID_t( CChunkID( "GAME"));  // game
+	// check version number
+	if( !( CChunkID(GAME_SHELL_VER) == strmFile.GetID_t()) )
+	{
+		throw( TRANS("Invalid version of game shell."));
+	}
+	// load all of the class members
+	strmFile>>gm_strNetworkProvider;
+	strmFile>>gm_iWEDSinglePlayer;
+	strmFile>>gm_iSinglePlayer;
+	strmFile>>gm_aiMenuLocalPlayers[0];
+	//strmFile>>gm_aiMenuLocalPlayers[1];
+	//strmFile>>gm_aiMenuLocalPlayers[2];
+	//strmFile>>gm_aiMenuLocalPlayers[3];
+
+//	strmFile.Read_t( &gm_MenuSplitScreenCfg, sizeof( enum SplitScreenCfg));
+
+	// read high-score table
+//	SLONG slHSSize;
+//	strmFile>>slHSSize;
+//	strmFile.Read_t(&_aubHighScorePacked, slHSSize);
+	//UnpackHighScoreTable(slHSSize);
 }
 
-void CGame::UnpackHighScoreTable(SLONG slSize)
+void CGame::Save_t( void)
 {
+	ASSERT( gm_fnSaveFileName != "");
+	CTFileStream strmFile;
+	// create file to save CGameObject
+	strmFile.Create_t( gm_fnSaveFileName);
+	// write file ID
+	strmFile.WriteID_t( CChunkID( "GAME"));  // game shell
+	// write version number
+	strmFile.WriteID_t( CChunkID(GAME_SHELL_VER));
+
+	// save all of the class members
+	strmFile<<gm_strNetworkProvider;
+	strmFile<<gm_iWEDSinglePlayer;
+	strmFile<<gm_iSinglePlayer;
+	strmFile<<gm_aiMenuLocalPlayers[0];
+	//strmFile<<gm_aiMenuLocalPlayers[1];
+	//strmFile<<gm_aiMenuLocalPlayers[2];
+	//strmFile<<gm_aiMenuLocalPlayers[3];
+
+//	strmFile.Write_t( &gm_MenuSplitScreenCfg, sizeof( enum SplitScreenCfg));
+
+	// write high-score table
+	//SLONG slHSSize = PackHighScoreTable();
+	//strmFile<<slHSSize;
+	//strmFile.Write_t(&_aubHighScorePacked, slHSSize);
+}
+
+void LoadControls(CControls &ctrl, INDEX i)
+{
+	try {
+		CTFileName fnm;
+		fnm.PrintF("Data\\etc\\Controls%d.ctl", i);
+		ctrl.Load_t(fnm);
+	} catch (char *strError) {
+		(void) strError; 
+		try {
+//			ctrl.Load_t(CTFILENAME("Controls\\00-Default.ctl"));
+		} catch (char *strError) {
+			(void) strError; 
