@@ -57,10 +57,19 @@ jobs:
           $game = (Resolve-Path work/client).Path
           $cweb = Get-ChildItem dl/cweb -Filter 'CWebPage.dll' -Recurse -File | Select-Object -First 1
           if ($cweb) { Copy-Item $cweb.FullName $game -Force }
+          try { [scriptblock]::Create((Get-Content -Raw packaging/install_client.ps1)) | Out-Null; Write-Output '::notice::PARSE ok' } catch { Write-Output ('::notice::PARSE FAIL ' + $_.Exception.Message.Replace('%','%25')) }
+          Write-Output ('::notice::PAYLOAD ' + ((Get-ChildItem payload -Recurse -File | Select-Object -First 25 | ForEach-Object { $_.FullName.Substring((Resolve-Path payload).Path.Length) }) -join ', '))
           python tools/list_th_variants.py (Join-Path $game 'Engine.dll') (Join-Path (Resolve-Path payload).Path 'th_variants.json')
           $inst = pwsh -NoProfile -File packaging/install_client.ps1 -GameDir $game -PayloadDir (Resolve-Path payload).Path -ServerIp 127.0.0.1 2>&1
           $inst | Tee-Object -FilePath report/install.txt | Out-Null
-          if ($LASTEXITCODE) { Write-Output ('::notice::INSTALL exit=' + $LASTEXITCODE) }
+          if ($LASTEXITCODE) {
+            Write-Output ('::notice::INSTALL exit=' + $LASTEXITCODE)
+            $lines = Get-Content report/install.txt -ErrorAction SilentlyContinue
+            $joined = ($lines | Select-Object -Last 40) -join ' | '
+            for ($k = 0; $k -lt [Math]::Min(3, [Math]::Ceiling($joined.Length / 3000)); $k++) {
+              Write-Output ('::notice::LOG ' + $joined.Substring($k * 3000, [Math]::Min(3000, $joined.Length - $k * 3000)).Replace('%','%25'))
+            }
+          }
           $inst | Select-String -Pattern 'ps.dat country|warn|bridge|ขาด' | Select-Object -First 8 | ForEach-Object { Write-Output ('::notice::INST ' + $_.Line.Replace('%','%25')) }
           $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
           $ref = [string]$ps.FullName + '.ref'
