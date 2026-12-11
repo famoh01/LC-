@@ -1,0 +1,100 @@
+name: check-full-th-client
+# ตรวจไคลเอนต์ไทยทางการ "ทั้งชุด" (ข้อมูล+ไบนารี) ว่าใช้แทนข้อมูลเดิมได้ไหม และเข้ากับเซิร์ฟเวอร์ 2018 ของเราแค่ไหน
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/check-full-th-client.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and extract the official Thai client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full innoextract >/dev/null
+          mkdir -p dl x
+          curl -fL --retry 3 -o dl/th.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          7z x -y -ox/th dl/th.zip >/dev/null
+          EXE=$(find x/th -maxdepth 2 -iname '*.exe' | head -1)
+          innoextract -e -d x/th/out -s "$EXE" >/dev/null 2>&1 || innoextract -e -d x/th/out "$EXE"
+          du -sh x/th/out/app
+      - name: Compare the official client with our server data
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, struct
+          def emit(tag, text, limit=4, size=2800):
+              text = str(text).replace('%', '%25').replace('\n', ' | ')
+              for i in range(0, min(len(text), limit*size), size):
+                  print('::notice::%s %s' % (tag, text[i:i+size]))
+          root = pathlib.Path('x/th/out/app')
+          files = [p for p in root.rglob('*') if p.is_file()]
+          emit('SUMMARY', '%d files, %.1f MB' % (len(files), sum(p.stat().st_size for p in files)/1048576), limit=1)
+          emit('TOP', ', '.join(sorted({p.name for p in root.iterdir()})[:20]))
+
+          # จำนวนไอเท็มที่ไคลเอนต์รู้จัก (หัวไฟล์ ItemAll)
+          for name in ('Data/ItemAll.lod', 'Data/ItemAll_th.lod'):
+              p = root / name
+              if p.exists():
+                  count, second = struct.unpack_from('<ii', p.read_bytes()[:8], 0)
+                  emit('ITEMALL', '%s size=%d count=%d' % (name, p.stat().st_size, count), limit=1)
+
+          # เวอร์ชันไคลเอนต์ที่ส่งให้เซิร์ฟเวอร์
+          eng = root / 'Bin/Engine.dll'
+          if eng.exists():
+              data = eng.read_bytes()
+              vers = sorted({m.group(0).decode() for m in re.finditer(rb'20[0-9]{6}', data)})
+              emit('VERSIONS', ' | '.join(vers[:15]))
+              emit('ENGINE', 'size=%d has_th_postfix=%s' % (len(data), b'strClient' in data), limit=1)
+
+          # ไฟล์ไทยที่สำคัญ เทียบกับชุดข้อมูลผู้ใช้
+          known = {
+              'Data/npchelp_th.lod': 12311,
+              'Data/npchelp.lod': 2204,
+              'Data/mobhelp.lod': 2404,
+              'Local/th/String/strClient_th.lod': None,
+              'data/Help1.dta': None,
+          }
+          for name, expected in known.items():
+              p = root / name
+              if not p.exists():
+                  alt = [q for q in files if q.name.lower() == name.split('/')[-1].lower()]
+                  if alt:
+                      p = alt[0]
+              if p.exists():
+                  emit('FILE ' + name, 'size=%d expected=%s match=%s' % (p.stat().st_size, expected, (expected == p.stat().st_size) if expected else 'n/a'), limit=1)
+              else:
+                  emit('FILE ' + name, 'missing', limit=1)
+
+          # sl.dta
+          sl = root / 'sl.dta'
+          if sl.exists():
+              raw = sl.read_bytes()
+              length = struct.unpack_from('<i', raw, 12)[0]
+              body = bytearray(); k = 0
+              for b in raw[16:16 + length - 1]:
+                  body.append((b - k) & 0xFF); k = b
+              emit('SLDTA', body.decode('latin-1'), limit=1)
+
+          # ตาราง skills/actions ที่เซิร์ฟเวอร์ต้องตรงกัน
+          for name in ('Data/Skills_th.lod', 'Data/Skills.lod', 'Data/Actions_th.lod', 'Data/skill_tree.bin'):
+              p = root / name
+              emit('SKILL ' + name, ('size=%d' % p.stat().st_size) if p.exists() else 'missing', limit=1)
+          PY
+      - name: Keep the client binaries for packaging
+        run: |
+          mkdir -p out
+          cp -a x/th/out/app/Bin out/ || true
+          cp -a x/th/out/app/*.dta out/ || true
+          du -sh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: th-official-full
+          path: out
+          retention-days: 14
