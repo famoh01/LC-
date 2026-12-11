@@ -1,0 +1,142 @@
+**********************
+PowerShell transcript start
+Start time: 20261211131418
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\41f7d231-5325-48bd-a97c-f849f5add758.ps1'
+Process ID: 6932
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+===== v1_arg_patched_cwd_bin =====
+ps.dat=patched(country 3)
+RESULT v1_arg_patched_cwd_bin exited code=0xC0000005
+EVENT Application Error :: Faulting application name: Nksp.exe, version: 1.0.2.1, time stamp: 0x5bacdb96 | Faulting module name: Engine.dll, version: 0.0.0.0, time stamp: 0x5bbb4c5f | Exception code: 0xc0000005 | Fault offset: 0x007af064 | Faulting process id: 0xa28 | Faulting application start time: 0x01dd897188d0a724
+===== v2_noarg_patched_cwd_bin =====
+ps.dat=patched(country 3)
+RESULT v2_noarg_patched_cwd_bin alive responding=True title='LastChaos' conns=[]
+OCR OCR engine lang=en-US
+OCR [40,86] {"level
+OCR [106,94] . INFO" , "ts" :1796994654.7377474, "logger
+OCR [440,86] hosted-compute- agent" , "msg
+OCR [692,86] 'orchestration id
+OCR [844,86] 'esg6e8aa-e88a-898a-
+OCR [9,160] Epi
+OCR [40,102] 9591-48856585a6c8. hunt .
+OCR [240,102] default", "source correlation id .
+OCR [489,102] " • "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" , "traceparent" : "88-41849
+OCR [24,112] EP9f73deb16b384ß8e997e41aa939 -
+OCR [49,134] "level
+OCR [97,134] " • "INFO" , "ts" : 1796994654.738419 , "logger"
+OCR [418,137] • "hosted-compute-agent", "msg" : "\ufffd Connected to GitHub", "orchestration
+OCR [48,150] id" : "e596e8aa-eøøa - -9591-48856585a6c8. hunt .
+OCR [440,150] default", "source correlation id
+OCR [688,150] " : "1199b21a-42bd- b3b8-eøcb- 26653ec66c68
+OCR [41,166] " , "traceparent" : "88-418499f73deb16b384ß8e997e41aa939- cfbcßß9c9e794d9e-ß1
+OCR [40,182] { "level
+OCR [97,182] " : "INFO" , "ts" : 1796994654.7397827 , "logger
+OCR [417,182] " • "hosted- compute-agent", "msg" • " " , "orchestration id" : "eS96e8aa-eßßa-89ßa-
+OCR [40,198] 9591-48856585a6c8. hunt .
+OCR [240,198] default", "source correlation id .
+OCR [489,198] " • "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" , "traceparent" : "88-41849
+OCR [40,214] gf73deb16b384ß8e997e41aa939-cfbcßß9c9e794d9e-ß1
+===== v3_noarg_patched_cwd_root =====
+ps.dat=patched(country 3)
+RESULT v3_noarg_patched_cwd_root alive responding=True title='LastChaos' conns=[]
+OCR OCR engine lang=en-US
+OCR [40,86] {"level
+OCR [106,94] . INFO" , "ts" :1796994654.7377474, "logger
+OCR [440,86] hosted-compute- agent" , "msg
+OCR [692,86] 'orchestration id
+OCR [844,86] 'esg6e8aa-e88a-898a-
+OCR [9,160] Epi
+OCR [40,102] 9591-48856585a6c8. hunt .
+OCR [240,102] default", "source correlation id .
+OCR [489,102] " • "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" , "traceparent" : "88-41849
+OCR [24,112] EP9f73deb16b384ß8e997e41aa939 -
+OCR [49,134] "level
+OCR [97,134] " • "INFO" , "ts" : 1796994654.738419 , "logger"
+OCR [418,137] • "hosted-compute-agent", "msg" : "\ufffd Connected to GitHub", "orchestration
+OCR [48,150] id" : "e596e8aa-eøøa - -9591-48856585a6c8. hunt .
+OCR [440,150] default", "source correlation id
+OCR [688,150] " : "1199b21a-42bd- b3b8-eøcb- 26653ec66c68
+OCR [41,166] " , "traceparent" : "88-418499f73deb16b384ß8e997e41aa939- cfbcßß9c9e794d9e-ß1
+OCR [40,182] { "level
+OCR [97,182] " : "INFO" , "ts" : 1796994654.7397827 , "logger
+OCR [417,182] " • "hosted- compute-agent", "msg" • " " , "orchestration id" : "eS96e8aa-eßßa-89ßa-
+OCR [40,198] 9591-48856585a6c8. hunt .
+OCR [240,198] default", "source correlation id .
+OCR [489,198] " • "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" , "traceparent" : "88-41849
+OCR [40,214] gf73deb16b384ß8e997e41aa939-cfbcßß9c9e794d9e-ß1
+===== v4_noarg_original_ps =====
+ps.dat=official
+RESULT v4_noarg_original_ps alive responding=True title='LastChaos' conns=[]
+OCR OCR engine lang=en-US
+OCR [40,86] {"level
+OCR [106,94] . INFO" , "ts" :1796994654.7377474, "logger
+OCR [440,86] hosted-compute- agent" , "msg
+OCR [692,86] 'orchestration id
+OCR [844,86] 'esg6e8aa-e88a-898a-
+OCR [9,160] Epi
+OCR [40,102] 9591-48856585a6c8. hunt .
+OCR [240,102] default", "source correlation id .
+OCR [489,102] " • "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" , "traceparent" : "88-41849
+OCR [24,112] EP9f73deb16b384ß8e997e41aa939 -
+OCR [49,134] "level
+OCR [97,134] " • "INFO" , "ts" : 1796994654.738419 , "logger"
+OCR [418,137] • "hosted-compute-agent", "msg" : "\ufffd Connected to GitHub", "orchestration
+OCR [48,150] id" : "e596e8aa-eøøa - -9591-48856585a6c8. hunt .
+OCR [440,150] default", "source correlation id
+OCR [688,150] " : "1199b21a-42bd- b3b8-eøcb- 26653ec66c68
+OCR [41,166] " , "traceparent" : "88-418499f73deb16b384ß8e997e41aa939- cfbcßß9c9e794d9e-ß1
+OCR [40,182] { "level
+OCR [97,182] " : "INFO" , "ts" : 1796994654.7397827 , "logger
+OCR [417,182] " • "hosted- compute-agent", "msg" • " " , "orchestration id" : "eS96e8aa-eßßa-89ßa-
+OCR [40,198] 9591-48856585a6c8. hunt .
+OCR [240,198] default", "source correlation id .
+OCR [489,198] " • "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" , "traceparent" : "88-41849
+OCR [40,214] gf73deb16b384ß8e997e41aa939-cfbcßß9c9e794d9e-ß1
+===== v5_via_launchgame =====
+ps.dat=patched(country 3)
+RESULT v5_via_launchgame alive responding=True title='Last Chaos' conns=[]
+OCR OCR engine lang=en-US
+OCR [40,86] {"level
+OCR [106,94] . INFO" , "ts" :1796994654.7377474, "logger
+OCR [440,86] hosted-compute- agent" , "msg
+OCR [40,102] 9591-48856585a6c8. hunt .
+OCR [240,102] default", "source correlation id
+OCR [489,102] " : "1199b21a-42bd- b3b8-eøcb- 26653ec66c68" ,
+OCR [24,112] EP9f73deb16b384ß8e997e41aa939 -
+OCR [49,134] "level
+OCR [97,134] " • "INFO" , "ts" : 1796994654.738419 , "logger
+OCR [408,134] " • "hosted-compute-agent", "msg" : "\ufffd Connected to
+OCR [48,150] id" : "e596e8aa-eøøa - -9591-48856585a6c8. hunt .
+OCR [440,150] default", "source correlation id" "
+OCR [9,160] Epi
+OCR [41,166] " , "traceparent" : "ee-41ß499f73deb16b384ß8e997e41aa939-cfbcßß9c9e794d9e-ß1
+OCR [40,182] { "level"
+OCR [106,185] : "INFO" ,
+OCR [40,214] gf73deb16b384ß8e997
+OCR [40,230] { "level "
+OCR [106,233] : "INFO", "ts
+OCR [39,246] tration id" : "eS96e8
+OCR [40,262] ec66c68" , "tracepare
+OCR [40,278] { "level
+OCR [106,281] : "INFO" , "ts
+OCR [41,294] "orchestration id" :
+---- listener.log ----
+LSN LISTENING 4001
+no Nksp.log
+**********************
+PowerShell transcript end
+End time: 20261211131906
+**********************
