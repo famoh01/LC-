@@ -133,6 +133,30 @@ if (!$NoBridge -and (Test-Path $variantFile)) {
     if ($bridged) { Write-Warn2 "เชื่อมไฟล์ _th ที่ขาด $bridged ไฟล์ด้วยไฟล์กลาง (ข้อความอาจเป็นภาษาอังกฤษ)" }
 }
 
+# 5.6) ตรวจ "ขนาดเรกคอร์ด" ของไฟล์ help ที่ไคลเอนต์อ่าน (stNpcHelp = 8 ไบต์, หัวไฟล์ 4 ไบต์)
+#      ถ้าขนาดไม่ลงตัว = ไฟล์มาจากบิลด์อื่น -> ไคลเอนต์อ่านเกินขอบเขตแล้ว crash (0xC0000409)
+#      แก้โดยสำรองไฟล์เดิมไว้ แล้วใช้ไฟล์กลางที่ขนาดถูกต้องแทน
+$helpFiles = @(
+    @{ Thai = 'npchelp_th.lod'; Generic = 'npchelp.lod' },
+    @{ Thai = 'mobhelp_th.lod'; Generic = 'mobhelp.lod' }
+)
+foreach ($pair in $helpFiles) {
+    $thai = Get-ChildItem $dataDir -Filter $pair.Thai -File -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$thai) { continue }
+    if ((($thai.Length - 4) % 8) -eq 0 -and $thai.Length -gt 4) { continue }
+    $generic = Get-ChildItem $dataDir -Filter $pair.Generic -File -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$generic -or ((($generic.Length - 4) % 8) -ne 0)) {
+        Write-Warn2 "$($pair.Thai) ขนาดไม่ถูกต้อง ($($thai.Length) ไบต์) และไม่มีไฟล์กลางที่ใช้แทนได้"
+        continue
+    }
+    Write-Warn2 "$($pair.Thai) ขนาดไม่ถูกต้อง ($($thai.Length) ไบต์) -> ใช้ $($pair.Generic) แทน"
+    if (!$DryRun) {
+        New-Item -ItemType Directory -Force $backup | Out-Null
+        Copy-Item $thai.FullName (Join-Path $backup ($pair.Thai + '.invalid')) -Force
+        Copy-Item $generic.FullName $thai.FullName -Force
+    }
+}
+
 # 6) sl.dta ชี้เซิร์ฟเวอร์ (วางทั้งที่ root และ Bin\ เพราะต่างรุ่นอ่านต่างที่)
 $slBytes = New-SlDta $ServerIp $Port
 foreach ($slDir in @($root, $targetDir)) {
