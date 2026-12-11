@@ -1,0 +1,53 @@
+name: find-provider
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/find-provider.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SRC_URL: 'https://lckb.sutz.dev/files/index.php?download=Source%2FUntouched%20Last%20Chaos%20client%20source%2Flastchaos-source-client-november-2018.zip'
+jobs:
+  find:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Find net_strProvider
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl, srcx, diag | Out-Null
+          $ProgressPreference = 'SilentlyContinue'
+          if (!(Test-Path dl/src.zip)) { Invoke-WebRequest -Uri $env:SRC_URL -OutFile dl/src.zip -TimeoutSec 3600 }
+          7z x dl/src.zip -osrcx -y | Out-Null
+          $root = (Get-ChildItem srcx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'Engine') } | Select-Object -First 1).FullName
+          $all = Get-ChildItem $root -Recurse -Include *.cpp, *.h -ErrorAction SilentlyContinue
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($h in ($all | Select-String -Pattern 'net_strProvider|StartProviderFromName' -ErrorAction SilentlyContinue)) {
+            $out.Add("$($h.Path.Substring($root.Length + 1)):$($h.LineNumber): $($h.Line.Trim())")
+          }
+          $out | Set-Content diag/provider-hits.txt -Encoding utf8
+          $net = Join-Path $root 'GameMP\Network.cpp'
+          if (Test-Path $net) {
+            $lines = Get-Content $net -Encoding Default
+            $s = ($lines | Select-String -Pattern 'StartProviderFromName' | Select-Object -First 1).LineNumber
+            if ($s) { $lines[($s - 1)..([Math]::Min($s + 80, $lines.Count - 1))] | Set-Content diag/startprovider.txt -Encoding utf8 }
+            Write-Host "Network.cpp lines=$($lines.Count) start=$s"
+          } else { 'no Network.cpp' | Set-Content diag/startprovider.txt }
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): provider hits [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
