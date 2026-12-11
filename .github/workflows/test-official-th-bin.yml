@@ -1,0 +1,113 @@
+name: test-official-th-bin
+# เอาไบนารีจากไคลเอนต์ไทยทางการ (Setup 181010) มาวางบนข้อมูลจริงของผู้ใช้ แล้วเปิดเกม
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/test-official-th-bin.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Download and extract the official Thai client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full innoextract >/dev/null
+          mkdir -p dl x
+          curl -fL --retry 3 -o dl/th.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          7z x -y -ox/th dl/th.zip >/dev/null
+          EXE=$(find x/th -maxdepth 2 -iname '*.exe' | head -1)
+          innoextract -e -d x/th/out -s "$EXE" >/dev/null 2>&1 || innoextract -e -d x/th/out "$EXE"
+          ls x/th/out
+          mkdir -p out
+          cp -a x/th/out/app/Bin out/ 2>/dev/null || true
+          cp -a x/th/out/app/*.dta out/ 2>/dev/null || true
+          cp -a x/th/out/app/sl.dta out/ 2>/dev/null || true
+          ls -l out out/Bin | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: th-official-bin
+          path: out
+          retention-days: 14
+
+  run:
+    needs: extract
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: TH2018-FullClient-DIAGNOSTIC-NOT-READY
+          path: dl/game
+          run-id: '48632916489'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: th-official-bin
+          path: official
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Overwrite with the official binaries and launch
+        shell: pwsh
+        timeout-minutes: 80
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force work, report | Out-Null
+          $zip = Get-ChildItem dl/game -Filter '*.zip' -File -Recurse | Select-Object -First 1
+          7z x $zip.FullName -owork/client -y | Out-Null
+          $game = (Resolve-Path work/client).Path
+          $bin = Join-Path $game 'Bin'
+          robocopy (Join-Path (Resolve-Path official).Path 'Bin') $bin /E /NFL /NDL /NJH /NJS /R:1 /W:1 | Out-Null
+          Get-ChildItem official -File -Filter '*.dta' | ForEach-Object { Copy-Item $_.FullName $game -Force }
+          Write-Output ('::notice::BINS ' + ((Get-ChildItem $bin -Filter '*.dll' | Select-Object -First 12 | ForEach-Object { $_.Name + '=' + $_.Length }) -join ', '))
+          $exe = Join-Path $bin 'Nksp.exe'
+          Write-Output ('::notice::EXE size=' + (Get-Item $exe).Length)
+          $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
+          if ($ps) {
+            $tmpPs = [string]$ps.FullName + '.tmp'
+            python tools/set_client_country.py $ps.FullName $tmpPs --country 3 2>&1 | Out-Null
+            if (!$LASTEXITCODE) { Move-Item $tmpPs $ps.FullName -Force }
+            Write-Output ('::notice::PS ' + $ps.FullName)
+          }
+          $proc = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory $bin -PassThru
+          $states = New-Object System.Collections.Generic.List[string]
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 6
+            if ($proc.HasExited) { break }
+            $proc.Refresh()
+            $states.Add(('t+{0}s responding={1} title={2}' -f ((($i + 1) * 6), $proc.Responding, $proc.MainWindowTitle))
+          }
+          $proc.Refresh()
+          if ($proc.HasExited) { $state = 'exited 0x{0:X}' -f $proc.ExitCode } else { $state = "ALIVE responding=$($proc.Responding) title='$($proc.MainWindowTitle)'" }
+          Write-Output ('::notice::STATE ' + $state)
+          Write-Output ('::notice::STATES ' + (($states | Select-Object -Last 4) -join ' | '))
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          try {
+            $bounds = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path (Resolve-Path report).Path 'screen.png'), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          } catch { }
+          $log = Get-ChildItem $game -Filter 'Nksp.log' -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) {
+            Copy-Item $log.FullName report/Nksp.log -Force
+            $tail = ((Get-Content $log.FullName -Tail 8) -join ' | ')
+            if ($tail.Length -gt 1000) { $tail = $tail.Substring($tail.Length - 1000) }
+            Write-Output ('::notice::LOG ' + $tail.Replace('%','%25'))
+          }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-th-report
+          path: report
+          if-no-files-found: ignore
+          retention-days: 5
