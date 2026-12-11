@@ -1,0 +1,51 @@
+name: disasm-nation-postfix
+# อ่านค่า enum ประเทศ <-> ตัวย่อโฟลเดอร์ Local\<x> จากตัวไ클เอนต์เอง (disassembly)
+on:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/disasm-nation-postfix.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  disasm:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-crash-dump-report
+          path: dl
+          run-id: '48685430778'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install debugger
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          if (!(Test-Path $cdb)) {
+            $setup = Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2173743' -OutFile $setup
+            $proc = Start-Process $setup -ArgumentList '/features OptionId.WindowsDesktopDebuggers /quiet /norestart' -Wait -PassThru
+            if ($proc.ExitCode -ne 0 -and $proc.ExitCode -ne 3010) { throw "SDK install failed $($proc.ExitCode)" }
+          }
+      - name: Look up the nation postfix function
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+          $dump = Get-ChildItem dl -Filter '*.dmp' -Recurse -File | Select-Object -First 1
+          $env:_NT_SYMBOL_PATH = 'srv*' + (Join-Path $env:RUNNER_TEMP 'sym') + '*https://msdl.microsoft.com/download/symbols'
+          $out = Join-Path (Resolve-Path .).Path 'disasm.txt'
+          & $cdb -z $dump.FullName -c '.symfix; .reload; x Engine!*Postfix*; x Engine!*getNation*; uf Engine!DefHelp::getNationPostfix; q' 2>&1 | Out-File $out -Encoding utf8
+          $lines = Get-Content $out | Where-Object { $_ -match 'Engine!|mov|cmp|push|jne|je |lea|ret|\?\?' }
+          $joined = ($lines | Select-Object -First 150) -join ' | '
+          $i = 0
+          while ($i -lt $joined.Length -and $i -lt 12000) {
+            $len = [Math]::Min(3300, $joined.Length - $i)
+            Write-Output ('::notice::DISASM ' + $joined.Substring($i, $len).Replace('%', '%25'))
+            $i += $len
+          }

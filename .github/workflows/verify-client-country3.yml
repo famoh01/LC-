@@ -65,8 +65,11 @@ jobs:
           $inst | Tee-Object -FilePath report/install.txt | Out-Null
           $ps = Get-ChildItem $game -Filter 'ps.dat' -Recurse -File | Select-Object -First 1
           Copy-Item $ps.FullName (Join-Path (Resolve-Path report).Path 'ps-original.dat') -Force
-          python tools/set_client_country.py $ps.FullName $ps.FullName.tmp --country 3
-          Move-Item $ps.FullName.tmp $ps.FullName -Force
+          $tmpPs = [string]$ps.FullName + '.tmp'
+          python tools/set_client_country.py $ps.FullName $tmpPs --country 3
+          if ($LASTEXITCODE) { throw 'cannot patch ps.dat' }
+          Move-Item $tmpPs $ps.FullName -Force
+          Write-Output ("::notice::ps.dat now country=" + (python tools/set_client_country.py $ps.FullName $ps.FullName --show))
           Write-Output ("::notice::country set to 3 in " + $ps.FullName)
           $exe = Join-Path $game 'Bin\Nksp.exe'
           $p = Start-Process $exe -ArgumentList 'fkzktlfgod!' -WorkingDirectory (Join-Path $game 'Bin') -PassThru
