@@ -84,6 +84,7 @@ jobs:
                   s.close()
           PY
           python3 /tmp/replay.py 4001 4112 4102 4101 50401 3000 4006 2>&1 | tee replay.log
+          while IFS= read -r line; do echo "::notice title=replay::$line"; done < replay.log
       - name: Collect logs
         if: always()
         run: |
@@ -93,8 +94,18 @@ jobs:
           sudo ss -lntp > diag/ports.txt 2>&1 || true
       - name: Publish
         if: always()
+        continue-on-error: true
         run: |
+          set -x
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
-          git add -f diag
-          if ! git diff --cached --quiet; then git commit -m 'chore(diag): server e2e [skip ci]'; git pull --rebase origin arena/8225a827-lc; git push origin HEAD:arena/8225a827-lc; fi
+          mkdir -p diag
+          for f in replay.log ports.txt server-logs.txt start.log check.log ldd-login.txt db-import.log; do
+            [ -f "$f" ] && cp -f "$f" diag/ || true
+          done
+          git add -f diag || true
+          git commit -m 'chore(diag): server e2e [skip ci]' || true
+          for i in 1 2 3; do
+            git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true
+            git push origin HEAD:arena/8225a827-lc && break || sleep 5
+          done
