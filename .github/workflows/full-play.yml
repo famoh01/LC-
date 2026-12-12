@@ -147,6 +147,38 @@ jobs:
           mkdir -p "$WINEPREFIX"
           timeout 300 wineboot -i > /tmp/wineboot.log 2>&1
           timeout 240 winetricks -q d3dx9 > /tmp/wt.log 2>&1; echo "winetricks rc=$?"
+      - name: Get AutoHotkey so keystrokes go through Windows APIs
+        run: |
+          set +e
+          mkdir -p ahk && cd ahk
+          curl -sSL -o ahk.zip https://www.autohotkey.com/download/ahk.zip
+          unzip -o -q ahk.zip
+          ls | head -10
+          cat > login.ahk <<'AHK'
+          SetTitleMatchMode, 2
+          WinWait, Asiasoft,, 120
+          WinActivate, Asiasoft
+          Sleep, 2000
+          WinGetPos, wx, wy, ww, wh, Asiasoft
+          MouseClick, left, % wx + ww*0.50, % wy + wh*0.655
+          Sleep, 800
+          Send, ^a
+          SendRaw, test
+          Sleep, 500
+          Send, {TAB}
+          Sleep, 500
+          Send, ^a
+          SendRaw, 1234
+          Sleep, 500
+          MouseClick, left, % wx + ww*0.41, % wy + wh*0.86
+          Sleep, 25000
+          MouseClick, left, % wx + ww*0.41, % wy + wh*0.86
+          Sleep, 25000
+          MouseClick, left, % wx + ww*0.41, % wy + wh*0.86
+          Sleep, 25000
+          ExitApp
+          AHK
+          cat login.ahk
       - name: Launch the client and log in
         run: |
           set +e
@@ -165,29 +197,10 @@ jobs:
           { xdotool search --onlyvisible --name '.*' | while read w; do echo "$w | $(xdotool getwindowname "$w")"; done; } >> "$R/windows.txt"
           sleep 8; shot login000
           if [ -n "$WID" ]; then
-            xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 800 600; sleep 3
-            xdotool windowactivate "$WID" 2>/dev/null; xdotool windowfocus --sync "$WID" 2>/dev/null
-            eval $(xdotool getwindowgeometry --shell "$WID")
-            echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
-            click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
-            echo "== input windows" >> "$R/windows.txt"
-            xdotool search --onlyvisible --class '.*' >> "$R/windows.txt" 2>/dev/null
-            click 475 637; sleep 1
-            xdotool windowactivate --sync "$WID" 2>/dev/null; echo "active=$(xdotool getactivewindow)" >> "$R/windows.txt"
-            xdotool key --clearmodifiers t; sleep 1; shot login005
-            xdotool type --delay 250 'test'; sleep 2; shot login010
-            xvkbd -text 'test' -window "$WID" 2>/dev/null; sleep 2; shot login011
-            click 475 715; sleep 1; xdotool type --delay 250 '1234'; sleep 2; shot login020
-            for r in 1 2 3; do
-              click 432 935; sleep 15; shot "press$r"
-            done
-            for i in $(seq 1 10); do sleep 12; shot "wait$i"; done
+            xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 1024 768; sleep 2
+            ( wine "$GITHUB_WORKSPACE/ahk/AutoHotkeyU32.exe" "$GITHUB_WORKSPACE/ahk/login.ahk" > /tmp/ahk.log 2>&1 & )
+            for i in $(seq 1 14); do sleep 10; shot "step$i"; done
           fi
-          { echo '== luncher.dat'; od -c luncher.dat | head -20
-            echo '== lccnct.dta'; od -c lccnct.dta | head -10
-            echo '== sl.dta'; od -c sl.dta | head -6
-            echo '== strings luncher'; strings -n 3 luncher.dat | head -20
-          } > "$R/dat.txt" 2>&1
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
           tail -5 /tmp/client.log
@@ -202,6 +215,7 @@ jobs:
           for n in windows net dat; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
           cp /tmp/client.log diag/fp-client.log 2>/dev/null
           cp /tmp/sldta.txt diag/fp-sldta.txt 2>/dev/null
+          cp /tmp/ahk.log diag/fp-ahk.log 2>/dev/null
           cp /tmp/check.log diag/fp-check.log 2>/dev/null
           ls diag | grep '^fp-' | head -25
           git add -f diag && git commit -m 'chore(diag): full play [skip ci]'
