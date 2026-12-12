@@ -1,0 +1,29 @@
+=== top level
+pkg
+pkg/LastChaos_TH2018_SERVER
+pkg/LastChaos_TH2018_SERVER/build_manifest.json
+pkg/LastChaos_TH2018_SERVER/db
+pkg/LastChaos_TH2018_SERVER/check.sh
+pkg/LastChaos_TH2018_SERVER/README_TH.md
+pkg/LastChaos_TH2018_SERVER/stop_all.sh
+pkg/LastChaos_TH2018_SERVER/client
+pkg/LastChaos_TH2018_SERVER/ServerRelease
+pkg/LastChaos_TH2018_SERVER/docs
+pkg/LastChaos_TH2018_SERVER/set_ip.sh
+pkg/LastChaos_TH2018_SERVER/start_all.sh
+pkg/LastChaos_TH2018_SERVER/0_อ่านก่อน_TH.md
+=== executables
+pkg/LastChaos_TH2018_SERVER/db/import_db.sh
+pkg/LastChaos_TH2018_SERVER/check.sh
+pkg/LastChaos_TH2018_SERVER/README_TH.md
+pkg/LastChaos_TH2018_SERVER/stop_all.sh
+pkg/LastChaos_TH2018_SERVER/client/make_sl_dta.py
+pkg/LastChaos_TH2018_SERVER/set_ip.sh
+pkg/LastChaos_TH2018_SERVER/start_all.sh
+pkg/LastChaos_TH2018_SERVER/0_อ่านก่อน_TH.md
+=== db files
+pkg/LastChaos_TH2018_SERVER/db/newproject_db_auth.sql
+pkg/LastChaos_TH2018_SERVER/db/newproject_db-t_lcball.sql
+pkg/LastChaos_TH2018_SERVER/db/newproject_db.sql
+=== du
+483M	pkg
