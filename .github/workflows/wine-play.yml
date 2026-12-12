@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client \
-            wine wine32:i386 wine64 xvfb x11-utils xdotool imagemagick fonts-tlwg-garuda unzip curl > /tmp/apt.log 2>&1 \
+            wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick fonts-tlwg-garuda unzip curl > /tmp/apt.log 2>&1 \
             || { grep -aE "^E:" /tmp/apt.log | head; }
           # GameServer was built against libjsoncpp soname 25; Ubuntu 24.04 ships 26
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25 || true
@@ -50,11 +50,16 @@ jobs:
 
       - name: Start the game servers
         run: |
+          cd "$P/ServerRelease"
+          for d in */; do [ -f "$d/log.xml" ] && sudo cp -n "$d/log.xml" ./log.xml; done
+          ls -l log.xml
           cd "$P"
           sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
           sleep 25
           sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null || true
           grep -aE "GameServer|LISTEN" /tmp/check.log | head -20
+          { for f in "$P"/ServerRelease/*/LogFiles/*.log; do echo "== $f"; tail -30 "$f"; done; } > /tmp/serverlogs.txt 2>&1
+          tail -40 /tmp/serverlogs.txt
 
       - name: Fetch the real client and point it at this machine
         env:
@@ -96,7 +101,8 @@ jobs:
         run: |
           mkdir -p report
           export DISPLAY=:99
-          import -window root report/probe.jpg >/dev/null 2>&1 || echo "import failed"
+          which import xwd convert | tee report/tools.txt
+          import -window root report/probe.jpg > /tmp/imp.txt 2>&1 || { echo "import failed: $(cat /tmp/imp.txt)"; xwd -root -silent -display :99 | convert xwd:- report/probe.jpg; }
           WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1)
           { echo "WID=$WID"
             xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done
@@ -129,6 +135,7 @@ jobs:
           for f in report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1200x "diag/wine-$(basename "$f")"; done
           cp report/windows.txt report/net.txt diag/ 2>/dev/null || true
           cp /tmp/check.log diag/wine-check.log 2>/dev/null || true
+          cp /tmp/serverlogs.txt diag/wine-serverlogs.txt 2>/dev/null || true
           cp /tmp/start.log diag/wine-start.log 2>/dev/null || true
           cp /tmp/ldd.txt diag/wine-ldd.txt 2>/dev/null || true
           cp /tmp/dbtables.txt diag/wine-dbtables.txt 2>/dev/null || true
