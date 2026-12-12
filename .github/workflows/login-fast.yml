@@ -24,6 +24,16 @@ jobs:
         with:
           path: game
           key: lc-client-181010-v2
+      - name: Install the VC++ 2010 runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl | Out-Null
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            if (!(Test-Path "dl/$name")) { curl.exe -sSL --retry 5 -o "dl/$name" $url }
+            Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
+            Write-Host "installed $name"
+          }
       - name: Alias the filtered address and fix name resolution
         shell: pwsh
         run: |
