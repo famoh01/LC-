@@ -1,0 +1,170 @@
+== stdout
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+Load setting file....
+rc=0
+== last 120 syscalls
+3480  08:54:11.817645 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libjsoncpp.so.25", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.817740 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libjsoncpp.so.25", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.817802 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.818170 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libmariadb.so.3", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.818247 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.818733 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.818813 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.819201 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libstdc++.so.6", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.819291 read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.819756 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libm.so.6", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.819830 read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.820310 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.820384 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.820768 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.820837 read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\340\252\2\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.821414 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libaprutil-1.so.0", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.821489 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.832597 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libapr-1.so.0", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.832680 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.843481 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libz.so.1", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.843560 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.844020 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libssl.so.3", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.844091 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.844542 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libcrypto.so.3", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.844641 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.845193 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libexpat.so.1", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.845283 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.845693 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libcrypt.so.1", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.845763 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.846206 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libuuid.so.1", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.846294 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.846747 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libzstd.so.1", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.846818 read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+3480  08:54:11.851580 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0) = 3
+3480  08:54:11.852061 connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+3480  08:54:11.874081 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0) = 3
+3480  08:54:11.874147 connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+3480  08:54:11.874474 openat(AT_FDCWD, "/etc/nsswitch.conf", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.874636 read(3, "# /etc/nsswitch.conf\n#\n# Example"..., 4096) = 526
+3480  08:54:11.874737 read(3, "", 4096) = 0
+3480  08:54:11.874930 openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.875152 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875225 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875363 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875479 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875593 openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v3/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875707 openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v2/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875821 openat(AT_FDCWD, "/lib/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876012 openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v3/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876160 openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v2/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876313 openat(AT_FDCWD, "/usr/lib/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876479 openat(AT_FDCWD, "/etc/services", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.876609 read(3, "# Network services, Internet sty"..., 4096) = 4096
+3480  08:54:11.876681 read(3, "\ntinc\t\t655/tcp\t\t\t\t# tinc control"..., 4096) = 4096
+3480  08:54:11.877237 openat(AT_FDCWD, "/proc/sys/crypto/fips_enabled", O_RDONLY) = -1 ENOENT (No such file or directory)
+3480  08:54:11.877321 openat(AT_FDCWD, "/etc/ubuntu-fips", O_RDONLY) = -1 ENOENT (No such file or directory)
+3480  08:54:11.877937 openat(AT_FDCWD, "/usr/lib/ssl/openssl.cnf", O_RDONLY) = 3
+3480  08:54:11.878035 read(3, "#\n# OpenSSL example configuratio"..., 4096) = 4096
+3480  08:54:11.878110 read(3, "d attributes must be the same, a"..., 4096) = 4096
+3480  08:54:11.878193 read(3, "coding of an extension: beware e"..., 4096) = 4096
+3480  08:54:11.878297 read(3, "cert = $insta::certout # insta.c"..., 4096) = 221
+3480  08:54:11.878434 read(3, "", 4096) = 0
+3480  08:54:11.878845 openat(AT_FDCWD, "/etc/localtime", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.878977 read(3, "TZif2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 4096) = 114
+3480  08:54:11.879061 read(3, "TZif2\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"..., 4096) = 60
+3480  08:54:11.879355 openat(AT_FDCWD, "/home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/data/newStobm.bin", O_RDONLY) = 3
+3480  08:54:11.879524 read(3, "[Server]\nNumber=1\nSubNumber=1\nIP"..., 1824) = 1824
+3480  08:54:11.880041 openat(AT_FDCWD, "/home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/data/event.ini", O_RDONLY) = 3
+3480  08:54:11.880309 openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.880491 openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.880546 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.880605 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.880771 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/gconv/gconv-modules.cache", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.880973 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881025 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.881191 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881241 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.881434 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881488 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.881654 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881705 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NAME", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.881869 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881921 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_PAPER", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.882094 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882146 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.882280 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MESSAGES/SYS_LC_MESSAGES", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.882455 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882508 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.882674 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882726 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.882893 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882944 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_TIME", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.883109 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.883161 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.883354 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.883410 openat(AT_FDCWD, "/usr/lib/locale/C.utf8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.883793 openat(AT_FDCWD, "../log.xml", O_RDONLY|O_CLOEXEC) = 3
+3480  08:54:11.883905 read(3, "<?xml version=\"1.0\" encoding=\"UT"..., 2000) = 1966
+3480  08:54:11.884301 read(3, "", 2000) = 0
+3480  08:54:11.884452 write(2, "log4cxx: Could not create an App"..., 63) = 63
+3480  08:54:11.884518 write(2, "log4cxx: Class not found: org.ap"..., 68) = 68
+3480  08:54:11.884571 write(2, "log4cxx: No appender named [DATE"..., 58) = 58
+3480  08:54:11.884715 write(2, "log4cxx: No appender could be fo"..., 55) = 55
+3480  08:54:11.884764 write(2, "log4cxx: Please initialize the l"..., 56) = 56
+3480  08:54:11.884899 openat(AT_FDCWD, "/proc/cpuinfo", O_RDONLY) = 3
+3480  08:54:11.884962 read(3, "processor\t: 0\nvendor_id\t: Authen"..., 8191) = 3921
+3480  08:54:11.885084 read(3, "processor\t: 3\nvendor_id\t: Authen"..., 8191) = 1307
+3480  08:54:11.885152 read(3, "", 8191) = 0
+3480  08:54:11.885242 openat(AT_FDCWD, "/proc/meminfo", O_RDONLY) = 3
+3480  08:54:11.885309 read(3, "MemTotal:       16366632 kB\nMemF"..., 8191) = 1671
+3480  08:54:11.885377 read(3, "", 8191) = 0
+3480  08:54:11.886289 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 3
+3480  08:54:11.886414 connect(3, {sa_family=AF_INET, sin_port=htons(3306), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3480  08:54:11.887863 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 4
+3480  08:54:11.887960 connect(4, {sa_family=AF_INET, sin_port=htons(3306), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3480  08:54:11.888833 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 5
+3480  08:54:11.888955 connect(5, {sa_family=AF_INET, sin_port=htons(3306), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3480  08:54:11.892171 write(1, "Load setting file....\n", 22) = 22
+3482  08:54:11.892946 +++ exited with 0 +++
+3480  08:54:11.892961 +++ exited with 0 +++
+== ENOENT opens
+3480  08:54:11.817541 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libjsoncpp.so.25", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.817645 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libjsoncpp.so.25", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.852061 connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+3480  08:54:11.874147 connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875152 openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875225 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v3/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875363 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/glibc-hwcaps/x86-64-v2/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875479 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875593 openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v3/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875707 openat(AT_FDCWD, "/lib/glibc-hwcaps/x86-64-v2/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.875821 openat(AT_FDCWD, "/lib/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876012 openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v3/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876160 openat(AT_FDCWD, "/usr/lib/glibc-hwcaps/x86-64-v2/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.876313 openat(AT_FDCWD, "/usr/lib/libnss_db.so.2", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.877237 openat(AT_FDCWD, "/proc/sys/crypto/fips_enabled", O_RDONLY) = -1 ENOENT (No such file or directory)
+3480  08:54:11.877321 openat(AT_FDCWD, "/etc/ubuntu-fips", O_RDONLY) = -1 ENOENT (No such file or directory)
+3480  08:54:11.880491 openat(AT_FDCWD, "/usr/share/locale/locale.alias", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.880546 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_IDENTIFICATION", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.880973 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MEASUREMENT", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881191 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TELEPHONE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881434 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_ADDRESS", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881654 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NAME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.881869 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_PAPER", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882094 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MESSAGES", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882455 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_MONETARY", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882674 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_COLLATE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.882893 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_TIME", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.883109 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_NUMERIC", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+3480  08:54:11.883354 openat(AT_FDCWD, "/usr/lib/locale/C.UTF-8/LC_CTYPE", O_RDONLY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
+== connect/socket
+3480  08:54:11.851580 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0) = 3
+3480  08:54:11.852061 connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+3480  08:54:11.874081 socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0) = 3
+3480  08:54:11.874147 connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110) = -1 ENOENT (No such file or directory)
+3480  08:54:11.886289 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 3
+3480  08:54:11.886414 connect(3, {sa_family=AF_INET, sin_port=htons(3306), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3480  08:54:11.887863 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 4
+3480  08:54:11.887960 connect(4, {sa_family=AF_INET, sin_port=htons(3306), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+3480  08:54:11.888833 socket(AF_INET, SOCK_STREAM, IPPROTO_TCP) = 5
+3480  08:54:11.888955 connect(5, {sa_family=AF_INET, sin_port=htons(3306), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
