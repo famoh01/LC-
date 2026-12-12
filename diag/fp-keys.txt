@@ -1,0 +1,60 @@
+0150:trace:key:X11DRV_ToUnicodeEx KeyPress : keysym=65 (e), # of chars=1 / "e"
+0150:trace:key:X11DRV_ToUnicodeEx Translating char 0x65 to unicode
+0150:trace:key:X11DRV_ToUnicodeEx returning 1 with L"e"
+0150:trace:key:NtUserTranslateMessage 1 -> PostMessageW(0x20058,WM_CHAR,<x>,00120001) for <x> in L"e"
+0150:trace:key:X11DRV_KeyEvent type 3, window c00001, state 0x0000, keycode 26
+0150:trace:key:X11DRV_KeyEvent nbyte = 1, status 0
+0150:trace:key:X11DRV_KeyEvent KeyRelease : keysym=65 (e), # of chars=1 / "e"
+0150:trace:key:EVENT_event_to_vkey e->keycode = 26
+0150:trace:key:X11DRV_KeyEvent keycode 26 converted to vkey 0x45 scan 12
+0150:trace:key:X11DRV_send_keyboard_input hwnd 0x20058 vkey=0045 scan=0012 flags=0002
+0150:trace:key:X11DRV_KeyEvent type 2, window c00001, state 0x0000, keycode 39
+0150:trace:key:X11DRV_KeyEvent XmbLookupString needs 1 byte(s)
+0150:trace:key:X11DRV_KeyEvent nbyte = 1, status 4
+0150:trace:key:X11DRV_KeyEvent KeyPress : keysym=73 (s), # of chars=1 / "s"
+0150:trace:key:EVENT_event_to_vkey e->keycode = 39
+0150:trace:key:X11DRV_KeyEvent keycode 39 converted to vkey 0x53 scan 1f
+0150:trace:key:X11DRV_send_keyboard_input hwnd 0x20058 vkey=0053 scan=001f flags=0000
+0150:trace:key:NtUserTranslateMessage Translating key VK_S (0053), scancode 001f
+0150:trace:key:X11DRV_ToUnicodeEx AltGrMask = 0000
+0150:trace:key:X11DRV_ToUnicodeEx (0053, 001F) : faked state = 0x0000
+0150:trace:key:EVENT_event_to_vkey e->keycode = 39
+0150:trace:key:X11DRV_ToUnicodeEx Found keycode 39
+0150:trace:key:X11DRV_ToUnicodeEx type 2, window c00001, state 0x0000, keycode 39
+0150:trace:key:X11DRV_ToUnicodeEx XmbLookupString needs 1 byte(s)
+0150:trace:key:X11DRV_ToUnicodeEx nbyte = 1, status 0x4
+0150:trace:key:X11DRV_ToUnicodeEx KeyPress : keysym=73 (s), # of chars=1 / "s"
+0150:trace:key:X11DRV_ToUnicodeEx Translating char 0x73 to unicode
+0150:trace:key:X11DRV_ToUnicodeEx returning 1 with L"s"
+0150:trace:key:NtUserTranslateMessage 1 -> PostMessageW(0x20058,WM_CHAR,<x>,001f0001) for <x> in L"s"
+0150:trace:key:X11DRV_KeyEvent type 3, window c00001, state 0x0000, keycode 39
+0150:trace:key:X11DRV_KeyEvent nbyte = 1, status 0
+0150:trace:key:X11DRV_KeyEvent KeyRelease : keysym=73 (s), # of chars=1 / "s"
+0150:trace:key:EVENT_event_to_vkey e->keycode = 39
+0150:trace:key:X11DRV_KeyEvent keycode 39 converted to vkey 0x53 scan 1f
+0150:trace:key:X11DRV_send_keyboard_input hwnd 0x20058 vkey=0053 scan=001f flags=0002
+0150:trace:key:X11DRV_KeyEvent type 2, window c00001, state 0x0000, keycode 28
+0150:trace:key:X11DRV_KeyEvent XmbLookupString needs 1 byte(s)
+0150:trace:key:X11DRV_KeyEvent nbyte = 1, status 4
+0150:trace:key:X11DRV_KeyEvent KeyPress : keysym=74 (t), # of chars=1 / "t"
+0150:trace:key:EVENT_event_to_vkey e->keycode = 28
+0150:trace:key:X11DRV_KeyEvent keycode 28 converted to vkey 0x54 scan 14
+0150:trace:key:X11DRV_send_keyboard_input hwnd 0x20058 vkey=0054 scan=0014 flags=0000
+0150:trace:key:NtUserTranslateMessage Translating key VK_T (0054), scancode 0014
+0150:trace:key:X11DRV_ToUnicodeEx AltGrMask = 0000
+0150:trace:key:X11DRV_ToUnicodeEx (0054, 0014) : faked state = 0x0000
+0150:trace:key:EVENT_event_to_vkey e->keycode = 28
+0150:trace:key:X11DRV_ToUnicodeEx Found keycode 28
+0150:trace:key:X11DRV_ToUnicodeEx type 2, window c00001, state 0x0000, keycode 28
+0150:trace:key:X11DRV_ToUnicodeEx XmbLookupString needs 1 byte(s)
+0150:trace:key:X11DRV_ToUnicodeEx nbyte = 1, status 0x4
+0150:trace:key:X11DRV_ToUnicodeEx KeyPress : keysym=74 (t), # of chars=1 / "t"
+0150:trace:key:X11DRV_ToUnicodeEx Translating char 0x74 to unicode
+0150:trace:key:X11DRV_ToUnicodeEx returning 1 with L"t"
+0150:trace:key:NtUserTranslateMessage 1 -> PostMessageW(0x20058,WM_CHAR,<x>,00140001) for <x> in L"t"
+0150:trace:key:X11DRV_KeyEvent type 3, window c00001, state 0x0000, keycode 28
+0150:trace:key:X11DRV_KeyEvent nbyte = 1, status 0
+0150:trace:key:X11DRV_KeyEvent KeyRelease : keysym=74 (t), # of chars=1 / "t"
+0150:trace:key:EVENT_event_to_vkey e->keycode = 28
+0150:trace:key:X11DRV_KeyEvent keycode 28 converted to vkey 0x54 scan 14
+0150:trace:key:X11DRV_send_keyboard_input hwnd 0x20058 vkey=0054 scan=0014 flags=0002
