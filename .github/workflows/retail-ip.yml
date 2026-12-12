@@ -1,5 +1,5 @@
 name: retail-ip
-# ใช้ IP ที่ผ่านตัวกรอง (103.4.158.227) เป็น IP ท้องถิ่นของเครื่อง แล้วให้ไคลเอนต์ต่อเข้ามาหาเรา
+# ผูก IP ที่ผ่านตัวกรอง (103.4.158.227) ไว้ที่เครื่อง แล้วดักพอร์ต 50100 เพื่อจับแพ็กเก็ต login จริง
 on:
   workflow_dispatch:
   push:
@@ -14,25 +14,39 @@ env:
 jobs:
   retail:
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           ref: arena/8225a827-lc
+      - name: Restore the extracted client
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: game
+          key: lc-client-181010-v2
       - name: Extract client
+        if: steps.cache.outputs.cache-hit != 'true'
         shell: pwsh
-        timeout-minutes: 40
+        timeout-minutes: 90
         run: |
           New-Item -ItemType Directory -Force dl, report | Out-Null
           $ProgressPreference = 'SilentlyContinue'
           foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
             $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
-            if (!(Test-Path "dl/$name")) { Invoke-WebRequest -Uri $url -OutFile "dl/$name" -TimeoutSec 600 }
+            if (!(Test-Path "dl/$name")) { curl.exe -sSL --retry 5 -o "dl/$name" $url }
             Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
           }
-          if (!(Test-Path dl/setup.zip)) { Invoke-WebRequest -Uri $env:SETUP_URL -OutFile dl/setup.zip -TimeoutSec 3600 }
+          if (!(Test-Path dl/setup.zip) -or ((Get-Item dl/setup.zip).Length -lt 100000000)) {
+            for ($i = 1; $i -le 6; $i++) {
+              curl.exe -L --retry 3 --retry-delay 5 -C - -o dl/setup.zip $env:SETUP_URL
+              if ((Test-Path dl/setup.zip) -and ((Get-Item dl/setup.zip).Length -gt 100000000)) { break }
+              Start-Sleep -Seconds 10
+            }
+          }
+          Write-Host "setup=$((Get-Item dl/setup.zip).Length)"
           if (!(Test-Path dl/innoextract.exe)) {
-            Invoke-WebRequest -Uri $env:INNO_URL -OutFile dl/ie.zip -TimeoutSec 600
+            curl.exe -sSL --retry 5 -o dl/ie.zip $env:INNO_URL
             Expand-Archive dl/ie.zip -DestinationPath dl/ie -Force
             $ie = Get-ChildItem dl/ie -Recurse -Filter 'innoextract.exe' | Select-Object -First 1
             Copy-Item $ie.FullName dl/innoextract.exe -Force
@@ -40,13 +54,18 @@ jobs:
           7z x dl/setup.zip -odl/setup -y | Out-Null
           $setup = Get-ChildItem dl/setup -Recurse -Filter '*.exe' | Sort-Object Length -Descending | Select-Object -First 1
           & dl/innoextract.exe -e -d game "$($setup.FullName)" 2>&1 | Select-Object -Last 1 | ForEach-Object { Write-Host "inno: $_" }
+      - name: Alias the filtered address
+        shell: pwsh
+        run: |
           $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
-          try { New-NetIPAddress -IPAddress '103.4.158.227' -PrefixLength 24 -InterfaceAlias $nic -SkipAsSource $true -ErrorAction Stop | Out-Null; Write-Host 'alias added' }
-          catch { Write-Host "alias failed: $($_.Exception.Message)" }
+          try {
+            New-NetIPAddress -IPAddress '103.4.158.227' -PrefixLength 24 -InterfaceAlias $nic -SkipAsSource $true -ErrorAction Stop | Out-Null
+            Write-Host 'alias added'
+          } catch { Write-Host "alias failed: $($_.Exception.Message)" }
           Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { Write-Host "ip $($_.IPAddress)" }
       - name: Login against the aliased retail address
         shell: pwsh
-        timeout-minutes: 30
+        timeout-minutes: 25
         run: |
           Start-Transcript -Path report/retail.log -Force | Out-Null
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -54,9 +73,8 @@ jobs:
           $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
           $bin = $game.Directory.FullName
           $root = Split-Path $bin -Parent
-          # ใช้ sl.dta ตัวจริงจากชุดติดตั้ง (test 103.4.158.227 50100) โดยไม่แก้ไข
           Get-ChildItem $root -Filter 'sl*.dta' | ForEach-Object { Write-Host "sl: $($_.Name) $($_.Length)" }
-          $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','50100','420') -RedirectStandardOutput report/listener50100.log -RedirectStandardError report/listener50100.err -PassThru -NoNewWindow
+          $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','50100','600') -RedirectStandardOutput report/listener50100.log -RedirectStandardError report/listener50100.err -PassThru -NoNewWindow
           Start-Sleep -Seconds 3
           $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
           for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 2; $proc.Refresh(); if ($proc.MainWindowTitle -match 'Asiasoft') { break } }
@@ -79,16 +97,18 @@ jobs:
           Start-Sleep -Milliseconds 300
           Write-Host '===== click login ====='
           [WinInput]::Click($btn[0], $btn[1])
-          for ($i = 1; $i -le 24; $i++) {
+          for ($i = 1; $i -le 30; $i++) {
             Start-Sleep -Seconds 5
             $proc.Refresh()
             $lines = @(netstat -ano | Select-String " $($proc.Id)$")
-            if ($lines.Count -eq 0) { Write-Host " t=$($i*5)s alive=$(!$proc.HasExited) netstat:(none)" }
-            else { foreach ($l in $lines) { Write-Host " t=$($i*5)s $($l.ToString().Trim())" } }
+            $conn = $false
             if (Test-Path report/listener50100.log) {
               $txt = Get-Content report/listener50100.log -Raw
-              if ($txt -match 'CONNECT') { Write-Host "  CONNECTED at t=$($i*5)s"; break }
+              if ($txt -match 'CONNECT') { $conn = $true }
             }
+            if ($lines.Count -eq 0) { Write-Host " t=$($i*5)s alive=$(!$proc.HasExited) netstat:(none) conn=$conn" }
+            else { foreach ($l in $lines) { Write-Host " t=$($i*5)s $($l.ToString().Trim()) conn=$conn" } }
+            if ($conn) { Write-Host "  CONNECTED at t=$($i*5)s"; break }
           }
           $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
