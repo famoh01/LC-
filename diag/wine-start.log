@@ -1,0 +1,43 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+start Messenger/Messenger
+start Helper/Helper
+start SubHelper/SubHelper
+start Connector/Connector
+start Login/LoginServer
+start Gameserver/GameServer
+---- ตรวจสถานะ ----
+== โปรเซส ==
+   9288 Messenger       ./Messenger
+   9301 Helper          ./Helper
+   9313 SubHelper       ./SubHelper
+   9327 Connector       ./Connector
+   9339 LoginServer     ./LoginServer
+== พอร์ตที่ฟัง ==
+tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=9288,fd=6))                    
+tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=9301,fd=7))                       
+tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=9327,fd=8))                    
+tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=9339,fd=4))                  
+tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=9313,fd=8))                    
+== log ล่าสุด ==
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
+./GameServer: error while loading shared libraries: libjsoncpp.so.25: cannot open shared object file: No such file or directory
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Login/LogFiles/LoginServer.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Connector/LogFiles/Connector.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Helper/LogFiles/Helper.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Messenger/LogFiles/Messenger.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
