@@ -1,0 +1,16 @@
+total 9340
+drwxr-xr-x  2 runner runner    4096 Dec 12 10:39 .
+drwxr-xr-x 16 runner runner    4096 Dec 12 10:39 ..
+-rw-r--r--  1 runner runner 9555536 Dec 12 10:39 LastChaos_TH2018_Official_Client_v1.zip
+== top
+LastChaos_TH2018_Official_Client
+== depth2
+game
+game/LastChaos_TH2018_Official_Client
+game/LastChaos_TH2018_Official_Client/payload
+== fnt
+== payload
+game/LastChaos_TH2018_Official_Client/payload
+== inner zips
+== exe
+game/LastChaos_TH2018_Official_Client/payload/Bin/Nksp.exe
