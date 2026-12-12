@@ -1,0 +1,42 @@
+== windows
+543 | 
+8388673 | 
+10485761 | Asiasoft (Window 800x600)
+8388745 | 
+== client.log
+== ErrorLog.txt
+== files
+total 8456
+drwxr-xr-x 11 runner runner    4096 Dec 12 11:33 .
+drwxr-xr-x  4 runner runner    4096 Dec 12 11:30 ..
+drwxr-xr-x  3 runner runner    4096 Dec 12 11:30 Additional App
+drwxr-xr-x  2 runner runner    4096 Dec 12 11:30 Bin
+drwxr-xr-x  2 runner runner   12288 Dec 12 11:30 Classes
+drwxr-xr-x 17 runner runner    4096 Dec 12 11:30 Data
+drwxr-xr-x  6 runner runner    4096 Dec 12 11:31 EasyAntiCheat
+-rw-r--r--  1 runner runner       0 Jun 20  2018 ErrorLog.txt
+drwxr-xr-x  2 runner runner    4096 Dec 12 11:31 Fonts
+-rw-r--r--  1 runner runner  395184 Nov  4  2009 ISSkin.dll
+-rw-r--r--  1 runner runner 3423232 Sep 27  2018 LC.exe
+-rw-r--r--  1 runner runner   17542 Aug 13  2018 LC.ico
+-rw-r--r--  1 runner runner 1266816 Sep 27  2018 Launch_Game.exe
+drwxr-xr-x  5 runner runner    4096 Dec 12 11:30 Local
+-rw-r--r--  1 runner runner       2 Apr 18  2018 ModEXT.txt
+drwxr-xr-x  2 runner runner    4096 Dec 12 11:31 Shaders
+drwxr-xr-x  2 runner runner    4096 Dec 12 11:30 addons
+-rw-r--r--  1 runner runner      59 Sep 26  2018 lccnct.dta
+-rw-r--r--  1 runner runner    3078 Dec 12 11:33 loader.log
+-rw-r--r--  1 runner runner     157 Oct  9  2018 luncher.dat
+-rw-r--r--  1 runner runner       0 Dec 12 11:33 nksp.loc
+-rw-r--r--  1 runner runner      43 Oct  9  2018 sl.dta
+-rw-r--r--  1 runner runner    3584 Aug 13  2018 uninstall.exe
+-rw-r--r--  1 runner runner 3459786 Aug 13  2018 uninstaller.resources
+== glxinfo
+name of display: :99
+display: :99  screen: 0
+direct rendering: Yes
+Extended renderer info (GLX_MESA_query_renderer):
+    Vendor: Mesa (0xffffffff)
+    Device: llvmpipe (LLVM 22.1.2, 256 bits) (0xffffffff)
+    Version: 26.2.4
+    Accelerated: no

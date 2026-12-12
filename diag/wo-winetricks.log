@@ -1,0 +1,139 @@
+Executing cd /usr/bin
+winetricks latest version check update disabled in the Debian package for privacy reasons.
+You may enable it by setting WINETRICKS_LATEST_VERSION_CHECK=enabled or creating /home/runner/.config/winetricks/enable-latest-version-check
+------------------------------------------------------
+warning: Unknown file arch of /usr/bin/wine.
+------------------------------------------------------
+------------------------------------------------------
+warning: You are using a 64-bit WINEPREFIX. Note that many verbs only install 32-bit versions of packages. If you encounter problems, please retest in a clean 32-bit WINEPREFIX before reporting a bug.
+------------------------------------------------------
+------------------------------------------------------
+warning: WoW64 type could not be detected.
+------------------------------------------------------
+Using winetricks 20250102 - sha256sum: 9df4af038f04c753f3b0b02817cf60a51d8eac32357d070c45dfd139b93bd3f5 with wine-10.0 (Ubuntu 10.0~repack-12ubuntu1) and WINEARCH=win64
+Executing w_do_call d3dx9
+------------------------------------------------------
+warning: Unknown file arch of /usr/bin/wine.
+------------------------------------------------------
+------------------------------------------------------
+warning: You are using a 64-bit WINEPREFIX. Note that many verbs only install 32-bit versions of packages. If you encounter problems, please retest in a clean 32-bit WINEPREFIX before reporting a bug.
+------------------------------------------------------
+------------------------------------------------------
+warning: WoW64 type could not be detected.
+------------------------------------------------------
+Executing load_d3dx9 
+Executing mkdir -p /home/runner/.cache/winetricks/directx9
+Executing cd /home/runner/.cache/winetricks/directx9
+Downloading https://files.holarse-linuxgaming.de/mirrors/microsoft/directx_Jun2010_redist.exe to /home/runner/.cache/winetricks/directx9
+
+12/12 11:33:06 [[1;32mNOTICE[0m] Downloading 1 item(s)
+[#b56911 80KiB/95MiB(0%) CN:5 DL:404KiB ETA:4m2s]
+[#b56911 5.3MiB/95MiB(5%) CN:5 DL:4.3MiB ETA:20s]
+[#b56911 46MiB/95MiB(48%) CN:3 DL:20MiB ETA:2s]
+[#b56911 61MiB/95MiB(63%) CN:2 DL:18MiB ETA:1s]
+[#b56911 69MiB/95MiB(73%) CN:2 DL:16MiB ETA:1s]
+[#b56911 78MiB/95MiB(82%) CN:2 DL:14MiB ETA:1s]
+[#b56911 85MiB/95MiB(89%) CN:1 DL:13MiB]
+[#b56911 91MiB/95MiB(95%) CN:1 DL:12MiB]
+
+12/12 11:33:15 [[1;32mNOTICE[0m] Download complete: /home/runner/.cache/winetricks/directx9/directx_Jun2010_redist.exe
+
+Download Results:
+gid   |stat|avg speed  |path/URI
+======+====+===========+=======================================================
+b56911|OK  |    12MiB/s|/home/runner/.cache/winetricks/directx9/directx_Jun2010_redist.exe
+
+Status Legend:
+(OK):download completed.
+Executing cd /home/runner/work/LC-/LC-
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/temp -L -F *d3dx9*x86* /home/runner/.cache/winetricks/directx9/directx_Jun2010_redist.exe
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/apr2005_d3dx9_25_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/apr2005_d3dx9_25_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/apr2006_d3dx9_30_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/apr2006_d3dx9_30_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/apr2007_d3dx9_33_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/apr2007_d3dx9_33_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2005_d3dx9_27_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2005_d3dx9_27_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2007_d3dx9_35_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2007_d3dx9_35_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2008_d3dx9_39_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2008_d3dx9_39_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2009_d3dx9_42_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2009_d3dx9_42_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/dec2005_d3dx9_28_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/dec2005_d3dx9_28_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/dec2006_d3dx9_32_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/dec2006_d3dx9_32_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/feb2005_d3dx9_24_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/feb2005_d3dx9_24_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/feb2006_d3dx9_29_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/feb2006_d3dx9_29_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2005_d3dx9_26_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2005_d3dx9_26_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2007_d3dx9_34_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2007_d3dx9_34_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2008_d3dx9_38_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2008_d3dx9_38_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2010_d3dx9_43_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2010_d3dx9_43_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/mar2008_d3dx9_37_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/mar2008_d3dx9_37_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/mar2009_d3dx9_41_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/mar2009_d3dx9_41_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/nov2007_d3dx9_36_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/nov2007_d3dx9_36_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/nov2008_d3dx9_40_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/nov2008_d3dx9_40_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/syswow64 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/oct2006_d3dx9_31_x86.cab
+/home/runner/wp/dosdevices/c:/windows/temp/oct2006_d3dx9_31_x86.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/temp -L -F *d3dx9*x64* /home/runner/.cache/winetricks/directx9/directx_Jun2010_redist.exe
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/apr2005_d3dx9_25_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/apr2005_d3dx9_25_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/apr2006_d3dx9_30_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/apr2006_d3dx9_30_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/apr2007_d3dx9_33_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/apr2007_d3dx9_33_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2005_d3dx9_27_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2005_d3dx9_27_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2007_d3dx9_35_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2007_d3dx9_35_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2008_d3dx9_39_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2008_d3dx9_39_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/aug2009_d3dx9_42_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/aug2009_d3dx9_42_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/dec2005_d3dx9_28_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/dec2005_d3dx9_28_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/dec2006_d3dx9_32_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/dec2006_d3dx9_32_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/feb2005_d3dx9_24_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/feb2005_d3dx9_24_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/feb2006_d3dx9_29_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/feb2006_d3dx9_29_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2005_d3dx9_26_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2005_d3dx9_26_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2007_d3dx9_34_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2007_d3dx9_34_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2008_d3dx9_38_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2008_d3dx9_38_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/jun2010_d3dx9_43_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/jun2010_d3dx9_43_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/mar2008_d3dx9_37_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/mar2008_d3dx9_37_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/mar2009_d3dx9_41_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/mar2009_d3dx9_41_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/nov2007_d3dx9_36_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/nov2007_d3dx9_36_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/nov2008_d3dx9_40_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/nov2008_d3dx9_40_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Executing cabextract -q -d /home/runner/wp/dosdevices/c:/windows/system32 -L -F d3dx9*.dll /home/runner/wp/dosdevices/c:/windows/temp/oct2006_d3dx9_31_x64.cab
+/home/runner/wp/dosdevices/c:/windows/temp/oct2006_d3dx9_31_x64.cab: WARNING; possible 5960 extra bytes at end of file.
+Using native override for following DLLs: d3dx9_24 d3dx9_25 d3dx9_26 d3dx9_27 d3dx9_28 d3dx9_29 d3dx9_30
+Executing wine C:\windows\syswow64\regedit.exe /S C:\windows\Temp\override-dll.reg
+Executing wine64 C:\windows\regedit.exe /S C:\windows\Temp\override-dll.reg
+Using native override for following DLLs: d3dx9_31 d3dx9_32 d3dx9_33 d3dx9_34 d3dx9_35 d3dx9_36 d3dx9_37
+Executing wine C:\windows\syswow64\regedit.exe /S C:\windows\Temp\override-dll.reg
+Executing wine64 C:\windows\regedit.exe /S C:\windows\Temp\override-dll.reg
+Using native override for following DLLs: d3dx9_38 d3dx9_39 d3dx9_40 d3dx9_41 d3dx9_42 d3dx9_43
+Executing wine C:\windows\syswow64\regedit.exe /S C:\windows\Temp\override-dll.reg
+Executing wine64 C:\windows\regedit.exe /S C:\windows\Temp\override-dll.reg
