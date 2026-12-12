@@ -58,7 +58,19 @@ jobs:
           git commit -m "chore(diag): tunnel address [skip ci]" || true
           for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
       - name: Keep the server alive
-        run: sleep 2400
+        run: sleep 1800
+      - name: Dump the server logs
+        if: always()
+        run: |
+          mkdir -p diag
+          find srv/pkg -name '*.stdout.log' | head -10 | while read f; do echo "== $f" >> diag/server-live.log; tail -60 "$f" >> diag/server-live.log; done
+          cat /tmp/bore.log >> diag/server-live.log 2>/dev/null || true
+          sudo ss -lntp >> diag/server-live.log 2>&1 || true
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          git commit -m 'chore(diag): server live logs [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
 
   client:
     runs-on: windows-2022
@@ -131,6 +143,7 @@ jobs:
           foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
           foreach ($t in @((Join-Path $root 'sl.dta'), (Join-Path $bin 'sl.dta'))) { [System.IO.File]::WriteAllBytes($t, $dta.ToArray()) }
           $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
+          try { $proc.PriorityClass = 'BelowNormal' } catch { }
           for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 2; $proc.Refresh(); if ($proc.MainWindowTitle -match 'Asiasoft') { break } }
           Start-Sleep -Seconds 3
           $proc.Refresh()
@@ -161,16 +174,16 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 200
           [System.Windows.Forms.SendKeys]::SendWait('1234')
           Start-Sleep -Milliseconds 300
-          for ($round = 1; $round -le 6; $round++) {
+          for ($round = 1; $round -le 4; $round++) {
             Write-Host "===== click login round $round ====="
             [WinInput]::Click($btn[0], $btn[1])
-            for ($i = 1; $i -le 12; $i++) {
+            for ($i = 1; $i -le 8; $i++) {
               Start-Sleep -Seconds 5
               $proc.Refresh()
               $lines = @(netstat -ano | Select-String " $($proc.Id)$")
               foreach ($l in $lines) { Write-Host "  $($l.ToString().Trim())" }
-              if ($i % 4 -eq 0) { Shot ("round{0}_t{1}" -f $round, $i * 5) }
             }
+            Shot ("round{0}" -f $round)
             Shot ("round{0}_end" -f $round)
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             Start-Sleep -Seconds 2
