@@ -1,0 +1,71 @@
+name: tunnel-e2e
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/tunnel-e2e.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  srv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Echo server plus pinggy tunnel
+        timeout-minutes: 15
+        run: |
+          set +e
+          ( python3 -c "
+import socket
+s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+s.bind(('127.0.0.1',4001)); s.listen(5)
+print('listening', flush=True)
+while True:
+    c,_=s.accept(); d=c.recv(100); c.sendall(b'hello-from-server:'+d); c.close()
+" > /tmp/echo.log 2>&1 & )
+          sleep 3
+          ( ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=20 -p 443 -R0:localhost:4001 tcp@a.pinggy.io > /tmp/pg.log 2>&1 & )
+          for i in $(seq 1 40); do grep -q 'tcp://' /tmp/pg.log && break; sleep 2; done
+          ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pg.log | head -1 | sed 's|tcp://||')
+          echo "ADDR=$ADDR"
+          mkdir -p diag && echo "$ADDR run=$GITHUB_RUN_ID" > diag/tunnel.txt
+          git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer'
+          git add -f diag/tunnel.txt && git commit -m "chore(diag): e2e tunnel [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          sleep 600
+          cat /tmp/echo.log | tail -5
+  cli:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Connect through the tunnel
+        shell: pwsh
+        run: |
+          $addr = ''
+          for ($i=0; $i -lt 60; $i++) {
+            git fetch -q origin arena/8225a827-lc 2>$null
+            $txt = git show origin/arena/8225a827-lc:diag/tunnel.txt 2>$null
+            if ($txt -match '([^ ]+):(\d+) run=(\d+)' -and $Matches[3] -eq "${{ github.run_id }}") { $addr = $Matches[1] + ':' + $Matches[2]; break }
+            Start-Sleep 10
+          }
+          Write-Host "addr=$addr"
+          $h,$p = $addr -split ':'
+          try {
+            $c = New-Object System.Net.Sockets.TcpClient
+            $c.Connect($h, [int]$p)
+            $ns = $c.GetStream()
+            $b = [Text.Encoding]::ASCII.GetBytes('ping')
+            $ns.Write($b,0,$b.Length); $ns.Flush()
+            Start-Sleep 2
+            $buf = New-Object byte[] 200
+            $n = $ns.Read($buf,0,200)
+            Write-Host ("reply={0} bytes: {1}" -f $n, [Text.Encoding]::ASCII.GetString($buf,0,$n))
+            $c.Close()
+          } catch { Write-Host "connect failed: $($_.Exception.Message)" }
