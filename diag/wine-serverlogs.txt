@@ -1,0 +1,37 @@
+== /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/LogFiles/Connector.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+Load setting file....
+== /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper/LogFiles/Helper.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/LogFiles/LoginServer.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger/LogFiles/Messenger.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
