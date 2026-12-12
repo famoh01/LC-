@@ -1,0 +1,43 @@
+name: inspect-server
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/inspect-server.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Download and list the server package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg
+          echo "=== top level" > ../server-tree.txt
+          find pkg -maxdepth 2 | head -60 >> ../server-tree.txt
+          echo "=== executables" >> ../server-tree.txt
+          find pkg -maxdepth 3 -type f \( -perm -u+x -o -name '*.sh' -o -name '*.conf' -o -name '*.ini' -o -name '*.cfg' -o -name '*.txt' -o -name '*.md' \) | head -40 >> ../server-tree.txt
+          echo "=== db files" >> ../server-tree.txt
+          find pkg -maxdepth 3 -type f \( -name '*.bak' -o -name '*.sql' -o -name '*.mdf' \) | head -20 >> ../server-tree.txt
+          echo "=== du" >> ../server-tree.txt
+          du -sh pkg >> ../server-tree.txt
+          cd ..
+          cp server-tree.txt diag/server-tree.txt
+          mkdir -p diag && cp server-tree.txt diag/server-tree.txt
+          head -80 diag/server-tree.txt
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if ! git diff --cached --quiet; then git commit -m 'chore(diag): server package tree [skip ci]'; git pull --rebase origin arena/8225a827-lc; git push origin HEAD:arena/8225a827-lc; fi
