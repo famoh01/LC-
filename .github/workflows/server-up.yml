@@ -77,7 +77,17 @@ jobs:
           set +e
           mkdir -p report
           cd "$P/ServerRelease"
-          for d in */; do [ -f "$d/log.xml" ] && sudo sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml" && sudo cp -f "$d/log.xml" ./log.xml; done
+          sudo tee ./log.xml > /dev/null <<'XML'
+          <log4j:configuration xmlns:log4j="http://jakarta.apache.org/log4j/">
+            <appender name="CONSOLE" class="org.apache.log4j.ConsoleAppender">
+              <layout class="org.apache.log4j.PatternLayout">
+                <param name="ConversionPattern" value="%d %-5p [%c %L] - %m%n"/>
+              </layout>
+            </appender>
+            <root><level value="debug"/><appender-ref ref="CONSOLE"/></root>
+          </log4j:configuration>
+          XML
+          head -3 ./log.xml
           cd "$P"
           sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
           sleep 30
@@ -85,8 +95,8 @@ jobs:
           {
             echo '== processes'; ps -eo pid,comm | grep -E 'LoginServer|Messenger|Connector|Helper|GameServer'
             echo '== ports'; sudo ss -lntp | grep -E '4001|4112|4006|3000|50401|4101|4102|7000'
-            echo '== GameServer log'; tail -40 "$P/ServerRelease/Gameserver/LogFiles/GameServer.log" 2>/dev/null
-            tail -20 "$P/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log"
+            echo '== GameServer stdout'; tail -60 "$P/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log" 2>/dev/null
+            echo '== GameServer LogFiles'; ls -la "$P/ServerRelease/Gameserver/LogFiles"
             echo '== Login log'; tail -20 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null
           } > "$GITHUB_WORKSPACE/report/up.txt" 2>&1
           cat "$GITHUB_WORKSPACE/report/up.txt"
