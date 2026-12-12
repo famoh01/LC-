@@ -1,0 +1,45 @@
+name: client-tree
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/client-tree.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Unpack the client and show what it really contains
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          mkdir -p c report && cd c
+          gh release view th2018-official-client-v1 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[]|"\(.name) \(.size)"' > ../report/assets.txt
+          gh release download th2018-official-client-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          cat ../report/assets.txt
+          ls -la > ../report/zips.txt
+          unzip -q *.zip -d game
+          { echo '== top'; ls game
+            echo '== depth2'; find game -maxdepth 2 -type d | head -30
+            echo '== fnt'; find game -iname '*.fnt' | head -10
+            echo '== payload'; find game -maxdepth 3 -iname 'payload*' | head -10
+            echo '== inner zips'; find game -iname '*.zip' | head -10
+            echo '== exe'; find game -iname 'Nksp.exe'
+          } >> ../report/zips.txt
+          cat ../report/zips.txt
+      - name: Publish
+        if: always()
+        run: |
+          set +e
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag && cp report/zips.txt diag/client-tree.txt
+          git add -f diag && git commit -m 'chore(diag): client tree [skip ci]'
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
