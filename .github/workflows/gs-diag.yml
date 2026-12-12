@@ -1,0 +1,78 @@
+name: gs-diag
+# ทำไม GameServer ถึงดับหลัง "Load setting file...." — เก็บข้อมูลวินิจฉัยให้ครบ
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/gs-diag.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc unixodbc-dev mariadb-server mariadb-client > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          echo ok
+
+      - name: Install server package and DB
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> $GITHUB_ENV
+          sudo service mariadb start || true
+          for i in $(seq 1 30); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -5 /tmp/import.log
+
+      - name: Inspect ODBC + config files
+        run: |
+          mkdir -p report
+          {
+            echo '== /etc/odbc.ini'; cat /etc/odbc.ini 2>&1
+            echo '== ~/.odbc.ini'; cat ~/.odbc.ini 2>&1
+            echo '== /etc/odbcinst.ini'; cat /etc/odbcinst.ini 2>&1
+            echo '== import_db.sh'; sed -n '1,80p' "$P/db/import_db.sh"
+            echo '== Gameserver dir'; ls -la "$P/ServerRelease/Gameserver"
+            echo '== data dir'; ls -la "$P/ServerRelease/Gameserver/data" | head -30
+            echo '== newStobm.bin strings'; strings -n 4 "$P/ServerRelease/Gameserver/newStobm.bin" | head -40
+            echo '== data/newStobm.bin strings'; strings -n 4 "$P/ServerRelease/Gameserver/data/newStobm.bin" 2>/dev/null | head -40
+            echo '== start_all.sh'; cat "$P/start_all.sh"
+          } > report/diag.txt 2>&1
+          cat report/diag.txt | head -120
+
+      - name: Run GameServer in the foreground
+        run: |
+          cd "$P/ServerRelease"
+          for d in */; do [ -f "$d/log.xml" ] && sudo cp -n "$d/log.xml" ./log.xml; done
+          cd "$P/ServerRelease/Gameserver"
+          sudo timeout 40 ./GameServer > /tmp/gs.txt 2>&1; echo "rc=$?" >> /tmp/gs.txt
+          tail -40 /tmp/gs.txt
+          { echo '== GameServer run'; cat /tmp/gs.txt; echo '== LogFiles'; ls -la LogFiles; tail -60 LogFiles/*.log 2>/dev/null; } > "$GITHUB_WORKSPACE/report/gs-run.txt" 2>&1
+          head -60 "$GITHUB_WORKSPACE/report/gs-run.txt"
+
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          cp report/diag.txt report/gs-run.txt diag/ 2>/dev/null || true
+          cp /tmp/import.log diag/gs-import.log 2>/dev/null || true
+          ls -la diag | tail -5
+          git add -f diag
+          git commit -m 'chore(diag): gameserver diagnosis [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
