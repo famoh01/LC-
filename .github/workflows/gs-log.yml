@@ -1,0 +1,64 @@
+name: gs-log
+# log4cxx 1.2 ไม่มี DailyRollingFileAppender → เปลี่ยนเป็น FileAppender เพื่อให้เห็น log จริงของ GameServer
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/gs-log.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install + DB
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp25 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> $GITHUB_ENV
+          sudo service mariadb start || true
+          for i in $(seq 1 30); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -2 /tmp/import.log
+      - name: Run GameServer with a working log4cxx config
+        run: |
+          set +e
+          mkdir -p report
+          cd "$P/ServerRelease"
+          cat Gameserver/log.xml
+          for d in */; do
+            [ -f "$d/log.xml" ] && sudo sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml" && sudo cp -f "$d/log.xml" ./log.xml
+          done
+          grep -a Appender Gameserver/log.xml | head -5
+          cd "$P/ServerRelease/Gameserver"
+          sudo timeout 25 ./GameServer > /tmp/gs.txt 2>&1; echo "rc=$?" >> /tmp/gs.txt
+          {
+            echo '== stdout'; cat /tmp/gs.txt
+            echo '== LogFiles'; ls -la LogFiles
+            for f in LogFiles/*; do echo "== $f"; tail -80 "$f"; done
+            echo '== mysql tables lc_db'; sudo mysql -N -e 'show tables' lc_db | head -20
+            echo '== mysql tables lc_data'; sudo mysql -N -e 'show tables' lc_data | head -10
+          } > "$GITHUB_WORKSPACE/report/gslog.txt" 2>&1
+          tail -70 "$GITHUB_WORKSPACE/report/gslog.txt"
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          cp report/gslog.txt diag/gs-log.txt 2>/dev/null || true
+          git add -f diag
+          git commit -m 'chore(diag): gameserver log run [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
