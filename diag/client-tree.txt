@@ -1,16 +1,81 @@
-total 9340
-drwxr-xr-x  2 runner runner    4096 Dec 12 10:39 .
-drwxr-xr-x 16 runner runner    4096 Dec 12 10:39 ..
--rw-r--r--  1 runner runner 9555536 Dec 12 10:39 LastChaos_TH2018_Official_Client_v1.zip
+total 126756
+drwxr-xr-x  2 runner runner      4096 Dec 12 10:52 .
+drwxr-xr-x 16 runner runner      4096 Dec 12 10:52 ..
+-rw-r--r--  1 runner runner 129786961 Dec 12 10:52 LastChaos_TH2018_FULL_CLIENT_SERVER_Playable.zip
 == top
-LastChaos_TH2018_Official_Client
+LastChaos_TH2018_FULL
 == depth2
 game
-game/LastChaos_TH2018_Official_Client
-game/LastChaos_TH2018_Official_Client/payload
+game/LastChaos_TH2018_FULL
+game/LastChaos_TH2018_FULL/03_ผลทดสอบ
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64
 == fnt
 == payload
-game/LastChaos_TH2018_Official_Client/payload
 == inner zips
 == exe
-game/LastChaos_TH2018_Official_Client/payload/Bin/Nksp.exe
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/Nksp.exe
+== dirs3
+game
+game/LastChaos_TH2018_FULL
+game/LastChaos_TH2018_FULL/03_ผลทดสอบ
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/Bin
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/Data
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/db
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/client
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease/Gameserver
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease/Login
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease/Messenger
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease/Connector
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease/SubHelper
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/ServerRelease/Helper
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/docs
+== fonts
+== dta
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/Bin/sl.dta
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/sl.dta
+game/LastChaos_TH2018_FULL/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/client/sl.dta
+== client overlay
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018:
+Bin
+D3DCompiler_43.dll
+D3DX9_43.dll
+Data
+Engine.dll
+EntitiesMP.dll
+GameMP.dll
+ItemAll.lod
+ItemAll_th.lod
+Nksp.exe
+Shaders.dll
+d3dx10_43.dll
+d3dx11_43.dll
+libogg.dll
+libvorbis.dll
+libvorbisfile.dll
+ogg.dll
+sl.dta
+vorbis.dll
+vorbisfile.dll
+
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/Bin:
+D3DCompiler_43.dll
+D3DX9_43.dll
+Engine.dll
+EntitiesMP.dll
+GameMP.dll
+Shaders.dll
+d3dx10_43.dll
+d3dx11_43.dll
+libogg.dll
+libvorbis.dll
+libvorbisfile.dll
+ogg.dll
+sl.dta
+vorbis.dll
+vorbisfile.dll
+
+game/LastChaos_TH2018_FULL/01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018/Data:
