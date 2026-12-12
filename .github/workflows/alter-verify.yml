@@ -1,0 +1,230 @@
+name: alter-verify
+# เป้าหมายเดียว: พิสูจน์ว่า ALTER TABLE bg_user มีผลกับ schema ที่ LoginServer ใช้จริง
+# และ replay คำขอ login 128 ไบต์ที่ดักได้เดิม (ไม่สร้าง/ไม่เติมไบต์เอง) แล้วดูว่า LoginServer
+# ยังฟ้อง "Unknown column 'a_index'" หรือผ่านจุดนั้นแล้ว
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/alter-verify.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+
+      - name: Install packages and the server pack
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client zip > /tmp/apt.log 2>&1
+          echo "apt rc=$?"
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> "$GITHUB_ENV"
+          echo "server pack = $P"
+          ls "$P"
+
+      - name: Start MariaDB with lower_case_table_names=1
+        run: |
+          set +e
+          sudo systemctl stop mariadb 2>/dev/null; sudo service mariadb stop 2>/dev/null; sudo pkill -f mariadbd 2>/dev/null; sleep 3
+          sudo mkdir -p /etc/apparmor.d/disable
+          sudo ln -sf /etc/apparmor.d/usr.sbin.mariadbd /etc/apparmor.d/disable/ 2>/dev/null
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mariadbd 2>/dev/null
+          printf '[mysqld]\nlower_case_table_names=1\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc.cnf
+          sudo find /var/lib/mysql -mindepth 1 -delete 2>/dev/null
+          sudo mkdir -p /var/lib/mysql /run/mysqld; sudo chown -R mysql:mysql /var/lib/mysql /run/mysqld
+          sudo mariadb-install-db --user=mysql --datadir=/var/lib/mysql --auth-root-authentication-method=normal > /tmp/installdb.log 2>&1
+          echo "installdb rc=$?"
+          sudo service mariadb start 2>/dev/null || sudo systemctl start mariadb
+          for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          sudo mysqladmin ping; echo "ping rc=$?"
+          sudo mysql -N -e "select @@version, @@lower_case_table_names"
+
+      - name: Import the databases first (nothing may overwrite the ALTER)
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"; mkdir -p "$R"
+          {
+            echo "== import start $(date -u)"
+            cd "$P/db" || { echo "no db dir at $P/db"; exit 0; }
+            ls -la
+            sudo bash import_db.sh
+            echo "IMPORT_RC=$?"
+            echo "== schemas"
+            sudo mysql -N -e "show databases"
+            echo "== where does bg_user live"
+            sudo mysql -N -e "select table_schema, table_name from information_schema.tables where table_name='bg_user'"
+            echo "== row count per bg_user table"
+            for db in $(sudo mysql -N -e "select table_schema from information_schema.tables where table_name='bg_user'"); do
+              echo "-- $db"; sudo mysql -N -e "select database(), count(*) from $db.bg_user" "$db" 2>&1
+            done
+          } > "$R/01-import.txt" 2>&1
+          cat "$R/01-import.txt"
+
+      - name: Show bg_user BEFORE the ALTER
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          SCHEMA=$(sudo mysql -N -e "select table_schema from information_schema.tables where table_name='bg_user' limit 1")
+          echo "BGU_SCHEMA=$SCHEMA" >> "$GITHUB_ENV"
+          {
+            echo "SCHEMA=$SCHEMA"
+            echo "== SELECT DATABASE() on a connection opened on $SCHEMA"
+            sudo mysql -N -e "select database()" "$SCHEMA"; echo "rc=$?"
+            echo "== SHOW CREATE TABLE $SCHEMA.bg_user"
+            sudo mysql -e "show create table bg_user\G" "$SCHEMA"; echo "rc=$?"
+            echo "== columns before"
+            sudo mysql -N -e "show columns from bg_user" "$SCHEMA"
+          } > "$R/02-before.txt" 2>&1
+          cat "$R/02-before.txt"
+
+      - name: ALTER TABLE on the same schema, then prove the 6 columns exist
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          SCHEMA="${BGU_SCHEMA:-lc_auth}"
+          {
+            echo "target schema = $SCHEMA"
+            i=0
+            for col in "a_index INT NULL" "a_idname VARCHAR(64) NULL" "a_passwd VARCHAR(64) NULL" \
+                       "a_gametype VARCHAR(8) NULL" "a_specialsw INT DEFAULT 0" "a_special INT DEFAULT 0"; do
+              i=$((i+1))
+              name="${col%% *}"
+              sudo mysql "$SCHEMA" -e "ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS $col;"
+              echo "ALTER #$i ($name) rc=$?"
+            done
+            echo "== fill the new columns from the legacy ones (no new accounts, no password changes)"
+            sudo mysql "$SCHEMA" -e "UPDATE bg_user SET a_idname=user_id, a_passwd=passwd, a_gametype='LC', a_index=user_code, a_specialsw=0, a_special=0 WHERE a_idname IS NULL OR a_idname='';"
+            echo "UPDATE rc=$?"
+            echo "== SHOW COLUMNS after"
+            sudo mysql -N -e "show columns from bg_user" "$SCHEMA"
+          } > "$R/03-alter.txt" 2>&1
+          {
+            echo "== the 6 columns LoginServer SELECTs"
+            ok=1
+            for c in a_index a_idname a_passwd a_gametype a_specialsw a_special; do
+              n=$(sudo mysql -N -e "select count(*) from information_schema.columns where table_schema='$SCHEMA' and table_name='bg_user' and column_name='$c'")
+              echo "$c present=$n"
+              [ "$n" = "1" ] || ok=0
+            done
+            echo "ALL6_PRESENT=$ok"
+            echo "== test account (passwords never printed)"
+            sudo mysql -N -e "select a_index, a_idname, a_gametype, a_specialsw, a_special, length(a_passwd) as pass_len, (a_passwd='1234') as pass_matches_expected from bg_user where a_idname='test'" "$SCHEMA"; echo "rc=$?"
+            echo "== exact row count for the query LoginServer runs"
+            sudo mysql -N -e "select count(*) from bg_user where a_idname='test' and a_passwd='1234' and a_gametype='LC'" "$SCHEMA"
+          } >> "$R/03-alter.txt" 2>&1
+          tail -30 "$R/03-alter.txt"
+
+      - name: Start the servers
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          cd "$P/ServerRelease"
+          for d in */; do [ -f "$d/log.xml" ] && sudo sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; done
+          cp -f Gameserver/log.xml ./log.xml 2>/dev/null
+          cd "$P"
+          sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
+          echo "start rc=$?"
+          for i in $(seq 1 30); do sudo ss -lnt | grep -q ':4001' && break; sleep 2; done
+          {
+            echo "== processes"; ps -eo pid,comm | grep -E 'LoginServer|GameServer|Connector|Messenger|Helper'
+            echo "== ports"; sudo ss -lntp | grep -E '4001|4006|4112|3000|50401|4101'
+          } > "$R/04-running.txt" 2>&1
+          cat "$R/04-running.txt"
+
+      - name: Replay the captured 128-byte login request and read the verdict
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          LOG="$P/ServerRelease/Login/LogFiles/Login.log"
+          HEXLINE=$(grep -a "C->S 128B" diag/server-live.log | head -1 | awk '{print $3}')
+          echo "hex captured from diag/server-live.log: ${#HEXLINE} chars"
+          if [ -z "$HEXLINE" ] || [ $(( ${#HEXLINE} / 2 )) -ne 128 ]; then
+            echo "REPLAY_NOT_POSSIBLE: captured payload not found or not 128 bytes" > "$R/05-replay.txt"
+            cat "$R/05-replay.txt"; exit 0
+          fi
+          BEFORE=$(sudo wc -l < "$LOG" 2>/dev/null || echo 0)
+          echo "LoginServer log lines before replay: $BEFORE"
+          python3 - "$HEXLINE" > "$R/05-replay.txt" 2>&1 <<'PY'
+          import binascii, socket, sys, time
+          pkt = binascii.unhexlify(sys.argv[1])
+          print(f"request bytes = {len(pkt)}")
+          t0 = time.time()
+          s = socket.socket(); s.settimeout(20)
+          try:
+              s.connect(("127.0.0.1", 4001))
+              s.sendall(pkt)
+              d = s.recv(4096)
+              print(f"response bytes = {len(d)} after {time.time()-t0:.1f}s")
+              print("response hex =", binascii.hexlify(d).decode())
+          except Exception as e:
+              print(f"no response after {time.time()-t0:.1f}s: {type(e).__name__}: {e}")
+          finally:
+              s.close()
+          PY
+          sleep 3
+          AFTER=$(sudo wc -l < "$LOG" 2>/dev/null || echo 0)
+          echo "LoginServer log lines after replay: $AFTER" >> "$R/05-replay.txt"
+          {
+            echo "== LoginServer log lines produced by this replay (line $((BEFORE+1))..$AFTER)"
+            sudo sed -n "$((BEFORE+1)),\$p" "$LOG" 2>/dev/null | grep -avE "^[A-Za-z]+: +[0-9]+ kB"
+            echo "== verdict greps over those new lines"
+            sudo sed -n "$((BEFORE+1)),\$p" "$LOG" 2>/dev/null > /tmp/newlines.txt
+            echo -n "Unknown column 'a_index' : "; grep -ac "Unknown column 'a_index'" /tmp/newlines.txt
+            echo -n "LOGIN OK                 : "; grep -ac "LOGIN OK" /tmp/newlines.txt
+            echo -n "LOGIN Failed             : "; grep -ac "LOGIN Failed" /tmp/newlines.txt
+            echo -n "query error              : "; grep -ac "query error" /tmp/newlines.txt
+            echo "== any other error text"
+            grep -aE "ERROR|Failed|error\[" /tmp/newlines.txt | head -10
+          } >> "$R/05-replay.txt" 2>&1
+          cat "$R/05-replay.txt"
+
+      - name: Step summary
+        if: always()
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          {
+            echo "## alter-verify"
+            echo '```'
+            echo "schema = ${BGU_SCHEMA:-unknown}"
+            grep -aE "ALL6_PRESENT|present=|pass_len|IMPORT_RC|request bytes|response bytes|response hex|no response" "$R"/0*.txt 2>/dev/null | head -40
+            echo "--- verdict ---"
+            sed -n '/== verdict greps/,$p' "$R/05-replay.txt" 2>/dev/null | head -20
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alter-verify-evidence
+          path: report
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Publish into the repo so it is readable later
+        if: always()
+        run: |
+          set +e
+          git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer'
+          mkdir -p diag/alter-verify
+          cp report/0*.txt diag/alter-verify/ 2>/dev/null
+          git add -f diag
+          git commit -m "chore(diag): alter-verify evidence [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
