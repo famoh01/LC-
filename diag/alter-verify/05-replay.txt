@@ -1,0 +1,16 @@
+request bytes = 128
+response bytes = 0 after 15.0s
+response hex = 
+LoginServer log lines after replay: 114
+== LoginServer log lines produced by this replay (line 110..114)
+2026-12-12 20:41:25,839 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:41:31,686 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:41:40,839 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   626] - bnf read time out - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:41:40,840 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:41:41,687 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+== verdict greps over those new lines
+Unknown column 'a_index' : 0
+LOGIN OK                 : 0
+LOGIN Failed             : 0
+query error              : 0
+== any other error text

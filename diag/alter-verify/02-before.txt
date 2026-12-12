@@ -1,0 +1,40 @@
+SCHEMA=lc_auth
+== SELECT DATABASE() on a connection opened on lc_auth
+lc_auth
+rc=0
+== SHOW CREATE TABLE lc_auth.bg_user
+*************************** 1. row ***************************
+       Table: bg_user
+Create Table: CREATE TABLE `bg_user` (
+  `user_code` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` varchar(30) CHARACTER SET utf8mb3 COLLATE utf8mb3_bin NOT NULL DEFAULT '0',
+  `passwd` varchar(32) NOT NULL DEFAULT '0',
+  `chk_tester` char(1) NOT NULL DEFAULT 'N',
+  `jumin` varchar(20) DEFAULT '0',
+  `chk_service` char(1) DEFAULT 'Y',
+  `partner_id` char(2) NOT NULL DEFAULT 'LC',
+  `active_passwd` varchar(15) NOT NULL DEFAULT '0',
+  `active_time` datetime NOT NULL,
+  `create_date` datetime NOT NULL,
+  `password_old` varchar(15) DEFAULT NULL,
+  `enc_jumin1` varchar(32) NOT NULL DEFAULT '0',
+  `enc_jumin3` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_code`),
+  UNIQUE KEY `user_id` (`user_id`),
+  KEY `passwd` (`passwd`)
+) ENGINE=MyISAM AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_uca1400_ai_ci
+rc=0
+== columns before
+user_code	int(10) unsigned	NO	PRI	NULL	auto_increment
+user_id	varchar(30)	NO	UNI	0	
+passwd	varchar(32)	NO	MUL	0	
+chk_tester	char(1)	NO		N	
+jumin	varchar(20)	YES		0	
+chk_service	char(1)	YES		Y	
+partner_id	char(2)	NO		LC	
+active_passwd	varchar(15)	NO		0	
+active_time	datetime	NO		NULL	
+create_date	datetime	NO		NULL	
+password_old	varchar(15)	YES		NULL	
+enc_jumin1	varchar(32)	NO		0	
+enc_jumin3	tinyint(3) unsigned	NO		0	

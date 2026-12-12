@@ -1,0 +1,13 @@
+== processes
+   3721 Messenger
+   3733 Helper
+   3743 SubHelper
+   3757 Connector
+   3769 LoginServer
+   3783 GameServer
+== ports
+LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3721,fd=7))                    
+LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3757,fd=9))                    
+LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3769,fd=5))                  
+LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3733,fd=8))                       
+LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3743,fd=9))                    

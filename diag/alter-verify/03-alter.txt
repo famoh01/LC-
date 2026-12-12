@@ -1,0 +1,42 @@
+target schema = lc_auth
+ALTER #1 (a_index) rc=0
+ALTER #2 (a_idname) rc=0
+ALTER #3 (a_passwd) rc=0
+ALTER #4 (a_gametype) rc=0
+ALTER #5 (a_specialsw) rc=0
+ALTER #6 (a_special) rc=0
+== fill the new columns from the legacy ones (no new accounts, no password changes)
+UPDATE rc=0
+== SHOW COLUMNS after
+user_code	int(10) unsigned	NO	PRI	NULL	auto_increment
+user_id	varchar(30)	NO	UNI	0	
+passwd	varchar(32)	NO	MUL	0	
+chk_tester	char(1)	NO		N	
+jumin	varchar(20)	YES		0	
+chk_service	char(1)	YES		Y	
+partner_id	char(2)	NO		LC	
+active_passwd	varchar(15)	NO		0	
+active_time	datetime	NO		NULL	
+create_date	datetime	NO		NULL	
+password_old	varchar(15)	YES		NULL	
+enc_jumin1	varchar(32)	NO		0	
+enc_jumin3	tinyint(3) unsigned	NO		0	
+a_index	int(11)	YES		NULL	
+a_idname	varchar(64)	YES		NULL	
+a_passwd	varchar(64)	YES		NULL	
+a_gametype	varchar(8)	YES		NULL	
+a_specialsw	int(11)	YES		0	
+a_special	int(11)	YES		0	
+== the 6 columns LoginServer SELECTs
+a_index present=1
+a_idname present=1
+a_passwd present=1
+a_gametype present=1
+a_specialsw present=1
+a_special present=1
+ALL6_PRESENT=1
+== test account (passwords never printed)
+1	test	LC	0	0	4	1
+rc=0
+== exact row count for the query LoginServer runs
+1
