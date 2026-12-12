@@ -1,0 +1,121 @@
+== stdout
+Load setting file....
+rc=0
+== LogFiles
+total 12
+drwxr-xr-x 2 runner runner 4096 Dec 12 09:04 .
+drwxr-xr-x 4 runner runner 4096 Dec 12 09:04 ..
+-rw-r--r-- 1 root   root   3889 Dec 12 09:04 Gameserver_1_1.log
+== LogFiles/Gameserver_1_1.log
+2026-12-12 09:04:22,182 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    49] - openfiles = getdtablesize[65536]
+2026-12-12 09:04:22,182 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    55] - OS = sysname : Linux, release : 7.0.0-1020-azure, version : #21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026, machine : x86_64
+2026-12-12 09:04:22,182 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    76] - 
+-- CPU INFORMATION --
+processor	: 0
+model name	: AMD EPYC 9V45 96-Core Processor
+processor	: 1
+model name	: AMD EPYC 9V45 96-Core Processor
+processor	: 2
+model name	: AMD EPYC 9V45 96-Core Processor
+processor	: 3
+model name	: AMD EPYC 9V45 96-Core Processor
+
+2026-12-12 09:04:22,182 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    89] - 
+-- MEMORY INFORMATION --
+MemTotal:       16366632 kB
+MemFree:        13224716 kB
+MemAvailable:   15186820 kB
+Buffers:           58020 kB
+Cached:          2174164 kB
+SwapCached:            0 kB
+Active:           901988 kB
+Inactive:        1681632 kB
+Active(anon):     404596 kB
+Inactive(anon):        0 kB
+Active(file):     497392 kB
+Inactive(file):  1681632 kB
+Unevictable:       12408 kB
+Mlocked:            9336 kB
+SwapTotal:       3145724 kB
+SwapFree:        3145724 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:            898208 kB
+Writeback:             0 kB
+AnonPages:        364236 kB
+Mapped:           380600 kB
+Shmem:             45992 kB
+KReclaimable:      88816 kB
+Slab:             168320 kB
+SReclaimable:      88816 kB
+SUnreclaim:        79504 kB
+KernelStack:        4448 kB
+PageTables:         7800 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:    11329040 kB
+Committed_AS:    2772448 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       39340 kB
+VmallocChunk:          0 kB
+Percpu:             2336 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:     63488 kB
+FilePmdMapped:         0 kB
+CmaTotal:              0 kB
+CmaFree:         1466368 kB
+Unaccepted:            0 kB
+Balloon:               0 kB
+GPUActive:             0 kB
+GPUReclaim:            0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:      132224 kB
+DirectMap2M:     4057088 kB
+DirectMap1G:    14680064 kB
+
+2026-12-12 09:04:22,182 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    94] - MYSQL CLIENT VERSION : 10.11.14-MariaDB
+2026-12-12 09:04:22,184 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Table 'lc_db.t_cashItemdate' doesn't exist] query[SELECT a_mempos_new, a_charslot0_new, a_charslot1_new, a_stashext_new FROM t_cashItemdate LIMIT 1]
+2026-12-12 09:04:22,184 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - Error: Character DB Check: Not Found t_cashItemdate.a_xxx_new! > 
+2026-12-12 09:04:22,184 INFO  [/home/runner/work/LC-/LC-/src/GameServer/GameServer.cpp :    76] - Cannot Connect DB!!
+== mysql tables lc_db
+t_affinity_keep
+t_affinity_reward_step
+t_apets
+t_apets_ai
+t_apets_inven
+t_assist
+t_assist_abstime
+t_attendance_exp_system
+t_auto_give
+t_block_friend
+t_cashitemdate
+t_castle
+t_castle_dungeon
+t_castle_guard
+t_castle_join
+t_castle_rebrith
+t_castle_reinforce
+t_castle_tower
+t_characters
+t_characters_factory
+== mysql tables lc_data
+t_action
+t_affinity
+t_affinity_npc
+t_affinity_reward_item
+t_affinity_work
+t_attack_pet
+t_attack_pet_ev
+t_attack_pet_exp
+t_catalog
+t_catalog_1
