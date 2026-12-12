@@ -1,0 +1,71 @@
+name: wsl-play
+# เซิร์ฟเวอร์ Linux (WSL) + ไคลเอนต์ Windows บนเครื่องเดียวกัน → ล็อกอินได้โดยไม่ต้องพึ่งท่อ
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/wsl-play.yml', 'tools/wsl-setup.sh']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  play:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Download everything
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force -Path D:\lc, D:\game, D:\report | Out-Null
+          gh release download th2018-server-playable-v1 -R "${{ github.repository }}" -p '*.zip' -D D:\lc --clobber
+          curl.exe -L -s -o D:\lc\client.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          $ok = $false
+          foreach ($u in @('https://cloud-images.ubuntu.com/wsl/jammy/current/ubuntu-jammy-wsl-amd64-wsl.rootfs.tar.gz',
+                           'https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64-root.tar.xz')) {
+            curl.exe -L -s -o D:\lc\rootfs.tar.gz $u
+            if ((Get-Item D:\lc\rootfs.tar.gz).Length -gt 100MB) { $ok = $true; break }
+          }
+          if (-not $ok) { throw 'rootfs download failed' }
+          Get-ChildItem D:\lc | Select-Object Name,Length | Out-String | Write-Host
+      - name: Bring up the Linux side
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          wsl --import lc D:\wslxD D:\lc\rootfs.tar.gz --version 1 2>&1 | Write-Host
+          wsl -l -v 2>&1 | Write-Host
+          $repo = (Get-Location).Path -replace '\\','/' -replace '^(\w):','/mnt/$1'
+          $repo = $repo.ToLower() -replace '^/mnt/(\w)','/mnt/$1'
+          $cmd = "bash $repo/tools/wsl-setup.sh /mnt/d/lc/$(Get-ChildItem D:\lc -Filter *.zip | Where-Object Name -like 'LastChaos*' | Select-Object -First 1 -ExpandProperty Name) /mnt/d/lc/client.zip /mnt/d/game /mnt/d/report"
+          Write-Host "cmd=$cmd"
+          wsl -d lc -u root -- bash -lc "$cmd" 2>&1 | Write-Host
+      - name: Collect the setup log
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force diag | Out-Null
+          if (Test-Path D:\report) { Copy-Item D:\report\* diag\ -Force -ErrorAction SilentlyContinue }
+          Get-ChildItem diag | Select-Object Name | Out-String | Write-Host
+      - name: Did the ports open?
+        shell: pwsh
+        run: |
+          foreach ($p in 4001,4101) {
+            $t = Test-NetConnection -ComputerName 127.0.0.1 -Port $p -WarningAction SilentlyContinue
+            Write-Host "port $p = $($t.TcpTestSucceeded)"
+          }
+          Get-Content D:\report\check.txt -ErrorAction SilentlyContinue | Select-Object -Last 40 | Write-Host
+      - name: Publish the log
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          if (Test-Path D:\report) { Copy-Item D:\report\* diag\ -Force -ErrorAction SilentlyContinue }
+          git add -f diag; git commit -m 'chore(diag): wsl setup [skip ci]' 2>$null
+          git push origin HEAD:arena/8225a827-lc 2>$null
