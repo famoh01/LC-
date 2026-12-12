@@ -41,8 +41,10 @@ jobs:
       - name: Inspect ODBC + config files
         run: |
           mkdir -p report
+          set +e
           {
             echo '== /etc/odbc.ini'; cat /etc/odbc.ini 2>&1
+            echo '== /root/.odbc.ini'; sudo cat /root/.odbc.ini 2>&1 
             echo '== ~/.odbc.ini'; cat ~/.odbc.ini 2>&1
             echo '== /etc/odbcinst.ini'; cat /etc/odbcinst.ini 2>&1
             echo '== import_db.sh'; sed -n '1,80p' "$P/db/import_db.sh"
@@ -59,6 +61,7 @@ jobs:
           cd "$P/ServerRelease"
           for d in */; do [ -f "$d/log.xml" ] && sudo cp -n "$d/log.xml" ./log.xml; done
           cd "$P/ServerRelease/Gameserver"
+          set +e
           sudo timeout 40 ./GameServer > /tmp/gs.txt 2>&1; echo "rc=$?" >> /tmp/gs.txt
           tail -40 /tmp/gs.txt
           { echo '== GameServer run'; cat /tmp/gs.txt; echo '== LogFiles'; ls -la LogFiles; tail -60 LogFiles/*.log 2>/dev/null; } > "$GITHUB_WORKSPACE/report/gs-run.txt" 2>&1
