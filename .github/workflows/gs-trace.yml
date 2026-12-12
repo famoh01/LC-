@@ -1,0 +1,60 @@
+name: gs-trace
+# ทำไม GameServer ถึง exit 0 ทันทีหลัง Load setting file.... → strace หาไฟล์/พอร์ตที่พลาด
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/gs-trace.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install + DB
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client strace lsof > /tmp/apt.log 2>&1 || true
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> $GITHUB_ENV
+          sudo service mariadb start || true
+          for i in $(seq 1 30); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -2 /tmp/import.log
+      - name: Trace GameServer startup
+        run: |
+          set +e
+          mkdir -p report
+          cd "$P/ServerRelease"
+          for d in */; do [ -f "$d/log.xml" ] && sudo cp -n "$d/log.xml" ./log.xml; done
+          cd "$P/ServerRelease/Gameserver"
+          sudo timeout 20 strace -f -tt -e trace=openat,connect,socket,bind,listen,read,write -o /tmp/st.txt ./GameServer > /tmp/gs.txt 2>&1
+          echo "rc=$?" >> /tmp/gs.txt
+          {
+            echo '== stdout'; cat /tmp/gs.txt
+            echo '== last 120 syscalls'; tail -120 /tmp/st.txt
+            echo '== ENOENT opens'; grep -a 'ENOENT' /tmp/st.txt | tail -30
+            echo '== connect/socket'; grep -aE 'socket\(|connect\(|bind\(|listen\(' /tmp/st.txt | tail -30
+          } > "$GITHUB_WORKSPACE/report/trace.txt" 2>&1
+          tail -60 "$GITHUB_WORKSPACE/report/trace.txt"
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          cp report/trace.txt diag/gs-trace.txt 2>/dev/null || true
+          git add -f diag
+          git commit -m 'chore(diag): gameserver strace [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
