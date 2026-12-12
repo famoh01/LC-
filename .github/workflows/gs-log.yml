@@ -21,7 +21,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp25 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
           mkdir -p srv && cd srv
