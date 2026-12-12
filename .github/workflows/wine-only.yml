@@ -1,0 +1,70 @@
+name: wine-only
+# ไคลเอนต์จริงใต้ Wine: ทำไมไม่มีหน้าต่างขึ้น
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/wine-only.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  w:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install wine, xvfb, innoextract
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick innoextract winetricks cabextract unzip curl mesa-utils libgl1-mesa-dri > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log
+          wine --version
+      - name: Unpack the client
+        run: |
+          set +e
+          mkdir -p c && cd c
+          curl -sSL -o setup.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          unzip -o -q setup.zip -d setup
+          SETEXE=$(find setup -iname '*.exe' | head -1)
+          innoextract -e -s -d client "$SETEXE" > /tmp/innoextract.log 2>&1
+          tail -3 /tmp/innoextract.log
+          echo "APP=$(pwd)/client/app" >> $GITHUB_ENV
+          ls client/app | head -20
+      - name: Run it and watch
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"; mkdir -p "$R"
+          export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
+          Xvfb :99 -screen 0 1024x768x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          mkdir -p "$WINEPREFIX"
+          timeout 300 wineboot -i > /tmp/wineboot.log 2>&1
+          timeout 200 winetricks -q d3dx9 > /tmp/wt.log 2>&1; echo "winetricks rc=$?"
+          cd "$APP" || exit 0
+          shot() { xwd -root -silent | convert xwd:- "$R/$1.jpg" 2>/dev/null; }
+          ( timeout 120 wine Bin/Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 ) &
+          for i in $(seq 1 8); do sleep 12; shot "t$i"; done
+          { echo '== windows'; xdotool search --onlyvisible --name '.*' | while read w; do echo "$w | $(xdotool getwindowname "$w")"; done
+            echo '== client.log'; grep -avE 'ALSA|snd_|pcm' /tmp/client.log | head -40
+            echo '== ErrorLog.txt'; tail -40 "$APP/ErrorLog.txt" 2>/dev/null
+            echo '== files'; ls -la "$APP" | head -25
+            echo '== glxinfo'; glxinfo -B 2>/dev/null | head -8
+          } > "$R/diag.txt" 2>&1
+          cat "$R/diag.txt"
+      - name: Publish
+        if: always()
+        run: |
+          set +e
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1100x "diag/wo-$(basename "$f")"; done
+          cp "$GITHUB_WORKSPACE/report/diag.txt" diag/wo-diag.txt 2>/dev/null
+          cp /tmp/client.log diag/wo-client.log 2>/dev/null
+          cp /tmp/wt.log diag/wo-winetricks.log 2>/dev/null
+          git add -f diag && git commit -m 'chore(diag): wine only [skip ci]'
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          echo done
