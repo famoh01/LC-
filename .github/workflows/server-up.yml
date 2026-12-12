@@ -152,6 +152,11 @@ jobs:
           except Exception as e: print("exact client 128B -> no reply", e)
           s.close()
           PY2
+            echo "== Login config / version"
+            ls "$P/ServerRelease/Login" >> /dev/null 2>&1
+            for f in "$P/ServerRelease/Login"/*.txt "$P/ServerRelease/Login"/*.conf "$P/ServerRelease/Login"/*.xml "$P/ServerRelease"/*.txt; do
+              [ -f "$f" ] && { echo "--- $f"; head -30 "$f"; }
+            done
             echo "== LoginServer log"
             ls -la "$P/ServerRelease/Login/LogFiles" 2>/dev/null
             tail -80 "$P/ServerRelease/Login/LogFiles/Login.log" 2>/dev/null
