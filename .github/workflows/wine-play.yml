@@ -1,0 +1,112 @@
+name: wine-play
+# เซิร์ฟเวอร์จริง + ไคลเอนต์จริงบนเครื่องเดียว (Ubuntu + Wine + Xvfb) แล้วถ่ายภาพหน้าจอในเกม
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/wine-play.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+
+      - name: Install packages
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          for p in liblog4cxx15 libjsoncpp25 libboost-thread1.83.0 unixodbc mariadb-server mariadb-client; do
+            sudo apt-get install -y -qq "$p" >/dev/null 2>&1 || echo "skip $p"
+          done
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils xdotool imagemagick fonts-tlwg-garuda unzip > /tmp/apt.log 2>&1 || tail -20 /tmp/apt.log
+          wine --version || true
+
+      - name: Install the server and its databases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> $GITHUB_ENV
+          sudo service mariadb start || true
+          for i in $(seq 1 30); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -5 /tmp/import.log
+
+      - name: Start the game servers
+        run: |
+          cd "$P"
+          sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
+          sleep 20
+          sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null || true
+          tail -20 /tmp/check.log
+
+      - name: Fetch the real client and point it at this machine
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p c && cd c
+          gh release download th2018-official-client-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d game
+          G="$(find game -name Nksp.exe | head -1 | xargs dirname)"
+          echo "G=$(pwd)/$G" >> $GITHUB_ENV
+          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$G" 2>/dev/null || true
+          find "$G" -name 'sl.dta' -o -name '*.dta' | head
+
+      - name: Run the client under Wine and take screenshots
+        run: |
+          mkdir -p report
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1024x768x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          export WINEPREFIX=/tmp/wp
+          wineboot -i > /tmp/wineboot.log 2>&1 || true
+          sleep 10
+          cd "$G"
+          (wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 &) 
+          for i in $(seq 1 60); do
+            WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1)
+            [ -n "$WID" ] && break
+            sleep 2
+          done
+          echo "WID=$WID"
+          xdotool getwindowgeometry "$WID" || true
+          eval $(xdotool getwindowgeometry --shell "$WID")
+          # login form: user (0.50,0.655) / pass (0.50,0.722) / button (0.41,0.86)
+          click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
+          for round in 1 2 3 4; do
+            echo "===== round $round ====="
+            click 500 655; xdotool type --delay 80 'test'; sleep 1
+            click 500 722; xdotool type --delay 80 '1234'; sleep 1
+            click 410 860; sleep 25
+            import -window root "report/shot$round.jpg"
+            xdotool key Return; sleep 5
+            import -window root "report/shot${round}b.jpg"
+          done
+          sleep 20
+          import -window root report/final.jpg
+          (ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets') > report/net.txt
+          tail -40 /tmp/client.log >> report/net.txt 2>/dev/null || true
+
+      - name: Publish the screenshots
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          for f in report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1100x "diag/wine-${f#report/}"; done
+          cp report/net.txt diag/wine-net.txt 2>/dev/null || true
+          cp /tmp/check.log diag/wine-check.log 2>/dev/null || true
+          cp /tmp/start.log diag/wine-start.log 2>/dev/null || true
+          cp /tmp/client.log diag/wine-client.log 2>/dev/null || true
+          ls -la diag | tail -20
+          git add -f diag
+          git commit -m 'chore(diag): wine run [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
