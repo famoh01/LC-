@@ -48,7 +48,7 @@ jobs:
           cat /tmp/bore.log
           ADDR=$(grep -o 'bore\.pub:[0-9]*' /tmp/bore.log | head -1)
           echo "TUNNEL=$ADDR" >> $GITHUB_ENV
-          echo "$ADDR" > tunnel.txt
+          echo "$ADDR run=$GITHUB_RUN_ID" > tunnel.txt
       - name: Publish the tunnel address
         run: |
           git config user.email 'ci@users.noreply.github.com'
@@ -101,7 +101,7 @@ jobs:
           for ($i = 0; $i -lt 60; $i++) {
             git fetch -q origin arena/8225a827-lc 2>$null
             $txt = git show origin/arena/8225a827-lc:diag/tunnel.txt 2>$null
-            if ($txt -match 'bore\.pub:\d+') { $addr = $Matches[0]; break }
+            if ($txt -match 'bore\.pub:(\d+) run=(\d+)' -and $Matches[2] -eq "${{ github.run_id }}") { $addr = "bore.pub:" + $Matches[1]; break }
             Start-Sleep -Seconds 10
           }
           if (-not $addr) { Write-Host 'no tunnel address'; exit 1 }
