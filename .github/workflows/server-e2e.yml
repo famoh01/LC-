@@ -26,14 +26,24 @@ jobs:
           chmod -R +x pkg/LastChaos_TH2018_SERVER || true
           echo "P=$(pwd)/pkg/LastChaos_TH2018_SERVER" >> $GITHUB_ENV
           ls pkg/LastChaos_TH2018_SERVER
+      - name: Install the runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq liblog4cxx15 liblog4cxx-dev unixodbc libodbc2 odbcinst mariadb-server mariadb-client 2>&1 | tail -5
+          echo "---- ldd missing ----"
+          ldd "$P/ServerRelease/Login/LoginServer" 2>&1 | grep 'not found' || echo "(none missing)"
       - name: Start MariaDB and import the databases
         run: |
           sudo systemctl start mariadb || sudo service mariadb start || true
+          for i in $(seq 1 20); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
           sudo mysql -e "select version();" || true
-          cd "$P/db" && sudo bash import_db.sh 2>&1 | tail -30
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -30 /tmp/import.log
+          mkdir -p "$GITHUB_WORKSPACE/diag" && sudo cp /tmp/import.log "$GITHUB_WORKSPACE/diag/db-import.log" || true
+          sudo chmod -R a+r "$GITHUB_WORKSPACE/diag" || true
       - name: Start the game servers
         run: |
           cd "$P"
+          ldd ServerRelease/Login/LoginServer 2>&1 | grep 'not found' || echo "(login libs ok)"
           sudo bash start_all.sh 2>&1 | tail -20
           sleep 15
           sudo bash check.sh 2>&1 | tail -30
