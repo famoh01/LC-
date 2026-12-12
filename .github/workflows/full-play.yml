@@ -147,38 +147,51 @@ jobs:
           mkdir -p "$WINEPREFIX"
           timeout 300 wineboot -i > /tmp/wineboot.log 2>&1
           timeout 240 winetricks -q d3dx9 > /tmp/wt.log 2>&1; echo "winetricks rc=$?"
-      - name: Get AutoHotkey so keystrokes go through Windows APIs
+      - name: Build a tiny Win32 helper that drives the login box
         run: |
           set +e
-          mkdir -p ahk && cd ahk
-          curl -sSL -o ahk.zip https://www.autohotkey.com/download/ahk.zip
-          unzip -o -q ahk.zip
-          ls | head -10
-          cat > login.ahk <<'AHK'
-          SetTitleMatchMode, 2
-          WinWait, Asiasoft,, 120
-          WinActivate, Asiasoft
-          Sleep, 2000
-          WinGetPos, wx, wy, ww, wh, Asiasoft
-          MouseClick, left, % wx + ww*0.50, % wy + wh*0.655
-          Sleep, 800
-          Send, ^a
-          SendRaw, test
-          Sleep, 500
-          Send, {TAB}
-          Sleep, 500
-          Send, ^a
-          SendRaw, 1234
-          Sleep, 500
-          MouseClick, left, % wx + ww*0.41, % wy + wh*0.86
-          Sleep, 25000
-          MouseClick, left, % wx + ww*0.41, % wy + wh*0.86
-          Sleep, 25000
-          MouseClick, left, % wx + ww*0.41, % wy + wh*0.86
-          Sleep, 25000
-          ExitApp
-          AHK
-          cat login.ahk
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc-mingw-w64-i686 > /tmp/mingw.log 2>&1 || tail -3 /tmp/mingw.log
+          mkdir -p helper
+          cat > helper/drive.c <<'C'
+          #include <windows.h>
+          #include <stdio.h>
+          static void click(HWND h, int x, int y) {
+            PostMessageA(h, WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
+            Sleep(150);
+            PostMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
+            Sleep(80);
+            PostMessageA(h, WM_LBUTTONUP, 0, MAKELPARAM(x, y));
+            Sleep(150);
+          }
+          static void typ(HWND h, const char *s) {
+            for (; *s; ++s) { PostMessageA(h, WM_CHAR, (WPARAM)*s, 1); Sleep(90); }
+          }
+          static BOOL CALLBACK cb(HWND h, LPARAM p) {
+            char t[256]; GetWindowTextA(h, t, 256);
+            if (strstr(t, "Asiasoft")) { *(HWND*)p = h; return FALSE; }
+            return TRUE;
+          }
+          int main(void) {
+            HWND h = NULL;
+            for (int i = 0; i < 120 && !h; i++) { EnumWindows(cb, (LPARAM)&h); if (!h) Sleep(1000); }
+            if (!h) { printf("no window\n"); return 1; }
+            printf("hwnd=%p\n", (void*)h);
+            SetForegroundWindow(h); SetActiveWindow(h); SetFocus(h); Sleep(1000);
+            click(h, 420, 380); Sleep(700);
+            typ(h, "test"); Sleep(500);
+            click(h, 420, 430); Sleep(700);
+            typ(h, "1234"); Sleep(500);
+            printf("typed\n");
+            Sleep(1000);
+            click(h, 400, 545);
+            printf("clicked login\n");
+            Sleep(30000);
+            click(h, 400, 545);
+            Sleep(30000);
+            return 0;
+          }
+          C
+          i686-w64-mingw32-gcc -O2 -o helper/drive.exe helper/drive.c -luser32 && ls -la helper
       - name: Launch the client and log in
         run: |
           set +e
@@ -197,20 +210,11 @@ jobs:
           { xdotool search --onlyvisible --name '.*' | while read w; do echo "$w | $(xdotool getwindowname "$w")"; done; } >> "$R/windows.txt"
           sleep 8; shot login000
           if [ -n "$WID" ]; then
-            echo "desc=$(xdotool getwindowgeometry --shell "$WID" | tr '\n' ' ')" >> "$R/windows.txt"
-            xdotool windowactivate --sync "$WID" 2>/dev/null
-            xdotool windowfocus --sync "$WID" 2>/dev/null
-            sleep 2
-            eval $(xdotool getwindowgeometry --shell "$WID")
-            echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
-            click() { xdotool mousemove --sync $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)); sleep 1; xdotool click 1; sleep 1; }
-            click 475 637
-            xdotool type --delay 200 'test'; sleep 3; shot wd_typed_id
-            xdotool key Tab; sleep 1
-            xdotool type --delay 200 '1234'; sleep 3; shot wd_typed_pw
-            click 432 935; sleep 20; shot wd_login1
-            click 432 935; sleep 20; shot wd_login2
-            sleep 20; shot wd_login3
+            xdotool windowactivate --sync "$WID" 2>/dev/null; xdotool windowfocus --sync "$WID" 2>/dev/null
+            for i in $(seq 1 6); do sleep 1; done
+            ( timeout 300 wine "$GITHUB_WORKSPACE/helper/drive.exe" > /tmp/helper.log 2>&1 & )
+            for i in $(seq 1 10); do sleep 10; shot "drv$i"; done
+            cat /tmp/helper.log >> "$R/windows.txt"
           fi
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
