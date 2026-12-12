@@ -33,6 +33,9 @@ jobs:
               timeout 20 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ExitOnForwardFailure=yes -R $port:localhost:4001 serveo.net
               echo "rc=$?"
             done
+            echo "== pinggy tcp"
+            timeout 40 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 443 -R0:localhost:4001 tcp@a.pinggy.io
+            echo "rc=$?"
             echo "== pinggy"
             timeout 45 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 443 -R0:localhost:4001 a.pinggy.io
             echo "rc=$?"
