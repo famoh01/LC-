@@ -1,0 +1,165 @@
+=== start_all.sh
+#!/bin/bash
+# ต้อง cd เข้าโฟลเดอร์ย่อยก่อนรันเสมอ (โค้ดใช้ getcwd() หา newStobm.bin)
+set -u
+ROOT="$(cd "$(dirname "$0")" && pwd)/ServerRelease"
+run() { d="$1"; b="$2"; echo "start $d/$b"; (cd "$ROOT/$d" && nohup "./$b" >> "LogFiles/$b.stdout.log" 2>&1 &) ; sleep 2; }
+run Messenger  Messenger
+run Helper     Helper
+run SubHelper  SubHelper
+run Connector  Connector
+run Login      LoginServer
+run Gameserver GameServer
+echo "---- ตรวจสถานะ ----"
+"$ROOT/../check.sh"
+=== set_ip.sh
+#!/bin/bash
+# ใช้เมื่อเซิร์ฟเวอร์อยู่คนละเครื่องกับไคลเอนต์: ./set_ip.sh 192.168.1.50
+set -euo pipefail
+IP="${1:?usage: ./set_ip.sh <IP หรือ hostname>}"
+cd "$(dirname "$0")"
+find ServerRelease -name 'newStobm.bin' -print0 | \
+  xargs -0 sed -i -E "s/^IP=.*/IP=$IP/; s/^(EX_IP_[0-9]+)=.*/\1=$IP/"
+(cd client && ./make_sl_dta.py "$IP")
+echo "แก้ IP เป็น $IP แล้ว — ก็อป client/sl.dta ไปวางข้าง Nksp.exe ด้วย"
+=== check.sh
+#!/bin/bash
+echo "== โปรเซส =="
+ps -eo pid,comm,args | grep -E 'LoginServer|Messenger|Connector|Helper|SubHelper|GameServer' | grep -v grep || echo "(ยังไม่มีโปรเซส)"
+echo "== พอร์ตที่ฟัง =="
+ss -lntup 2>/dev/null | grep -E ':(4001|4112|4006|3000|50401|4102|4101)\b' || echo "(ยังไม่มีพอร์ต)"
+echo "== log ล่าสุด =="
+find "$(dirname "$0")/ServerRelease" -path '*/LogFiles/*' -type f -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -6 | cut -d' ' -f2- | while read f; do echo "--- $f"; tail -5 "$f"; done
+=== db/import_db.sh
+#!/bin/bash
+# รันด้วย sudo บน Ubuntu 24.04 (MariaDB/MySQL) — สร้าง 3 ฐานข้อมูล + user lc
+set -euo pipefail
+cd "$(dirname "$0")"
+echo "== สร้างฐานข้อมูล lc_auth / lc_data / lc_db =="
+sudo mysql <<'SQL'
+CREATE DATABASE IF NOT EXISTS lc_auth DEFAULT CHARACTER SET utf8;
+CREATE DATABASE IF NOT EXISTS lc_data DEFAULT CHARACTER SET utf8;
+CREATE DATABASE IF NOT EXISTS lc_db   DEFAULT CHARACTER SET utf8;
+CREATE USER IF NOT EXISTS 'lc'@'localhost' IDENTIFIED BY 'lc1234';
+CREATE USER IF NOT EXISTS 'lc'@'127.0.0.1' IDENTIFIED BY 'lc1234';
+GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'localhost';
+GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'localhost';
+GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'localhost';
+GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'127.0.0.1';
+FLUSH PRIVILEGES;
+SQL
+echo "== import lc_auth (bg_user / t_users / log) =="
+sudo mysql lc_auth < newproject_db_auth.sql
+echo "== import lc_db (t_characters / t_inven / t_guild) =="
+sudo mysql lc_db < newproject_db.sql
+sudo mysql lc_db < newproject_db-t_lcball.sql
+echo "== import lc_data (t_item / t_npc / t_shop / t_zonedata) =="
+[ -f 01_data.sql ] || xz -dk 01_data.sql.xz
+sudo mysql lc_data < 01_data.sql
+echo "== สร้างบัญชีทดสอบ test / 1234 =="
+sudo mysql lc_auth -e "INSERT INTO bg_user (user_id,passwd,active_time,create_date) VALUES ('test','1234',NOW(),NOW()) ON DUPLICATE KEY UPDATE passwd='1234';"
+echo "เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234"
+=== README_TH.md
+# 0_อ่านก่อน — ชุดเซิร์ฟเวอร์ LastChaos TH2018 «พร้อมเล่นจริง»
+
+**อัปเดต:** 2026-12-10 UTC | repo `famoh01/LC-` | branch `arena/0842e8b5-lc`
+
+---
+
+## ⚠️ ตอบคำถามหลักก่อนเลย: ต้องรันบนไหน?
+
+**รันบน Linux x64 เท่านั้น** (แนะนำ **Ubuntu 24.04**)
+
+| ต้องการ | ทำยังไง |
+|---|---|
+| เครื่อง Windows | ติดตั้ง **WSL2 + Ubuntu 24.04** แล้วรันทุกคำสั่งในหน้าต่าง Ubuntu |
+| เครื่อง Linux / VPS | ใช้ Ubuntu 24.04 ได้เลย (แนะนำที่สุดสำหรับเปิดให้คนอื่นเล่น) |
+| Docker | `docker run -it -v "$PWD:/srv" ubuntu:24.04 bash` แล้วทำตามขั้นตอนเดียวกัน |
+| Windows แบบ native (`.exe`) | **ไม่ได้** — ไบนารีที่คอมไพล์เป็น **ELF 64-bit** ไม่ใช่ PE ของ Windows |
+
+เหตุผล: งานที่ 1 ตั้งต้นระบุ *"ฝั่งเซิร์ฟเวอร์เป็น Linux"* และ workflow build ด้วย `g++` บน `ubuntu-24.04`
+โค้ดใช้ `pthread/unistd/arpa/inet/dlfcn` + เชื่อม `libmariadb`, `liblog4cxx`, `libbotan-2`, Boost
+ผลลัพธ์จึงเป็น ELF ที่ Windows รันไม่ได้โดยตรง (คนละฟอร์แมตกับ `Nksp.exe` ฝั่งลูกค้า)
+
+> ไฟล์ 2 อันที่คุณแนบมา (`Last-Chaos-Thai-Windows-Server-Pack.zip`, `Last-Chaos-main.zip`)
+> เป็น **ชุดเซิร์ฟเวอร์ Windows** ที่มี `.exe` + `libmysql.dll` + `StartServers.bat`
+> จึง "ดูครบ" กว่า — แต่ `.exe` เหล่านั้นเป็นบิลด์คนละรุ่นกับไคลเอนต์ TH2018 ที่เราเพิ่งคอมไพล์
+> **เอามาแทนไบนารีของเราไม่ได้** (โปรโตคอล/สคีมา DB ไม่ตรง) รายละเอียดดูหัวข้อถัดไป
+
+---
+
+## 1. วิเคราะห์ไฟล์อ้างอิง + ความเข้ากันได้ (ทำไมของเราถึงดู "น้อย")
+
+| ไฟล์ | ขนาด | คืออะไร |
+|---|---|---|
+| `Last-Chaos-main.zip` | 121,137,772 B | archive ของ repo สาธารณะ `OllyBaru/Last-Chaos@main` (ขนาดตรงกันเป๊ะ) |
+| `Last-Chaos-Thai-Windows-Server-Pack.zip` | 128,185,506 B | ชุด Windows Server Pack ที่ดัดแปลงเป็นภาษาไทย (ใหญ่กว่าประมาณ 7 MB = SQL/คอนฟิกไทยที่เพิ่มเข้าไป) |
+
+โครงสร้างที่พบในแพ็กอ้างอิง (`ServerRelease/`):
+
+```
+Login/       LoginServer.exe  + newStobm.bin + log.xml + LogFiles/
+Messenger/   Messenger.exe    + newStobm.bin + log.xml + LogFiles/
+Connector/   Connector.exe    + newStobm.bin + log.xml + LogFiles/ + newStobm.bin
+Helper/      Helper.exe       + newStobm.bin + log.xml + LogFiles/
+SubHelper/   SubHelper.exe    + newStobm.bin + log.xml + LogFiles/
+Gameserver/  GameServer.exe   + newStobm.bin + log.xml + LogFiles/
+             data/  ... 151 ไฟล์ (.sat .sht socket_config.json event.ini CashType.bin ...)
+Billing/     ReZasCashServer.exe + Config.RAWR
+StartServers.bat / killlc.bat
+```
+
+### ผลตรวจความเข้ากันได้กับสิ่งที่เราคอมไพล์เสร็จ ✅
+
+| ประเด็น | ผล |
+|---|---|
+| จำนวนโปรเซส | ตรงกัน 6 ตัว: LoginServer, Messenger, Connector, Helper, SubHelper, GameServer (แพ็กอ้างอิงมี Billing เพิ่มอีก 1 ซึ่งของเราไม่ได้ build) |
+| **รูปแบบคอนฟิก** | ✅ ตรงกันเป๊ะ — โค้ดเรา `CConfigFile::Load()` อ่าน **`newStobm.bin`** (ข้อความ INI ธรรมดา ไม่ได้เข้ารหัส) มี `[Server] [User DB] [Auth DB] [Data DB] [Char DB] ...` เหมือนในแพ็ก |
+| **ตำแหน่งคอนฟิก GameServer** | ✅ โค้ดเราอ่าน `data/newStobm.bin` และแพ็กมีไฟล์นี้พอดี (ไม่ใช่แค่ตัวที่ root) |
+| `data/event.ini` | ✅ มี (โค้ดเรา define `DEV_EVENT_AUTO` จึงต้องมีไฟล์นี้) |
+| `data/socket_config.json` | ✅ มี และโค้ดเรา `fopen("./data/socket_config.json")` |
+| **ไฟล์แผนที่** | ✅ **92 จาก 94 ไฟล์** ที่ `t_zonedata` ใน SQL ของเราอ้างถึง มีอยู่ในแพ็ก (เช่น `StartZone_1536_1536_0.sat/.sht`, `Dratan_3072_3072_0.sat`) ขาดแค่ `Dungeon3_pvp_504_504_0.sat/.sht` |
+| `log.xml` | ✅ log4cxx ใช้ `./LogFiles/${logfile}.log` ตรงกับโฟลเดอร์ที่มีอยู่ |
+=== tree ServerRelease
+pkg/LastChaos_TH2018_SERVER/ServerRelease
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Login
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/newStobm.bin
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/LogFiles
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/log.xml
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/LoginServer
+pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper
+pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper/newStobm.bin
+pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper/SubHelper
+pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper/LogFiles
+pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper/log.xml
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/newStobm.bin
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/GameServer
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/event.ini
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/data
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/LogFiles
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/log.xml
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/.dungeontime
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/.setraidinittime
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/.treasuremapsave
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/.upgradeevent
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/.shutdown
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger/newStobm.bin
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger/LogFiles
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger/log.xml
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger/Messenger
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/newStobm.bin
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/LogFiles
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/log.xml
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/Connector
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper/newStobm.bin
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper/LogFiles
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper/log.xml
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper/Helper
+=== cfg files
+pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/event.ini
