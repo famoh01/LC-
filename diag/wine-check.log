@@ -1,16 +1,16 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
 == โปรเซส ==
-   9288 Messenger       ./Messenger
-   9301 Helper          ./Helper
-   9313 SubHelper       ./SubHelper
-   9327 Connector       ./Connector
-   9339 LoginServer     ./LoginServer
+   9517 Messenger       ./Messenger
+   9529 Helper          ./Helper
+   9539 SubHelper       ./SubHelper
+   9553 Connector       ./Connector
+   9566 LoginServer     ./LoginServer
 == พอร์ตที่ฟัง ==
-tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=9288,fd=6))                    
-tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=9301,fd=7))                       
-tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=9327,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=9339,fd=4))                  
-tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=9313,fd=8))                    
+tcp   LISTEN 0      4096             127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=9517,fd=6))                    
+tcp   LISTEN 0      4096             127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=9539,fd=8))                    
+tcp   LISTEN 0      4096             127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=9553,fd=8))                    
+tcp   LISTEN 0      4096             127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=9566,fd=4))                  
+tcp   LISTEN 0      4096             127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=9529,fd=7))                       
 == log ล่าสุด ==
 --- ./ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
 ./GameServer: error while loading shared libraries: libjsoncpp.so.25: cannot open shared object file: No such file or directory
