@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212124913
+Start time: 20261212130216
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\3d2baea2-2cd7-4cd7-a677-83a368c606cb.ps1'
-Process ID: 2540
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\72cafdf0-c87b-4154-9320-83183daf26fc.ps1'
+Process ID: 756
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,14 +17,14 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel gtoen-172-208-13-85.run.pinggy-free.link:43983 -> 173.255.212.128:43983
-server reachable: True (173.255.212.128:43983)
-title='Asiasoft (Window 800x600)' pid=2580
+tunnel yibvh-20-72-213-162.run.pinggy-free.link:45395 -> 172.232.25.247:45395
+server reachable: True (172.232.25.247:45395)
+title='Asiasoft (Window 800x600)' pid=2828
 ===== click login round 1 =====
 ===== click login round 2 =====
 ===== click login round 3 =====
 ===== click login round 4 =====
 **********************
 PowerShell transcript end
-End time: 20261212125241
+End time: 20261212130543
 **********************
