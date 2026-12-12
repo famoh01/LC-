@@ -39,20 +39,18 @@ jobs:
       - name: Import databases
         run: |
           set +e
-          mkdir -p report
-          echo "step start $(date)" > report/import.txt
-          df -h / | tail -1 >> report/import.txt
-          free -m | head -2 >> report/import.txt
-          cd "$P/db" || { echo "no dbdir P=$P" >> report/import.txt; exit 0; }
-          ls -la >> report/import.txt
-          echo "running import $(date)" >> report/import.txt
+          R="$GITHUB_WORKSPACE/report"
+          mkdir -p "$R"
+          echo "step start $(date)" > "$R/import.txt"
+          cd "$P/db" || { echo "no dbdir P=$P" >> "$R/import.txt"; exit 0; }
+          ls -la >> "$R/import.txt"
           timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1
-          echo "import rc=$? $(date)" >> report/import.txt
-          tail -20 /tmp/import.log >> report/import.txt
-          sudo mysql -N -e "show databases" >> report/import.txt 2>&1
-          sudo mysql -N -e "show tables" lc_db 2>&1 | head -10 >> report/import.txt
-          cat report/import.txt
-          
+          echo "import rc=$? $(date)" >> "$R/import.txt"
+          tail -20 /tmp/import.log >> "$R/import.txt"
+          sudo mysql -N -e "show databases" >> "$R/import.txt" 2>&1
+          sudo mysql -N -e "show tables" lc_db 2>&1 | head -5 >> "$R/import.txt"
+          cat "$R/import.txt"
+
       - name: Create case aliases for every table the binary asks for
         run: |
           set +e
