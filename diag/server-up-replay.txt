@@ -1,9 +1,44 @@
 == full 130B packet, three times
-sent 130B -> 18B in 0.0s 01813771417e000000000002011fd5ca2e4b
-sent 130B -> 18B in 0.0s 01813771417e000000000002011fd5ca2e4b
-sent 130B -> 18B in 0.0s 01813771417e000000000002011fd5ca2e4b
+sent 130B -> 18B in 0.0s 0181cb6e717f000000000002011fd5ca2e4b
+sent 130B -> 18B in 0.0s 0181cb6e717f000000000002011fd5ca2e4b
+sent 130B -> 18B in 0.0s 0181cb6e717f000000000002011fd5ca2e4b
 == 128B variant
+== alive before
+3526 ./LoginServer
 exact client 128B -> 0 B
+== alive after
+3526 ./LoginServer
+== last real log lines
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   238] - bnf - running.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1169] - connected to Connector server (127.0.0.1 : 4006)
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/MessengerInLogin.cpp :    78] - connected to Messenger server (127.0.0.1 : 4112)
+2026-12-12 20:13:27,704 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
+2026-12-12 20:13:27,704 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
+2026-12-12 20:13:31,244 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:13:37,704 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:13:47,705 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:13:57,705 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:14:01,899 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:14:01,900 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
+2026-12-12 20:14:01,900 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
+2026-12-12 20:14:01,900 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000002 : reason : Login Failed
+2026-12-12 20:14:01,900 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-12 20:14:03,915 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000004 : reason : Login Failed
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-12 20:14:05,931 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000005 : reason : Login Failed
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-12 20:14:07,706 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:14:07,955 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000006
+2026-12-12 20:14:17,706 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:14:22,955 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   626] - bnf read time out - ip : 127.0.0.1 : unique id : 0000000006
+2026-12-12 20:14:22,955 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000006
 == Login config / version
 --- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/log.xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -38,23 +73,23 @@ exact client 128B -> 0 B
 	</filter>
 == LoginServer log
 total 20
-drwxr-xr-x 2 runner runner  4096 Dec 12 20:04 .
-drwxr-xr-x 3 runner runner  4096 Dec 12 20:04 ..
--rw-r--r-- 1 root   root   10575 Dec 12 20:05 Login.log
--rw-r--r-- 1 root   root       0 Dec 12 20:04 LoginServer.stdout.log
-SUnreclaim:        80072 kB
-KernelStack:        5248 kB
-PageTables:         8560 kB
+drwxr-xr-x 2 runner runner  4096 Dec 12 20:13 .
+drwxr-xr-x 3 runner runner  4096 Dec 12 20:13 ..
+-rw-r--r-- 1 root   root   10575 Dec 12 20:14 Login.log
+-rw-r--r-- 1 root   root       0 Dec 12 20:13 LoginServer.stdout.log
+SUnreclaim:        79624 kB
+KernelStack:        5168 kB
+PageTables:         8328 kB
 SecPageTables:         0 kB
 NFS_Unstable:          0 kB
 Bounce:                0 kB
 WritebackTmp:          0 kB
-CommitLimit:    11329036 kB
-Committed_AS:    3043352 kB
+CommitLimit:    11329040 kB
+Committed_AS:    3032868 kB
 VmallocTotal:   34359738367 kB
-VmallocUsed:       43948 kB
+VmallocUsed:       39964 kB
 VmallocChunk:          0 kB
-Percpu:             2368 kB
+Percpu:             2320 kB
 HardwareCorrupted:     0 kB
 AnonHugePages:         0 kB
 ShmemHugePages:        0 kB
@@ -73,54 +108,54 @@ HugePages_Rsvd:        0
 HugePages_Surp:        0
 Hugepagesize:       2048 kB
 Hugetlb:               0 kB
-DirectMap4k:      128128 kB
-DirectMap2M:     3012608 kB
-DirectMap1G:    15728640 kB
+DirectMap4k:      132224 kB
+DirectMap2M:     4057088 kB
+DirectMap1G:    14680064 kB
 
-2026-12-12 20:04:22,085 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    94] - MYSQL CLIENT VERSION : 10.11.14-MariaDB
-2026-12-12 20:04:22,085 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   195] - Load setting file....
-2026-12-12 20:04:22,086 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Log.cpp :    90] - SYSTEM > Client Version Loading...
-2026-12-12 20:04:22,087 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 4006 : unique id : 0000000001
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Log.cpp :    90] - SYSTEM > Entering Login Server...
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/LoginServer.cpp :    57] - Login Server Running...
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :    83] - bnf - open listen socket. ip: 127.0.0.1, port: 4001, fd: 5, handle: 4000000
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 2000000, start_msec: 1000, period_msec: 1000
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    70] - bnf - create timer. handle: 2000001, start_sec: 38, period_sec: 60
-2026-12-12 20:04:22,087 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 4112 : unique id : 0000000003
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000001
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000003
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   238] - bnf - running.
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1169] - connected to Connector server (127.0.0.1 : 4006)
-2026-12-12 20:04:22,087 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/MessengerInLogin.cpp :    78] - connected to Messenger server (127.0.0.1 : 4112)
-2026-12-12 20:04:22,088 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
-2026-12-12 20:04:22,088 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
-2026-12-12 20:04:27,293 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-12 20:04:32,088 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-12 20:04:42,088 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-12 20:04:52,089 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-12 20:04:56,389 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000002
-2026-12-12 20:04:56,389 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
-2026-12-12 20:04:56,389 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
-2026-12-12 20:04:56,389 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000002 : reason : Login Failed
-2026-12-12 20:04:56,389 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000002
-2026-12-12 20:04:58,409 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
-2026-12-12 20:04:58,410 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
-2026-12-12 20:04:58,410 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
-2026-12-12 20:04:58,410 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000004 : reason : Login Failed
-2026-12-12 20:04:58,410 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000004
-2026-12-12 20:05:00,431 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000005
-2026-12-12 20:05:00,431 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
-2026-12-12 20:05:00,431 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
-2026-12-12 20:05:00,431 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000005 : reason : Login Failed
-2026-12-12 20:05:00,431 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000005
-2026-12-12 20:05:02,090 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-12 20:05:02,451 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000006
-2026-12-12 20:05:12,090 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-12 20:05:17,451 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   626] - bnf read time out - ip : 127.0.0.1 : unique id : 0000000006
-2026-12-12 20:05:17,451 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000006
+2026-12-12 20:13:27,702 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    94] - MYSQL CLIENT VERSION : 10.11.14-MariaDB
+2026-12-12 20:13:27,702 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   195] - Load setting file....
+2026-12-12 20:13:27,703 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Log.cpp :    90] - SYSTEM > Client Version Loading...
+2026-12-12 20:13:27,704 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 4006 : unique id : 0000000001
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Log.cpp :    90] - SYSTEM > Entering Login Server...
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/LoginServer.cpp :    57] - Login Server Running...
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :    83] - bnf - open listen socket. ip: 127.0.0.1, port: 4001, fd: 5, handle: 4000000
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 2000000, start_msec: 1000, period_msec: 1000
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    70] - bnf - create timer. handle: 2000001, start_sec: 33, period_sec: 60
+2026-12-12 20:13:27,704 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 4112 : unique id : 0000000003
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000001
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000003
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   238] - bnf - running.
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1169] - connected to Connector server (127.0.0.1 : 4006)
+2026-12-12 20:13:27,704 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/MessengerInLogin.cpp :    78] - connected to Messenger server (127.0.0.1 : 4112)
+2026-12-12 20:13:27,704 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
+2026-12-12 20:13:27,704 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
+2026-12-12 20:13:31,244 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:13:37,704 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:13:47,705 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:13:57,705 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:14:01,899 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:14:01,900 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
+2026-12-12 20:14:01,900 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
+2026-12-12 20:14:01,900 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000002 : reason : Login Failed
+2026-12-12 20:14:01,900 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-12 20:14:03,915 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000004 : reason : Login Failed
+2026-12-12 20:14:03,915 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-12 20:14:05,931 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_index' in 'SELECT'] query[select a_index, a_idname, a_passwd, a_gametype, a_specialsw, a_special from bg_user where a_idname='test' and a_passwd='1234' and a_gametype = 'LC' ]
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/LoginServer/Descriptor.cpp :  1081] - LOGIN Failed / id[test]
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000005 : reason : Login Failed
+2026-12-12 20:14:05,931 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-12 20:14:07,706 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:14:07,955 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000006
+2026-12-12 20:14:17,706 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 20:14:22,955 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   626] - bnf read time out - ip : 127.0.0.1 : unique id : 0000000006
+2026-12-12 20:14:22,955 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000006
 == LoginServer stdout
 == connections
