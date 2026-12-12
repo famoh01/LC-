@@ -170,14 +170,24 @@ jobs:
             eval $(xdotool getwindowgeometry --shell "$WID")
             echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
             click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
-            click 475 637; xdotool windowfocus --sync "$WID"; xdotool type --delay 200 'test'; sleep 2; shot login010
-            xdotool windowfocus --sync "$WID"; xvkbd -text 'test' 2>/dev/null; sleep 2; shot login011
-            click 475 715; xdotool windowfocus --sync "$WID"; xdotool type --delay 200 '1234'; sleep 2; shot login020
+            echo "== input windows" >> "$R/windows.txt"
+            xdotool search --onlyvisible --class '.*' >> "$R/windows.txt" 2>/dev/null
+            click 475 637; sleep 1
+            xdotool windowactivate --sync "$WID" 2>/dev/null; echo "active=$(xdotool getactivewindow)" >> "$R/windows.txt"
+            xdotool key --clearmodifiers t; sleep 1; shot login005
+            xdotool type --delay 250 'test'; sleep 2; shot login010
+            xvkbd -text 'test' -window "$WID" 2>/dev/null; sleep 2; shot login011
+            click 475 715; sleep 1; xdotool type --delay 250 '1234'; sleep 2; shot login020
             for r in 1 2 3; do
               click 432 935; sleep 15; shot "press$r"
             done
             for i in $(seq 1 10); do sleep 12; shot "wait$i"; done
           fi
+          { echo '== luncher.dat'; od -c luncher.dat | head -20
+            echo '== lccnct.dta'; od -c lccnct.dta | head -10
+            echo '== sl.dta'; od -c sl.dta | head -6
+            echo '== strings luncher'; strings -n 3 luncher.dat | head -20
+          } > "$R/dat.txt" 2>&1
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
           tail -5 /tmp/client.log
@@ -189,7 +199,7 @@ jobs:
           git config user.name 'ci-observer'
           mkdir -p diag
           for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1100x "diag/fp-$(basename "$f")"; done
-          for n in windows net; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
+          for n in windows net dat; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
           cp /tmp/client.log diag/fp-client.log 2>/dev/null
           cp /tmp/sldta.txt diag/fp-sldta.txt 2>/dev/null
           cp /tmp/check.log diag/fp-check.log 2>/dev/null
