@@ -140,7 +140,8 @@ jobs:
         run: |
           set +e
           mkdir -p report
-          ( ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=20 -p 443 -R0:localhost:4001 tcp@a.pinggy.io > /tmp/pinggy.log 2>&1 & )
+          nohup setsid ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -p 443 -R0:localhost:4001 tcp@a.pinggy.io > /tmp/pinggy.log 2>&1 < /dev/null &
+          sleep 5; pgrep -af "ssh .*pinggy" || echo "ssh not running"
           for i in $(seq 1 40); do grep -q 'tcp://' /tmp/pinggy.log && break; sleep 2; done
           cat /tmp/pinggy.log
           ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pinggy.log | head -1 | sed 's|tcp://||')
