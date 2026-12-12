@@ -1,0 +1,44 @@
+name: show-server-docs
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/show-server-docs.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Dump scripts and docs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg
+          P=pkg/LastChaos_TH2018_SERVER
+          {
+            echo "=== start_all.sh"; cat $P/start_all.sh
+            echo "=== set_ip.sh"; cat $P/set_ip.sh
+            echo "=== check.sh"; head -40 $P/check.sh
+            echo "=== db/import_db.sh"; cat $P/db/import_db.sh
+            echo "=== README_TH.md"; head -60 $P/README_TH.md
+            echo "=== tree ServerRelease"; find $P/ServerRelease -maxdepth 2 | head -40
+            echo "=== cfg files"; find $P -maxdepth 3 -name '*.ini' -o -maxdepth 3 -name '*.conf' -o -maxdepth 3 -name '*.cfg' | head -20
+          } > ../server-docs.txt 2>&1
+          cd ..
+          mkdir -p diag && cp server-docs.txt diag/server-docs.txt
+          wc -l diag/server-docs.txt
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if ! git diff --cached --quiet; then git commit -m 'chore(diag): server docs [skip ci]'; git pull --rebase origin arena/8225a827-lc; git push origin HEAD:arena/8225a827-lc; fi
