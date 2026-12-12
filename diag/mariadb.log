@@ -1,0 +1,3 @@
+2026-12-12  9:27:16 0 [Warning] Can't create test file '/tmp/mdb/ip-10-0-131-120.lower-test' (Errcode: 13 "Permission denied")
+mariadbd: Cannot change uid/gid (errno: 1)
+2026-12-12  9:27:16 0 [ERROR] Aborting

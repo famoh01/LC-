@@ -1,0 +1,34 @@
+Installing MariaDB/MySQL system tables in '/tmp/mdb' ...
+2026-12-12  9:27:16 0 [Warning] Can't create test file '/tmp/mdb/ip-10-0-131-120.lower-test' (Errcode: 13 "Permission denied")
+/usr/sbin/mariadbd: Cannot change uid/gid (errno: 1)
+2026-12-12  9:27:16 0 [ERROR] Aborting
+
+Installation of system tables failed!  Examine the logs in
+/tmp/mdb for more information.
+
+The problem could be conflicting information in an external
+my.cnf files. You can ignore these by doing:
+
+    shell> /usr/bin/mariadb-install-db --defaults-file=~/.my.cnf
+
+You can also try to start the mariadbd daemon with:
+
+    shell> /usr/sbin/mariadbd --skip-grant-tables --general-log &
+
+and use the command line tool /usr/bin/mariadb
+to connect to the mysql database and look at the grant tables:
+
+    shell> /usr/bin/mariadb -u root mysql
+    MariaDB> show tables;
+
+Try '/usr/sbin/mariadbd --help' if you have problems with paths.  Using
+--general-log gives you a log in /tmp/mdb that may be helpful.
+
+The latest information about mariadb-install-db is available at
+https://mariadb.com/kb/en/installing-system-tables-mysql_install_db
+You can find the latest source at https://downloads.mariadb.org and
+the MariaDB discuss email list at https://lists.mariadb.org/postorius/lists/discuss.lists.mariadb.org/
+
+Please check all of the above before submitting a bug report
+at https://mariadb.org/jira
+
