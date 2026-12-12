@@ -1,0 +1,19 @@
+== processes
+   3369 Messenger
+   3382 Helper
+   3392 SubHelper
+   3408 Connector
+   3420 LoginServer
+== ports
+LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3392,fd=8))                    
+LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3408,fd=8))                    
+LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3420,fd=4))                  
+LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3382,fd=7))                       
+LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3369,fd=6))                    
+== gameserver stdout
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+Load setting file....

@@ -1,0 +1,57 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+start Messenger/Messenger
+start Helper/Helper
+start SubHelper/SubHelper
+start Connector/Connector
+start Login/LoginServer
+start Gameserver/GameServer
+---- ตรวจสถานะ ----
+== โปรเซส ==
+   3369 Messenger       ./Messenger
+   3382 Helper          ./Helper
+   3392 SubHelper       ./SubHelper
+   3408 Connector       ./Connector
+   3420 LoginServer     ./LoginServer
+== พอร์ตที่ฟัง ==
+tcp   LISTEN 0      4096              127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3392,fd=8))                    
+tcp   LISTEN 0      4096              127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3408,fd=8))                    
+tcp   LISTEN 0      4096              127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3420,fd=4))                  
+tcp   LISTEN 0      4096              127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3382,fd=7))                       
+tcp   LISTEN 0      4096              127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3369,fd=6))                    
+== log ล่าสุด ==
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+Load setting file....
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Login/LogFiles/LoginServer.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Connector/LogFiles/Connector.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Helper/LogFiles/Helper.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Messenger/LogFiles/Messenger.stdout.log
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
