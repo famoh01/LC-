@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212122851
+Start time: 20261212124913
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\6087fe78-92c6-4e3a-9244-363bfb20f01b.ps1'
-Process ID: 7880
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\3d2baea2-2cd7-4cd7-a677-83a368c606cb.ps1'
+Process ID: 2540
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,70 +17,14 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel cmklb-20-64-24-244.run.pinggy-free.link:42839 -> 172.235.48.89:42839
-server reachable: True (172.235.48.89:42839)
-
-    Directory: D:\a\LC-\LC-
-
-Mode                 LastWriteTime         Length Name
-----                 -------------         ------ ----
-d----          12/12/2026 12:27 PM                .github
-d----          12/12/2026 12:27 PM                client
-d----          12/12/2026 12:27 PM                diag
-d----          12/12/2026 12:28 PM                dl
-d----          12/12/2026 12:27 PM                docs
-d----          12/12/2026 12:27 PM                ecc_fixed
-d----          12/12/2026 12:27 PM                game
-d----          12/12/2026 12:27 PM                google_drive
-d----          12/12/2026 12:27 PM                launcher
-d----          12/12/2026 12:27 PM                packaging
-d----          12/12/2026 12:28 PM                report
-d----          12/12/2026 12:27 PM                server
-d----          12/12/2026 12:27 PM                server_sql
-d----          12/12/2026 12:27 PM                tools
--a---          12/12/2026 12:27 PM            161 .gitignore
--a---          12/12/2026 12:27 PM          12857 DOWNLOAD_TH.md
--a---          12/12/2026 12:27 PM           6730 PLAY-2018.md
--a---          12/12/2026 12:27 PM           4503 README_TH.md
--a---          12/12/2026 12:27 PM              7 README.md
-
-    Directory: D:\a\LC-\LC-\.github
-
-Mode                 LastWriteTime         Length Name
-----                 -------------         ------ ----
-d----          12/12/2026 12:27 PM                workflows
-
-    Directory: D:\a\LC-\LC-\.github\workflows
-
-Mode                 LastWriteTime         Length Name
-----                 -------------         ------ ----
--a---          12/12/2026 12:27 PM           3779 analyze-client-crash.yml
--a---          12/12/2026 12:27 PM          12233 arg-hunt-official.yml
--a---          12/12/2026 12:27 PM           6483 build-client-ready-pack.yml
--a---          12/12/2026 12:27 PM           4085 build-client.yml
--a---          12/12/2026 12:27 PM           8151 build-cwebpage-and-verify-start.yml
--a---          12/12/2026 12:27 PM          45273 build-fullpack-and-test.yml
--a---          12/12/2026 12:27 PM           3002 build-itemall.yml
--a---          12/12/2026 12:27 PM           1494 build-launcher.yml
--a---          12/12/2026 12:27 PM           2829 build-owner-client.yml
--a---          12/12/2026 12:27 PM          18694 build-playable-server.yml
--a---          12/12/2026 12:27 PM           4337 build-server.yml
--a---          12/12/2026 12:27 PM          15535 bundle-artifacts.yml
--a---          12/12/2026 12:27 PM           7991 cdb-login.yml
--a---          12/12/2026 12:27 PM           4914 check-full-th-client.yml
--a---          12/12/2026 12:27 PM           3999 check-v3-compat.yml
--a---          12/12/2026 12:27 PM           8512 client-original-binaries.yml
--a---          12/12/2026 12:27 PM           7556 client-stdout.yml
--a---          12/12/2026 12:27 PM           2217 client-tree.yml
--a---          12/12/2026 12:27 PM           1367 compare-th-test-binaries.yml
--a---          12/12/2026 12:27 PM           2623 compare-user-data.yml
-FAILED: Nksp.exe not found
-at <ScriptBlock>, D:\a\_temp\6087fe78-92c6-4e3a-9244-363bfb20f01b.ps1: line 19
-at <ScriptBlock>, <No file>: line 1
-::error title=wire::Nksp.exe not found
-PS>$global:?
-False
+tunnel gtoen-172-208-13-85.run.pinggy-free.link:43983 -> 173.255.212.128:43983
+server reachable: True (173.255.212.128:43983)
+title='Asiasoft (Window 800x600)' pid=2580
+===== click login round 1 =====
+===== click login round 2 =====
+===== click login round 3 =====
+===== click login round 4 =====
 **********************
 PowerShell transcript end
-End time: 20261212122901
+End time: 20261212125241
 **********************
