@@ -27,7 +27,8 @@ jobs:
             || { grep -aE "^E:" /tmp/apt.log | head; }
           # GameServer was built against libjsoncpp soname 25; Ubuntu 24.04 ships 26
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25 || true
-          ls -l /usr/lib/x86_64-linux-gnu/libjsoncpp* | head
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0 || true
+          ls -l /usr/lib/x86_64-linux-gnu/libjsoncpp* /usr/lib/x86_64-linux-gnu/libboost_thread* | head
           wine --version || true
 
       - name: Install the server and its databases
@@ -70,8 +71,10 @@ jobs:
 
       - name: Run the client under Wine and take screenshots
         run: |
-          set +e
           mkdir -p report
+          exec > >(tee -a report/step.log) 2>&1
+          set +e -x
+          trap 'echo "STEP EXIT $?"; ss -tnp 2>/dev/null | head -20; free -m' EXIT
           export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all
           Xvfb :99 -screen 0 1024x768x24 > /tmp/xvfb.log 2>&1 &
           sleep 3
@@ -122,7 +125,7 @@ jobs:
           git config user.name 'ci-observer'
           mkdir -p diag
           for f in report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1200x "diag/wine-$(basename "$f")"; done
-          cp report/windows.txt report/net.txt diag/ 2>/dev/null || true
+          cp report/windows.txt report/net.txt report/step.log diag/ 2>/dev/null || true
           cp /tmp/check.log diag/wine-check.log 2>/dev/null || true
           cp /tmp/start.log diag/wine-start.log 2>/dev/null || true
           cp /tmp/ldd.txt diag/wine-ldd.txt 2>/dev/null || true
