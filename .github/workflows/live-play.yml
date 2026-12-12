@@ -111,6 +111,8 @@ jobs:
         shell: pwsh
         timeout-minutes: 40
         run: |
+          $ErrorActionPreference = 'Stop'
+          trap { Write-Host "FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; echo "::error title=wire::$($_.Exception.Message)"; exit 1 }
           Start-Transcript -Path report/live.log -Force | Out-Null
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
