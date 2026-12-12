@@ -1,0 +1,22 @@
+== processes
+   3473 Messenger
+   3485 Helper
+   3496 SubHelper
+   3509 Connector
+   3521 LoginServer
+   3535 GameServer
+== ports
+LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3485,fd=8))                      
+LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3509,fd=9))                   
+LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3521,fd=5))                 
+LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3496,fd=9))                   
+LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3473,fd=7))                   
+LISTEN 0      4096       127.0.0.1:4101       0.0.0.0:*    users:(("GameServer",pid=3535,fd=22))                 
+== GameServer stdout
+== GameServer log file
+total 224
+drwxr-xr-x 2 runner runner   4096 Dec 12 10:11 .
+drwxr-xr-x 4 runner runner   4096 Dec 12 10:11 ..
+-rw-r--r-- 1 root   root        0 Dec 12 10:11 GameServer.stdout.log
+-rw-r--r-- 1 root   root   219329 Dec 12 10:11 Gameserver_1_1.log
+== Login log
