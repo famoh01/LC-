@@ -198,8 +198,21 @@ jobs:
           sleep 8; shot login000
           if [ -n "$WID" ]; then
             xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 1024 768; sleep 2
-            ( wine "$GITHUB_WORKSPACE/ahk/AutoHotkeyU32.exe" "$GITHUB_WORKSPACE/ahk/login.ahk" > /tmp/ahk.log 2>&1 & )
-            for i in $(seq 1 14); do sleep 10; shot "step$i"; done
+            eval $(xdotool getwindowgeometry --shell "$WID")
+            echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
+            click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
+            shot win_ready
+            click 477 637; sleep 1
+            xdotool windowfocus --sync "$WID"
+            xdotool type --window "$WID" --clearmodifiers 'test'; sleep 2; shot key_send_a
+            xdotool key --window "$WID" t e s t; sleep 2; shot key_send_b
+            xdotool type --delay 150 'test'; sleep 2; shot key_xtest
+            xdotool key --clearmodifiers t e s t; sleep 2; shot key_key
+            xdotool key --clearmodifiers Tab; sleep 1
+            xdotool type --delay 150 '1234'; sleep 2; shot key_pw
+            click 432 935; sleep 20; shot login_a
+            click 432 935; sleep 20; shot login_b
+            sleep 20; shot login_c
           fi
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
