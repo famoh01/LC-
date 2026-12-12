@@ -1,0 +1,199 @@
+name: full-play
+# เซิร์ฟเวอร์ครบ 6 ตัว + ไคลเอนต์จริงใต้ Wine/Xvfb บนเครื่องเดียว แล้วถ่ายภาพหน้าจอในเกม
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/full-play.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client > /tmp/apt.log 2>&1 || tail -3 /tmp/apt.log
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          echo "P=$(pwd)/pkg/LastChaos_TH2018_SERVER" >> $GITHUB_ENV
+      - name: Start MariaDB with case-insensitive table names
+        run: |
+          set +e
+          sudo systemctl stop mariadb 2>/dev/null
+          sudo service mariadb stop 2>/dev/null
+          sudo pkill -f mariadbd 2>/dev/null
+          sleep 3
+          sudo mkdir -p /etc/apparmor.d/disable
+          sudo ln -sf /etc/apparmor.d/usr.sbin.mariadbd /etc/apparmor.d/disable/ 2>/dev/null
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mariadbd 2>/dev/null
+          printf '[mysqld]\nlower_case_table_names=1\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc.cnf
+          sudo find /var/lib/mysql -mindepth 1 -delete 2>/dev/null
+          sudo mkdir -p /var/lib/mysql /run/mysqld
+          sudo chown -R mysql:mysql /var/lib/mysql /run/mysqld
+          sudo mariadb-install-db --user=mysql --datadir=/var/lib/mysql --auth-root-authentication-method=normal > /tmp/installdb.log 2>&1
+          echo "install rc=$?"; tail -3 /tmp/installdb.log
+          sudo service mariadb start 2>/dev/null || sudo systemctl start mariadb
+          for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          sudo mysqladmin ping
+          sudo mysql -e "select @@lower_case_table_names, @@datadir"
+
+      - name: Import databases
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          mkdir -p "$R"
+          echo "step start $(date)" > "$R/import.txt"
+          cd "$P/db" || { echo "no dbdir P=$P" >> "$R/import.txt"; exit 0; }
+          ls -la >> "$R/import.txt"
+          timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1
+          echo "import rc=$? $(date)" >> "$R/import.txt"
+          tail -20 /tmp/import.log >> "$R/import.txt"
+          sudo mysql -N -e "show databases" >> "$R/import.txt" 2>&1
+          sudo mysql -N -e "show tables" lc_db 2>&1 | head -5 >> "$R/import.txt"
+          cat "$R/import.txt"
+
+      - name: Create case aliases for every table the binary asks for
+        run: |
+          set +e
+          strings -n 3 "$P/ServerRelease/Gameserver/GameServer" | grep -E '^t_[A-Za-z0-9_]+$' | sort -u > /tmp/want.txt
+          wc -l < /tmp/want.txt
+          sudo mysql -N -e "select table_schema, table_name from information_schema.tables where table_schema in ('lc_db','lc_data','lc_auth')" > /tmp/have.txt
+          : > /tmp/alias.sql
+          while read -r w; do
+            lw=$(echo "$w" | tr 'A-Z' 'a-z')
+            [ "$w" = "$lw" ] && continue
+            db=$(grep -iE "	$lw$" /tmp/have.txt | head -1 | cut -f1)
+            [ -z "$db" ] && continue
+            grep -qE "	$w$" /tmp/have.txt && continue
+            echo "CREATE OR REPLACE VIEW \`$w\` AS SELECT * FROM \`$lw\`;" >> /tmp/alias.sql
+          done < /tmp/want.txt
+          wc -l < /tmp/alias.sql
+          head -20 /tmp/alias.sql
+          for db in lc_db lc_data lc_auth; do sudo mysql "$db" < /tmp/alias.sql; done
+          sudo mysql -N -e "select table_name from information_schema.tables where table_schema='lc_db' and table_name like 't_cashItem%'"
+          cp /tmp/alias.sql /tmp/want.txt "$GITHUB_WORKSPACE/report/" 2>/dev/null
+
+      - name: Start all servers
+        run: |
+          set +e
+          mkdir -p report
+          cd "$P/ServerRelease"
+          for d in */; do [ -f "$d/log.xml" ] && sudo sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; done
+          sudo cp -f Gameserver/log.xml ./log.xml 2>/dev/null
+          head -3 ./log.xml
+          true <<'XML'
+          <log4j:configuration xmlns:log4j="http://jakarta.apache.org/log4j/">
+            <appender name="CONSOLE" class="org.apache.log4j.ConsoleAppender">
+              <layout class="org.apache.log4j.PatternLayout">
+                <param name="ConversionPattern" value="%d %-5p [%c %L] - %m%n"/>
+              </layout>
+            </appender>
+            <root><level value="debug"/><appender-ref ref="CONSOLE"/></root>
+          </log4j:configuration>
+          XML
+          head -3 ./log.xml
+          cd "$P"
+          sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
+          sleep 30
+          sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null
+          {
+            echo '== processes'; ps -eo pid,comm | grep -E 'LoginServer|Messenger|Connector|Helper|GameServer'
+            echo '== ports'; sudo ss -lntp | grep -E '4001|4112|4006|3000|50401|4101|4102|7000'
+            echo '== GameServer stdout'; tail -12 "$P/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log" 2>/dev/null
+            echo '== GameServer log file'; tail -40 "$P/ServerRelease/Gameserver/LogFiles/GameServer.log" 2>/dev/null
+            ls -la "$P/ServerRelease/Gameserver/LogFiles"
+            echo '== Login log'; tail -20 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null
+          } > "$GITHUB_WORKSPACE/report/up.txt" 2>&1
+          cat "$GITHUB_WORKSPACE/report/up.txt"
+
+      - name: Install Wine and X tooling
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick fonts-tlwg-garuda > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
+          wine --version
+      - name: Fetch the client and point it at this box
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p c && cd c
+          gh release download th2018-official-client-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d game
+          G="$(find game -name Nksp.exe | head -1 | xargs dirname)"
+          echo "G=$(pwd)/$G" >> $GITHUB_ENV
+          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$(pwd)/$G" > /tmp/sldta.txt 2>&1 || true
+          cat /tmp/sldta.txt; ls "$(pwd)/$G" | head -15
+      - name: Start Xvfb and wine
+        continue-on-error: true
+        run: |
+          export DISPLAY=:99
+          Xvfb :99 -screen 0 1024x768x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          export WINEPREFIX="$HOME/wp" WINEDEBUG=-all
+          mkdir -p "$WINEPREFIX"
+          timeout 240 wineboot -i > /tmp/wineboot.log 2>&1 || true
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 60 wine --version
+      - name: Launch the game client
+        continue-on-error: true
+        run: |
+          export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
+          mkdir -p "$GITHUB_WORKSPACE/report"
+          cd "$G" || exit 0
+          setsid nohup wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
+          sleep 40
+          { xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done; } > "$GITHUB_WORKSPACE/report/windows.txt"
+          cat "$GITHUB_WORKSPACE/report/windows.txt"
+          grep -avE "ALSA|snd_|pcm" /tmp/client.log | head -20
+      - name: Screenshot and drive the login
+        continue-on-error: true
+        run: |
+          export DISPLAY=:99
+          R="$GITHUB_WORKSPACE/report"
+          shot() { xwd -root -silent | convert xwd:- "$R/$1.jpg" 2>/dev/null || import -window root "$R/$1.jpg"; }
+          shot probe
+          WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1)
+          echo "WID=$WID" >> "$R/windows.txt"
+          if [ -z "$WID" ]; then WID=$(xdotool search --onlyvisible --name '.*' 2>/dev/null | tail -1); fi
+          if [ -n "$WID" ]; then
+            xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 800 600; sleep 2
+            eval $(xdotool getwindowgeometry --shell "$WID")
+            echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
+            click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
+            click 500 655; xdotool type --delay 100 'test'; sleep 1; shot typed_id
+            click 500 722; xdotool type --delay 100 '1234'; sleep 1; shot typed_pw
+            for r in 1 2 3; do
+              click 410 860; sleep 12; shot "login$r"
+            done
+            sleep 10; shot after_login
+            for i in $(seq 1 6); do sleep 10; shot "wait$i"; done
+          fi
+          { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
+          cat "$R/net.txt"
+      - name: Publish the run
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1200x "diag/fp-$(basename "$f")"; done
+          cp "$GITHUB_WORKSPACE"/report/*.txt diag/ 2>/dev/null || true
+          for n in windows net up import; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
+          cp /tmp/client.log diag/fp-client.log 2>/dev/null || true
+          cp /tmp/check.log diag/fp-check.log 2>/dev/null || true
+          ls diag | grep '^fp-' | head -20
+          git add -f diag
+          git commit -m 'chore(diag): full play run [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
