@@ -1,7 +1,7 @@
 Installing MariaDB/MySQL system tables in '/var/lib/mysql' ...
-2026-12-12  9:32:46 0 [Warning] Can't create test file '/var/lib/mysql/runnervm5g69j.lower-test' (Errcode: 13 "Permission denied")
+2026-12-12 10:04:47 0 [Warning] Can't create test file '/var/lib/mysql/runnervm5g69j.lower-test' (Errcode: 13 "Permission denied")
 /usr/sbin/mariadbd: Can't change dir to '/var/lib/mysql/' (Errcode: 13 "Permission denied")
-2026-12-12  9:32:46 0 [ERROR] Aborting
+2026-12-12 10:04:47 0 [ERROR] Aborting
 
 Installation of system tables failed!  Examine the logs in
 /var/lib/mysql for more information.

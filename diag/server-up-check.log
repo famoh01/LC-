@@ -1,50 +1,52 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
 == โปรเซส ==
-   3310 Messenger       ./Messenger
-   3322 Helper          ./Helper
-   3332 SubHelper       ./SubHelper
-   3346 Connector       ./Connector
-   3358 LoginServer     ./LoginServer
+   3490 Messenger       ./Messenger
+   3501 Helper          ./Helper
+   3512 SubHelper       ./SubHelper
+   3525 Connector       ./Connector
+   3536 LoginServer     ./LoginServer
+   3553 GameServer      ./GameServer
 == พอร์ตที่ฟัง ==
-tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3322,fd=7))                       
-tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3358,fd=4))                  
-tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3346,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3332,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3310,fd=6))                    
+tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3512,fd=9))                    
+tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3501,fd=8))                       
+tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3536,fd=5))                  
+tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3525,fd=9))                    
+tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3490,fd=7))                    
+tcp   LISTEN 0      4096         127.0.0.1:4101       0.0.0.0:*    users:(("GameServer",pid=3553,fd=22))                  
 == log ล่าสุด ==
---- ./ServerRelease/Connector/LogFiles/Connector.stdout.log
-2026-12-12 09:59:00,232 DEBUG [root 83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 8888 : unique id : 0000000021
-2026-12-12 09:59:00,232 ERROR [root 448] - bnf connect failed - ip :  : unique id : 0000000021 : reason : Connection refused
-2026-12-12 09:59:00,232 INFO  [root 681] - bnf closed - ip :  : unique id : 0000000021
-2026-12-12 09:59:00,232 INFO  [root 366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
-2026-12-12 09:59:00,232 INFO  [root 39] - bnf - create timer. handle: 2000014, start_msec: 2000, period_msec: 2000
---- ./ServerRelease/Helper/LogFiles/Helper.stdout.log
-2026-12-12 09:58:20,219 INFO  [root 235] - bnf - start worker therad.
-2026-12-12 09:58:20,219 INFO  [root 235] - bnf - start worker therad.
-2026-12-12 09:58:20,219 INFO  [root 238] - bnf - running.
-2026-12-12 09:59:00,219 INFO  [root 145] - query : query[INSERT INTO t_syndicate_jewel_point VALUES(0, 0, 0, 0),(1, 0, 0, 0),(2, 0, 0, 0),(3, 0, 0, 0)]
-2026-12-12 09:59:00,219 INFO  [root 146] - RVR System Save. K_Jewel_Point : 0, K_UserCount : 0, D_Jewel_Point : 0, D_UserCount : 0
---- ./ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
-
-2026-12-12 09:58:28,232 INFO  [root 94] - MYSQL CLIENT VERSION : 10.11.14-MariaDB
-2026-12-12 09:58:28,234 ERROR [root 42] - query error (mysql_real_query) : error[Table 'lc_db.t_cashItemdate' doesn't exist] query[SELECT a_mempos_new, a_charslot0_new, a_charslot1_new, a_stashext_new FROM t_cashItemdate LIMIT 1]
-2026-12-12 09:58:28,234 INFO  [root 148] - Error: Character DB Check: Not Found t_cashItemdate.a_xxx_new! > 
-2026-12-12 09:58:28,234 INFO  [root 76] - Cannot Connect DB!!
---- ./ServerRelease/Messenger/LogFiles/Messenger.stdout.log
-2026-12-12 09:58:22,724 INFO  [root 105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000001
-2026-12-12 09:58:22,724 INFO  [root 136] - CLIENT CONNECTED... IP[127.0.0.1]
-2026-12-12 09:58:26,229 INFO  [root 136] - CLIENT CONNECTED... IP[127.0.0.1]
-2026-12-12 09:58:26,229 INFO  [root 105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
-2026-12-12 09:58:26,230 INFO  [root 114] - CONNECTED 127.0.0.1 600 999 0 0
---- ./ServerRelease/Login/LogFiles/LoginServer.stdout.log
-2026-12-12 09:58:26,229 INFO  [root 429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000003
-2026-12-12 09:58:26,229 INFO  [root 235] - bnf - start worker therad.
-2026-12-12 09:58:26,229 INFO  [root 238] - bnf - running.
-2026-12-12 09:58:26,230 INFO  [root 1169] - connected to Connector server (127.0.0.1 : 4006)
-2026-12-12 09:58:26,230 INFO  [root 78] - connected to Messenger server (127.0.0.1 : 4112)
---- ./ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
-2026-12-12 09:58:22,724 INFO  [root 235] - bnf - start worker therad.
-2026-12-12 09:58:22,724 INFO  [root 238] - bnf - running.
-2026-12-12 09:58:22,725 INFO  [root 98] - %%%%% connected to Messenger server (127.0.0.1 : 4112) %%%%%
+--- ./ServerRelease/Connector/LogFiles/Connector_1.log
+2026-12-12 10:05:38,471 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 8888 : unique id : 0000000022
+2026-12-12 10:05:38,471 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   448] - bnf connect failed - ip :  : unique id : 0000000022 : reason : Connection refused
+2026-12-12 10:05:38,472 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip :  : unique id : 0000000022
+2026-12-12 10:05:38,472 INFO  [/home/runner/work/LC-/LC-/src/Connector/BillingClient_TLD.cpp :   366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
+2026-12-12 10:05:38,472 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 2000014, start_msec: 2000, period_msec: 2000
+--- ./ServerRelease/Login/LogFiles/Login.log
+2026-12-12 10:05:04,470 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
+2026-12-12 10:05:08,647 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 10:05:14,470 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 10:05:24,470 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-12 10:05:34,471 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+--- ./ServerRelease/Gameserver/LogFiles/Gameserver_1_1.log
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - RECOMMEND SERVER > -1 : BY : 0
+2026-12-12 10:05:09,647 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE NPC REGEN > ZONE : 7
+2026-12-12 10:05:09,647 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE NPC REGEN > ZONE : 4 : 387
+2026-12-12 10:05:09,647 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE NPC REGEN > ZONE : 4 : 468
+2026-12-12 10:05:09,647 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE SHOP REGEN > ZONE : 4 : SHOP : นายทหารประจำปราส� : 369.0000 : 2667.5000
+--- ./ServerRelease/SubHelper/LogFiles/SubHelper_1.log
+2026-12-12 10:05:00,975 INFO  [/home/runner/work/LC-/LC-/src/SubHelper/MessengerInSubHelper.cpp :    98] - %%%%% connected to Messenger server (127.0.0.1 : 4112) %%%%%
 
 
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000001
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/SubHelper/Log.cpp :    86] - CONNECTED > 127.0.0.1 : 600 : 1 : 1 : 41
+--- ./ServerRelease/Messenger/LogFiles/Messenger.log
+2026-12-12 10:05:04,469 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-12 10:05:04,469 INFO  [/home/runner/work/LC-/LC-/src/Messenger/Descriptor.cpp :   114] - CONNECTED 127.0.0.1 600 999 0 0
+2026-12-12 10:05:08,646 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-12 10:05:08,646 INFO  [/home/runner/work/LC-/LC-/src/Messenger/Server.cpp :   136] - CLIENT CONNECTED... IP[127.0.0.1]
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/Messenger/Descriptor.cpp :   114] - CONNECTED 127.0.0.1 600 1 1 41
+--- ./ServerRelease/Helper/LogFiles/Helper_1.log
+2026-12-12 10:05:00,459 INFO  [/home/runner/work/LC-/LC-/src/Helper/Syndicate.cpp :   145] - query : query[INSERT INTO t_syndicate_jewel_point VALUES(0, 0, 0, 0),(1, 0, 0, 0),(2, 0, 0, 0),(3, 0, 0, 0)]
+2026-12-12 10:05:00,459 INFO  [/home/runner/work/LC-/LC-/src/Helper/Syndicate.cpp :   146] - RVR System Save. K_Jewel_Point : 0, K_UserCount : 0, D_Jewel_Point : 0, D_UserCount : 0
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/Helper/Server.cpp :  1203] - CLIENT CONNECTED... IP[127.0.0.1]
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000001
+2026-12-12 10:05:08,647 INFO  [/home/runner/work/LC-/LC-/src/Helper/Log.cpp :    86] - CONNECTED > 127.0.0.1 : 600 : 1 : 1 : 41
