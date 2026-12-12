@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212020747
+Start time: 20261212021315
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\0c2fdff6-87c7-49de-b261-8048a112a59c.ps1'
-Process ID: 1992
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\21e70f3b-a245-40b7-a543-7bb1bd287ce5.ps1'
+Process ID: 2292
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,7 +17,7 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-pid=1880 title=''
+pid=1132 title='Asiasoft (Window 800x600)'
 ===== click login round 1 =====
   t=2s netstat:(none) conn=False
   t=4s netstat:(none) conn=False
@@ -30,40 +30,11 @@ pid=1880 title=''
   t=18s netstat:(none) conn=False
   t=20s netstat:(none) conn=False
 ===== click login round 2 =====
-  t=2s netstat:(none) conn=False
-  t=4s netstat:(none) conn=False
-  t=6s netstat:(none) conn=False
-  t=8s netstat:(none) conn=False
-  t=10s netstat:(none) conn=False
-  t=12s netstat:(none) conn=False
-  t=14s netstat:(none) conn=False
-  t=16s netstat:(none) conn=False
-  t=18s netstat:(none) conn=False
-  t=20s netstat:(none) conn=False
-===== click login round 3 =====
-  t=2s netstat:(none) conn=False
-  t=4s netstat:(none) conn=False
-  t=6s netstat:(none) conn=False
-  t=8s netstat:(none) conn=False
-  t=10s netstat:(none) conn=False
-  t=12s netstat:(none) conn=False
-  t=14s netstat:(none) conn=False
-  t=16s netstat:(none) conn=False
-  t=18s netstat:(none) conn=False
-  t=20s netstat:(none) conn=False
-===== click login round 4 =====
-  t=2s netstat:(none) conn=False
-  t=4s netstat:(none) conn=False
-  t=6s netstat:(none) conn=False
-  t=8s netstat:(none) conn=False
-  t=10s netstat:(none) conn=False
-  t=12s netstat:(none) conn=False
-  t=14s netstat:(none) conn=False
-  t=16s netstat:(none) conn=False
-  t=18s netstat:(none) conn=False
-  t=20s netstat:(none) conn=False
+  t=2s TCP    10.1.0.10:55909        14.63.127.144:3001     SYN_SENT        1132 conn=True
+  t=2s TCP    172.28.32.1:55908      103.4.158.227:50100    ESTABLISHED     1132 conn=True
 LSN LISTENING 50100
+LSN CONNECT ('172.28.32.1', 55908) bytes=130 hex=81010000000100000000007294fbf78d7a286ca3917696a5166e3f7984a6563b257fa9abb4c803be2ade309d5f72822f0b1f45cf4e81e4d3660600810397257fef230a2ea8f912ba55f9e42a9e8516adb724959d3d443a43738481665f72822f0b1f45cf4e81e4d3660600815f72822f0b1f45cf4e81e4d3660600810000298aef12
 **********************
 PowerShell transcript end
-End time: 20261212021046
+End time: 20261212021414
 **********************
