@@ -1,7 +1,7 @@
-port 4001: connect failed [Errno 111] Connection refused
-port 4112: connect failed [Errno 111] Connection refused
+port 4001: sent 130B got 18B hex=01814798de7c000000000002011fd5ca2e4b
+port 4112: io error timed out
 port 4102: connect failed [Errno 111] Connection refused
 port 4101: connect failed [Errno 111] Connection refused
-port 50401: connect failed [Errno 111] Connection refused
-port 3000: connect failed [Errno 111] Connection refused
-port 4006: connect failed [Errno 111] Connection refused
+port 50401: io error timed out
+port 3000: io error timed out
+port 4006: io error timed out

@@ -1,0 +1,7 @@
+== Login/LoginServer
+== Messenger/Messenger
+== Helper/Helper
+== SubHelper/SubHelper
+== Connector/Connector
+== Gameserver/GameServer
+	libjsoncpp.so.25 => not found

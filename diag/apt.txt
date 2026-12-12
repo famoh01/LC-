@@ -1,0 +1,19 @@
+== apt-cache search log4cxx
+liblog4cxx-dev - Logging library for C++ (development files)
+liblog4cxx-doc - Documentation for log4cxx
+liblog4cxx15 - Logging library for C++
+libtntnet-dev - Tntnet library development headers
+libtntnet13t64 - Tntnet libraries
+tntnet - modular, multithreaded web application server for C++
+tntnet-demos - demo web applications for Tntnet
+tntnet-doc - documentation for Tntnet
+== apt-cache search jsoncpp
+libjsoncpp-dev - library for reading and writing JSON for C++ (devel files)
+libjsoncpp-doc - API documentation for libjsoncpp-dev
+libjsoncpp26 - library for reading and writing JSON for C++
+== apt-cache search boost-thread
+libboost-thread1.90.0 - portable C++ multi-threading
+libboost-thread-dev - portable C++ multi-threading (default version)
+libboost-thread1.83-dev - portable C++ multi-threading
+libboost-thread1.83.0 - portable C++ multi-threading
+libboost-thread1.88-dev - portable C++ multi-threading
