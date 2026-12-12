@@ -154,6 +154,7 @@ jobs:
           $w = $right - $left; $ht = $bottom - $top
           $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
           $acc = & $pt 0.50 0.655
+          $pw = & $pt 0.50 0.722
           $btn = & $pt 0.41 0.86
           function Shot([string]$name) {
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -171,7 +172,8 @@ jobs:
           [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 400
           [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
           Start-Sleep -Milliseconds 300
-          [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 200
+          [WinInput]::Click($pw[0], $pw[1]); Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait('^a')
           [System.Windows.Forms.SendKeys]::SendWait('1234')
           Start-Sleep -Milliseconds 300
           for ($round = 1; $round -le 4; $round++) {
