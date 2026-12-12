@@ -1,0 +1,43 @@
+name: probe-env
+# ตรวจว่า runner มี WSL2 / Docker / SQL Express ให้ใช้รันเซิร์ฟเวอร์ Linux ได้หรือไม่
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/probe-env.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - name: Probe
+        shell: pwsh
+        run: |
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($cmd in @('wsl --status', 'wsl -l -v', 'docker version', 'Get-Command wsl | Select-Object -ExpandProperty Source')) {
+            $out.Add("=== $cmd")
+            try { $out.Add((Invoke-Expression $cmd 2>&1 | Out-String)) } catch { $out.Add("ERR $($_.Exception.Message)") }
+          }
+          $f = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -ErrorAction SilentlyContinue
+          $out.Add("WSL feature: $($f.State)")
+          $v = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -ErrorAction SilentlyContinue
+          $out.Add("VMPlatform: $($v.State)")
+          $out.Add("HyperV: $((Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All -ErrorAction SilentlyContinue).State)")
+          $out.Add("RAM GB: $([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1))")
+          $out.Add("CPU: $((Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors)")
+          $out.Add("choco: $((choco -v 2>&1 | Out-String))")
+          $out | Set-Content env-probe.txt -Encoding utf8
+          Get-Content env-probe.txt | ForEach-Object { Write-Host $_ }
+      - name: Publish
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Copy-Item env-probe.txt diag/env-probe.txt -Force
+          git add -f diag
+          if (!(git diff --cached --quiet)) { git commit -m 'chore(diag): env probe [skip ci]'; git pull --rebase origin arena/8225a827-lc; git push origin HEAD:arena/8225a827-lc }
