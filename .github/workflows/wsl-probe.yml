@@ -1,0 +1,38 @@
+name: wsl-probe
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/wsl-probe.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  t:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Can this runner host a Linux server?
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path report | Out-Null
+          $o = @()
+          $o += "wsl-status: " + (wsl --status 2>&1 | Out-String)
+          $o += "wsl-list: " + (wsl -l -v 2>&1 | Out-String)
+          $o += "feature: " + (dism /online /Get-FeatureInfo /FeatureName:Microsoft-Windows-Subsystem-Linux 2>&1 | Select-String -Pattern 'State|สถานะ' | Out-String)
+          $o += "vmplatform: " + (dism /online /Get-FeatureInfo /FeatureName:VirtualMachinePlatform 2>&1 | Select-String -Pattern 'State|สถานะ' | Out-String)
+          $o += "hv: " + ((Get-CimInstance -ClassName Win32_ComputerSystem).HypervisorPresent)
+          $o | Out-File -Encoding utf8 report/wsl.txt
+          $o
+      - name: Publish
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force -Path diag | Out-Null
+          Copy-Item report/wsl.txt diag/wsl.txt -Force
+          git add -f diag; git commit -m 'chore(diag): wsl probe [skip ci]' 2>$null
+          git push origin HEAD:arena/8225a827-lc 2>$null
