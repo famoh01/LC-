@@ -124,27 +124,37 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick fonts-tlwg-garuda > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
           wine --version
-      - name: Fetch the full client and point it at this box
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore the verified client tree from the Windows job cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: game
+          key: lc-client-181010-v2
+      - name: Locate the client root and write sl.dta
         run: |
           set +e
           mkdir -p c && cd c
-          gh release download th2018-full-client-server-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
-          unzip -q *.zip -d game
-          FR=$(find game -iname 'Standard.fnt' | head -1)
-          echo "font=$FR"
+          FR=$(find "$GITHUB_WORKSPACE/game" -iname 'Standard.fnt' 2>/dev/null | head -1)
+          if [ -z "$FR" ]; then
+            echo "cache had no client, downloading the official zip"
+            gh release download th2018-official-client-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber 2>/dev/null
+            unzip -q *.zip -d game2
+            FR=$(find game2 -iname 'Standard.fnt' | head -1)
+          fi
+          EXE=$(find "$GITHUB_WORKSPACE/game" "$GITHUB_WORKSPACE/c" -iname 'Nksp.exe' 2>/dev/null | head -1)
+          echo "font=$FR"; echo "exe=$EXE"
           if [ -n "$FR" ]; then
             ROOT="$(dirname "$(dirname "$FR")")"
           else
-            ROOT="$(dirname "$(dirname "$(find game -iname Nksp.exe | head -1)")")"
+            ROOT="$(dirname "$(dirname "$EXE")")"
           fi
-          echo "ROOT=$(pwd)/$ROOT" >> $GITHUB_ENV
-          { echo "font=$FR"; echo "root=$ROOT"; ls "$ROOT" | head -15; ls "$ROOT/payload" 2>/dev/null | head -10; } > /tmp/tree.txt
+          echo "ROOT=$ROOT" >> $GITHUB_ENV
+          { echo "font=$FR"; echo "exe=$EXE"; echo "root=$ROOT"; ls "$ROOT" | head -15; } > /tmp/tree.txt
           cat /tmp/tree.txt
-          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$(pwd)/$ROOT" > /tmp/sldta.txt 2>&1 || true
-          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$(pwd)/$ROOT/payload/Bin" >> /tmp/sldta.txt 2>&1 || true
+          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$ROOT" > /tmp/sldta.txt 2>&1 || true
+          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$ROOT/payload/Bin" >> /tmp/sldta.txt 2>&1 || true
           cat /tmp/sldta.txt
+          echo "EXE_REL=${EXE#$ROOT/}" >> $GITHUB_ENV
       - name: Start Xvfb and wine
         continue-on-error: true
         run: |
@@ -162,8 +172,8 @@ jobs:
           export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
           mkdir -p "$GITHUB_WORKSPACE/report"
           cd "$ROOT" || exit 0
-          ls payload/Bin/Nksp.exe
-          setsid nohup wine payload/Bin/Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
+          echo "exe rel=$EXE_REL"; ls -la "$ROOT/$EXE_REL"
+          setsid nohup wine "$ROOT/$EXE_REL" 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
           sleep 40
           { xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done; } > "$GITHUB_WORKSPACE/report/windows.txt"
           cat "$GITHUB_WORKSPACE/report/windows.txt"
