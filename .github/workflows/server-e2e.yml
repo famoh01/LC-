@@ -1,0 +1,80 @@
+name: server-e2e
+# ยกเซิร์ฟเวอร์ LC2018 (Linux + MariaDB) ขึ้นบน runner แล้วลองส่งแพ็กเก็ต login ที่ดักได้จากไคลเอนต์จริง
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/server-e2e.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Download and unpack the server
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg
+          chmod -R +x pkg/LastChaos_TH2018_SERVER || true
+          echo "P=$(pwd)/pkg/LastChaos_TH2018_SERVER" >> $GITHUB_ENV
+          ls pkg/LastChaos_TH2018_SERVER
+      - name: Start MariaDB and import the databases
+        run: |
+          sudo systemctl start mariadb || sudo service mariadb start || true
+          sudo mysql -e "select version();" || true
+          cd "$P/db" && sudo bash import_db.sh 2>&1 | tail -30
+      - name: Start the game servers
+        run: |
+          cd "$P"
+          sudo bash start_all.sh 2>&1 | tail -20
+          sleep 15
+          sudo bash check.sh 2>&1 | tail -30
+      - name: Replay the captured login packet
+        run: |
+          cat > /tmp/replay.py <<'PY'
+          import binascii, socket, sys, time
+          PKT = binascii.unhexlify(
+              "81010000000100000000007294fbf78d7a286ca3917696a5166e3f7984a6563b257fa9abb4c803be2ade30"
+              "9d5f72822f0b1f45cf4e81e4d3660600810397257fef230a2ea8f912ba55f9e42a9e8516adb724959d3d443a4"
+              "3738481665f72822f0b1f45cf4e81e4d3660600815f72822f0b1f45cf4e81e4d3660600810000298aef12")
+          ports = [int(x) for x in sys.argv[1:]]
+          for port in ports:
+              s = socket.socket()
+              s.settimeout(8)
+              try:
+                  s.connect(("127.0.0.1", port))
+              except Exception as e:
+                  print(f"port {port}: connect failed {e}")
+                  continue
+              try:
+                  s.sendall(PKT)
+                  data = s.recv(4096)
+                  print(f"port {port}: sent {len(PKT)}B got {len(data)}B hex={binascii.hexlify(data[:120]).decode()}")
+              except Exception as e:
+                  print(f"port {port}: io error {e}")
+              finally:
+                  s.close()
+          PY
+          python3 /tmp/replay.py 4001 4112 4102 4101 50401 3000 4006 2>&1 | tee replay.log
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p diag
+          cp replay.log diag/replay.log 2>/dev/null || true
+          find srv/pkg -name '*.stdout.log' | head -20 | while read f; do echo "== $f" >> diag/server-logs.txt; tail -40 "$f" >> diag/server-logs.txt; done
+          sudo ss -lntp > diag/ports.txt 2>&1 || true
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          if ! git diff --cached --quiet; then git commit -m 'chore(diag): server e2e [skip ci]'; git pull --rebase origin arena/8225a827-lc; git push origin HEAD:arena/8225a827-lc; fi
