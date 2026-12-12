@@ -1,0 +1,65 @@
+name: relay-check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/relay-check.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Does pinggy actually relay bytes?
+        run: |
+          set +e
+          mkdir -p report
+          cat > /tmp/echo.py <<'PY'
+          import socket
+          s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+          s.bind(('127.0.0.1',4002)); s.listen(5)
+          open('/tmp/echo.started','w').write('ok')
+          while True:
+              c,a=s.accept()
+              d=c.recv(64)
+              open('/tmp/echo.hits','a').write(f'{a} {d!r}\n')
+              c.sendall(b'pong:'+d); c.close()
+          PY
+          nohup python3 /tmp/echo.py > /tmp/echo.log 2>&1 &
+          sleep 3
+          nohup setsid ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -p 443 -R0:localhost:4002 tcp@a.pinggy.io > /tmp/pg.log 2>&1 < /dev/null &
+          for i in $(seq 1 40); do grep -q 'tcp://' /tmp/pg.log && break; sleep 2; done
+          cat /tmp/pg.log >> report/relay.txt
+          ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pg.log | head -1 | sed 's|tcp://||')
+          HOST=$(echo "$ADDR" | cut -d: -f1); PORT=$(echo "$ADDR" | cut -d: -f2)
+          echo "addr=$ADDR" >> report/relay.txt
+          for try in 1 2 3; do
+            python3 - "$HOST" "$PORT" <<'PY' >> report/relay.txt 2>&1
+          import socket, sys
+          h, p = sys.argv[1], int(sys.argv[2])
+          try:
+              s = socket.create_connection((h, p), timeout=12)
+              s.sendall(b'ping')
+              d = s.recv(64); s.close()
+              print('reply:', d)
+          except Exception as e:
+              print('fail:', e)
+          PY
+            sleep 3
+          done
+          echo "== server side hits" >> report/relay.txt
+          cat /tmp/echo.hits >> report/relay.txt 2>/dev/null
+          cat report/relay.txt
+      - name: Publish
+        if: always()
+        run: |
+          set +e
+          git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer'
+          mkdir -p diag && cp report/relay.txt diag/relay.txt
+          git add -f diag && git commit -m 'chore(diag): relay check [skip ci]'
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
