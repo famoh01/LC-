@@ -1,0 +1,41 @@
+name: bundle-tree
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/bundle-tree.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: List the bundles
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          mkdir -p b report && cd b
+          for tag in th2018-bundle-v1 th2018-client-ready-v1; do
+            gh release download $tag -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          done
+          for z in *.zip; do
+            echo "== $z" >> ../report/bundle.txt
+            unzip -l "$z" | head -60 >> ../report/bundle.txt
+            unzip -l "$z" | grep -icE "\.exe" >> ../report/bundle.txt
+            unzip -l "$z" | grep -iE "ServerRelease|LoginServer|GameServer|StartServers|libmysql" | head -30 >> ../report/bundle.txt
+          done
+          cat ../report/bundle.txt
+      - name: Publish
+        if: always()
+        run: |
+          set +e
+          git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer'
+          mkdir -p diag && cp report/bundle.txt diag/bundle.txt
+          git add -f diag && git commit -m 'chore(diag): bundle tree [skip ci]'
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
