@@ -1,5 +1,6 @@
-State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                
-LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=997,fd=3),("systemd",pid=1,fd=201))
-LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=220,fd=19))             
-LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=220,fd=17))             
-LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=997,fd=4),("systemd",pid=1,fd=202))
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                                 
+LISTEN 0      4096      127.0.0.54:53        0.0.0.0:*    users:(("systemd-resolve",pid=219,fd=19))              
+LISTEN 0      4096   127.0.0.53%lo:53        0.0.0.0:*    users:(("systemd-resolve",pid=219,fd=17))              
+LISTEN 0      80         127.0.0.1:3306      0.0.0.0:*    users:(("mariadbd",pid=3910,fd=28))                    
+LISTEN 0      4096         0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1210,fd=3),("systemd",pid=1,fd=256))
+LISTEN 0      4096            [::]:22           [::]:*    users:(("sshd",pid=1210,fd=4),("systemd",pid=1,fd=257))

@@ -1,0 +1,6 @@
+== สร้างฐานข้อมูล lc_auth / lc_data / lc_db ==
+== import lc_auth (bg_user / t_users / log) ==
+== import lc_db (t_characters / t_inven / t_guild) ==
+== import lc_data (t_item / t_npc / t_shop / t_zonedata) ==
+== สร้างบัญชีทดสอบ test / 1234 ==
+เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234
