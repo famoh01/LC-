@@ -48,7 +48,15 @@ jobs:
 
       - name: Import databases
         run: |
-          cd "$P/db" && set +e && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -5 /tmp/import.log; sudo mysql --socket=/run/mysqld/mysqld.sock -N -e "show tables" lc_db | grep -i cashitem
+          set +e
+          mkdir -p report
+          cd "$P/db" || exit 0
+          sudo bash import_db.sh > /tmp/import.log 2>&1
+          echo "import rc=$?" > report/import.txt
+          tail -20 /tmp/import.log >> report/import.txt
+          sudo mysql -N -e "show databases" >> report/import.txt 2>&1
+          sudo mysql -N -e "show tables" lc_db 2>&1 | head -10 >> report/import.txt
+          cat report/import.txt
           
       - name: Start all servers
         run: |
@@ -76,6 +84,8 @@ jobs:
           mkdir -p diag
           cp report/up.txt diag/server-up.txt 2>/dev/null || true
           cp /tmp/check.log diag/server-up-check.log 2>/dev/null || true
+          cp report/import.txt diag/server-up-import.txt 2>/dev/null || true
+          cp /tmp/mariadb.log /tmp/installdb.log diag/ 2>/dev/null || true
           git add -f diag
           git commit -m 'chore(diag): server up run [skip ci]' || true
           for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
