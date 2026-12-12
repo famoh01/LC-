@@ -1,0 +1,31 @@
+== bg_user columns
+user_code	int(10) unsigned	NO	PRI	NULL	auto_increment
+user_id	varchar(30)	NO	UNI	0	
+passwd	varchar(32)	NO	MUL	0	
+chk_tester	char(1)	NO		N	
+jumin	varchar(20)	YES		0	
+chk_service	char(1)	YES		Y	
+partner_id	char(2)	NO		LC	
+active_passwd	varchar(15)	NO		0	
+active_time	datetime	NO		NULL	
+create_date	datetime	NO		NULL	
+password_old	varchar(15)	YES		NULL	
+enc_jumin1	varchar(32)	NO		0	
+enc_jumin3	tinyint(3) unsigned	NO		0	
+== rows
+test	1234	2026-12-12 13:14:30
+-- plain (1234)
+18B 018171607e77000000000002011fd5ca2e4b
+18B 018171607e77000000000002011fd5ca2e4b
+-- md5 (81dc9bdb52d04dc20036dbd8313ed055)
+18B 018171607e77000000000002011fd5ca2e4b
+18B 018171607e77000000000002011fd5ca2e4b
+-- md5up (81DC9BDB52D04DC20036DBD8313ED055)
+18B 018171607e77000000000002011fd5ca2e4b
+18B 018171607e77000000000002011fd5ca2e4b
+-- sha1 (7110eda4d09e062aa5e4a390b0a572ac0d2c0220)
+18B 018171607e77000000000002011fd5ca2e4b
+18B 018171607e77000000000002011fd5ca2e4b
+-- mysql PASSWORD()
+pwhash=*A4B6157319038724E3560894F7F932C8886EBFCF
+18B 018171607e77000000000002011fd5ca2e4b
