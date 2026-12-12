@@ -1,0 +1,12 @@
+== GameServer run
+log4cxx: Could not create an Appender. Reported error follows.
+log4cxx: Class not found: org.apache.log4j.DailyRollingFileAppender
+log4cxx: No appender named [DATE_LOGFILE] could be found.
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+Load setting file....
+rc=0
+== LogFiles
+total 8
+drwxr-xr-x 2 runner runner 4096 Dec 10 13:00 .
+drwxr-xr-x 4 runner runner 4096 Dec 10 13:00 ..

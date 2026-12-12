@@ -1,3 +1,179 @@
 == /etc/odbc.ini
+== /root/.odbc.ini
+cat: /root/.odbc.ini: No such file or directory
 == ~/.odbc.ini
 cat: /home/runner/.odbc.ini: No such file or directory
+== /etc/odbcinst.ini
+== import_db.sh
+#!/bin/bash
+# รันด้วย sudo บน Ubuntu 24.04 (MariaDB/MySQL) — สร้าง 3 ฐานข้อมูล + user lc
+set -euo pipefail
+cd "$(dirname "$0")"
+echo "== สร้างฐานข้อมูล lc_auth / lc_data / lc_db =="
+sudo mysql <<'SQL'
+CREATE DATABASE IF NOT EXISTS lc_auth DEFAULT CHARACTER SET utf8;
+CREATE DATABASE IF NOT EXISTS lc_data DEFAULT CHARACTER SET utf8;
+CREATE DATABASE IF NOT EXISTS lc_db   DEFAULT CHARACTER SET utf8;
+CREATE USER IF NOT EXISTS 'lc'@'localhost' IDENTIFIED BY 'lc1234';
+CREATE USER IF NOT EXISTS 'lc'@'127.0.0.1' IDENTIFIED BY 'lc1234';
+GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'localhost';
+GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'localhost';
+GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'localhost';
+GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'127.0.0.1';
+FLUSH PRIVILEGES;
+SQL
+echo "== import lc_auth (bg_user / t_users / log) =="
+sudo mysql lc_auth < newproject_db_auth.sql
+echo "== import lc_db (t_characters / t_inven / t_guild) =="
+sudo mysql lc_db < newproject_db.sql
+sudo mysql lc_db < newproject_db-t_lcball.sql
+echo "== import lc_data (t_item / t_npc / t_shop / t_zonedata) =="
+[ -f 01_data.sql ] || xz -dk 01_data.sql.xz
+sudo mysql lc_data < 01_data.sql
+echo "== สร้างบัญชีทดสอบ test / 1234 =="
+sudo mysql lc_auth -e "INSERT INTO bg_user (user_id,passwd,active_time,create_date) VALUES ('test','1234',NOW(),NOW()) ON DUPLICATE KEY UPDATE passwd='1234';"
+echo "เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234"
+== Gameserver dir
+total 6512
+drwxr-xr-x 4 runner runner    4096 Dec 10 13:00 .
+drwxr-xr-x 8 runner runner    4096 Dec 10 13:00 ..
+-rwxr-xr-x 1 runner runner     229 Jun 30  2024 .dungeontime
+-rwxr-xr-x 1 runner runner       7 Jun 30  2024 .setraidinittime
+-rwxr-xr-x 1 runner runner       0 Jun 30  2024 .shutdown
+-rwxr-xr-x 1 runner runner      10 Jun 30  2024 .treasuremapsave
+-rwxr-xr-x 1 runner runner      10 Jun 30  2024 .upgradeevent
+-rwxr-xr-x 1 runner runner 6618640 Dec 10 13:00 GameServer
+drwxr-xr-x 2 runner runner    4096 Dec 10 13:00 LogFiles
+drwxr-xr-x 2 runner runner   12288 Jun 30  2024 data
+-rwxr-xr-x 1 runner runner       0 Jun 30  2024 event.ini
+-rwxr-xr-x 1 runner runner    1966 Jun 30  2024 log.xml
+-rwxr-xr-x 1 runner runner    2173 Dec 10 13:00 newStobm.bin
+== data dir
+total 476424
+drwxr-xr-x 2 runner runner    12288 Jun 30  2024 .
+drwxr-xr-x 4 runner runner     4096 Dec 10 13:00 ..
+-rwxr-xr-x 1 runner runner 13107200 Jun 30  2024 Ascadia_MondShine_2560_2560_0.sat
+-rwxr-xr-x 1 runner runner 13107200 Jun 30  2024 Ascadia_MondShine_2560_2560_0.sht
+-rwxr-xr-x 1 runner runner  2359296 Jun 30  2024 Ascadia_MondShine_Cappella_1_1536_1536_0.sat
+-rwxr-xr-x 1 runner runner  8388608 Jun 30  2024 Ascadia_MondShine_Cappella_1_1536_1536_0.sht
+-rwxr-xr-x 1 runner runner  7372800 Jun 30  2024 Ascadia_MondShine_Cappella_1_1920_1920_0.sat
+-rwxr-xr-x 1 runner runner  7372800 Jun 30  2024 Ascadia_MondShine_Cappella_1_1920_1920_0.sht
+-rwxr-xr-x 1 runner runner  4194304 Jun 30  2024 Ascadia_MondShine_Cappella_1_2048_2048_0.sat
+-rwxr-xr-x 1 runner runner  8388608 Jun 30  2024 Ascadia_MondShine_Cappella_1_2048_2048_0.sht
+-rwxr-xr-x 1 runner runner  1048576 Jun 30  2024 Ascadia_MondShine_Cappella_2_1024_1024_0.sat
+-rwxr-xr-x 1 runner runner  2097152 Jun 30  2024 Ascadia_MondShine_Cappella_2_1024_1024_0.sht
+-rwxr-xr-x 1 runner runner  1843200 Jun 30  2024 Ascadia_MondShine_Cappella_2_960_960_0.sat
+-rwxr-xr-x 1 runner runner  1843200 Jun 30  2024 Ascadia_MondShine_Cappella_2_960_960_0.sht
+-rwxr-xr-x 1 runner runner  4718592 Jun 30  2024 Ascadia_MondShine_Dungeon1_1536_1536_0.sat
+-rwxr-xr-x 1 runner runner  4718592 Jun 30  2024 Ascadia_MondShine_Dungeon1_1536_1536_0.sht
+-rwxr-xr-x 1 runner runner     3861 Jun 30  2024 CashType.bin
+-rwxr-xr-x 1 runner runner  4718592 Jun 30  2024 Cube_1536_1536_0.sat
+-rwxr-xr-x 1 runner runner  4718592 Jun 30  2024 Cube_1536_1536_0.sht
+-rwxr-xr-x 1 runner runner  1036800 Jun 30  2024 DirtyMine_720_720_0.sat
+-rwxr-xr-x 1 runner runner  1036800 Jun 30  2024 DirtyMine_720_720_0.sht
+-rwxr-xr-x 1 runner runner 18874368 Jun 30  2024 Dratan_3072_3072_0.sat
+-rwxr-xr-x 1 runner runner 18874368 Jun 30  2024 Dratan_3072_3072_0.sht
+-rwxr-xr-x 1 runner runner  9437184 Jun 30  2024 Dratan_3072_3072_0_1F.sat
+-rwxr-xr-x 1 runner runner  9437184 Jun 30  2024 Dratan_3072_3072_0_2F.sat
+-rwxr-xr-x 1 runner runner 18874368 Jun 30  2024 Dratan_3072_3072_1.sat
+-rwxr-xr-x 1 runner runner 18874368 Jun 30  2024 Dratan_3072_3072_1.sht
+-rwxr-xr-x 1 runner runner  4718592 Jun 30  2024 Dratan_siegeWarfare_dungeon_1536_1536_0.sat
+-rwxr-xr-x 1 runner runner  4718592 Jun 30  2024 Dratan_siegeWarfare_dungeon_1536_1536_0.sht
+== newStobm.bin strings
+[Server]
+Number=1
+SubNumber=1
+IP=127.0.0.1
+Port=4101
+AllowExternalIP=TRUE
+NON_PK=TRUE
+FREE_PK=FALSE
+[GameServer]
+TNpcRegenTable=t_npc_regen 
+;_katar , _cariae
+TShopTable=t_shop
+;_katar , _cariae
+[Rates]
+P1XPONHIT=1
+P2Multiplier=30
+GeneralA18=125
+GeneralB18=125
+LuckyMaxLevel=12
+ChaosMax=16
+SpecialA18=125
+SpecialB18=125
+PurityRuneA18=200		
+PurityRuneB18=200
+DevilRuneA18=200
+DevilRuneB18=200
+MASTERSTONE=25
+[Data DB]
+IP=127.0.0.1
+DBName=lc_data
+User=lc
+Password=lc1234
+[Char DB]
+IP=127.0.0.1
+DBName=lc_db
+User=lc
+Password=lc1234
+[Catalog DB]
+IP=127.0.0.1
+DBName=lc_data
+== data/newStobm.bin strings
+[Server]
+Number=1
+SubNumber=1
+IP=127.0.0.1
+Port=4101
+AllowExternalIP=TRUE
+HARDCORE=0
+SPEED_SERVER=0
+IntergrationServer=0
+;NON_PK=TRUE
+[Char DB]
+IP=127.0.0.1
+DBName=lc_db
+User=lc
+Password=lc1234
+[Data DB]
+IP=127.0.0.1
+DBName=lc_data
+User=lc
+Password=lc1234
+[Catalog DB]
+IP=127.0.0.1
+DBName=lc_data
+User=lc
+Password=lc1234
+[Connector Server]
+IP=127.0.0.1
+Port=4006
+[Messenger Server]
+IP=127.0.0.1
+Port=4112
+[Helper Server]
+IP=127.0.0.1
+Port=3000
+[SubHelper Server]
+IP=127.0.0.1
+Port=50401
+[Post DB]
+IP=127.0.0.1
+DBName=lc_auth
+== start_all.sh
+#!/bin/bash
+# ต้อง cd เข้าโฟลเดอร์ย่อยก่อนรันเสมอ (โค้ดใช้ getcwd() หา newStobm.bin)
+set -u
+ROOT="$(cd "$(dirname "$0")" && pwd)/ServerRelease"
+run() { d="$1"; b="$2"; echo "start $d/$b"; (cd "$ROOT/$d" && nohup "./$b" >> "LogFiles/$b.stdout.log" 2>&1 &) ; sleep 2; }
+run Messenger  Messenger
+run Helper     Helper
+run SubHelper  SubHelper
+run Connector  Connector
+run Login      LoginServer
+run Gameserver GameServer
+echo "---- ตรวจสถานะ ----"
+"$ROOT/../check.sh"
