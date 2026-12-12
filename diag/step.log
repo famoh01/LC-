@@ -1,0 +1,211 @@
++ trap 'echo "STEP EXIT $?"; ss -tnp 2>/dev/null | head -20; free -m' EXIT
++ export DISPLAY=:99 WINEPREFIX=/home/runner/wp WINEDEBUG=-all
++ DISPLAY=:99
++ WINEPREFIX=/home/runner/wp
++ WINEDEBUG=-all
++ sleep 3
++ Xvfb :99 -screen 0 1024x768x24
++ mkdir -p /home/runner/wp
++ wineboot -i
++ sleep 12
++ cd /home/runner/work/LC-/LC-/c/game/LastChaos_TH2018_Official_Client/payload/Bin
+++ pwd
++ echo pwd=/home/runner/work/LC-/LC-/c/game/LastChaos_TH2018_Official_Client/payload/Bin
+pwd=/home/runner/work/LC-/LC-/c/game/LastChaos_TH2018_Official_Client/payload/Bin
++ wine Nksp.exe 'fkzktlfgod!'
++ WID=
+++ seq 1 20
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe1.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe2.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe3.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe4.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe5.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe6.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe7.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe8.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe9.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe10.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe11.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe12.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe13.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe14.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe15.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe16.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe17.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe18.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe19.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
++ for i in $(seq 1 20)
++ sleep 3
++ import -window root report/probe20.jpg
+++ xdotool search --name Asiasoft
+++ head -1
++ WID=
++ '[' -n '' ']'
+/home/runner/work/_temp/a38e9ba1-3415-4d02-991d-b1c8dbd7e4fb.sh: line 23: report/windows.txt: No such file or directory
++ cat report/windows.txt
+cat: report/windows.txt: No such file or directory
++ '[' -n '' ']'
+/home/runner/work/_temp/a38e9ba1-3415-4d02-991d-b1c8dbd7e4fb.sh: line 44: report/net.txt: No such file or directory
++ tail -30 /tmp/client.log
+/home/runner/work/_temp/a38e9ba1-3415-4d02-991d-b1c8dbd7e4fb.sh: line 45: report/net.txt: No such file or directory
++ echo '---- client.log ----'
+---- client.log ----
++ tail -30 /tmp/client.log
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
+ALSA lib confmisc.c:855:(parse_card) [error.core] cannot find card '0'
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) [error.core] error evaluating strings
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) [error.core] error evaluating name
+ALSA lib conf.c:5211:(_snd_config_evaluate) [error.core] function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5734:(snd_config_expand) [error.core] Evaluate error: No such file or directory
+ALSA lib pcm.c:2722:(snd_pcm_open_noupdate) [error.pcm] Unknown PCM default
++ echo 'STEP EXIT 0'
+STEP EXIT 0
++ ss -tnp
++ head -20
+State Recv-Q Send-Q       Local Address:Port            Peer Address:Port Process                                     
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:36778                                            
+ESTAB 0      0                127.0.0.1:4006               127.0.0.1:58076                                            
+ESTAB 0      0                127.0.0.1:58076              127.0.0.1:4006                                             
+ESTAB 0      0               10.1.0.123:46972          140.82.114.24:443                                              
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:36770                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:36816                                            
+ESTAB 0      0                127.0.0.1:4112               127.0.0.1:40644                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:36810                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:36840                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:36824                                            
+ESTAB 0      0               10.1.0.123:58290          140.82.112.24:443   users:(("hosted-compute-",pid=2174,fd=8))  
+ESTAB 0      0                127.0.0.1:4112               127.0.0.1:40634                                            
+ESTAB 0      0                127.0.0.1:36770              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:36778              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:36794              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:36810              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:36816              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:36824              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:36840              127.0.0.1:3306                                             
++ free -m
+               total        used        free      shared  buff/cache   available
+Mem:           15982        1262        8179          47        6932       14719
+Swap:           3071           0        3071
