@@ -1,0 +1,20 @@
+== serveo
+Pseudo-terminal will not be allocated because stdin is not a terminal.
+Warning: Permanently added 'serveo.net' (ED25519) to the list of known hosts.
+Error: remote port forwarding failed for listen port 0
+rc=255
+== pinggy
+Pseudo-terminal will not be allocated because stdin is not a terminal.
+Warning: Permanently added '[a.pinggy.io]:443' (RSA) to the list of known hosts.
+Allocated port 5 for remote forward to localhost:4001
+You are not authenticated.
+Your tunnel will expire in 60 minutes. Upgrade to Pinggy Pro to get unrestricted tunnels. https://dashboard.pinggy.io
+https://hqinc-20-65-211-130.free.pinggy.net
+https://swxln-20-65-211-130.run.pinggy-free.link
+rc=124
+== bore
+Error: could not connect to bore.pub:7835
+
+Caused by:
+    timed out
+rc=1
