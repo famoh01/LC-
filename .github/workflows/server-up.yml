@@ -144,10 +144,18 @@ jobs:
             echo "== full 130B packet, three times"
             for i in 1 2 3; do python3 /tmp/replay.py 0; sleep 2; done
             echo "== 128B variant"
-            python3 /tmp/replay.py 2
+            python3 - <<'PY2'
+          import binascii, socket
+          PKT = binascii.unhexlify("81010000000100000000007294fbf78d7a286ca3917696a5166e3f7984a6563b257fa9abb4c803be2ade309d5f72822f0b1f45cf4e81e4d3660600810397257fef230a2ea8f912ba55f9e42a9e8516adb724959d3d443a43738481665f72822f0b1f45cf4e81d3660600815f72822f0b1f45cf4e81d3660600810000298aef12")
+          s = socket.socket(); s.settimeout(20); s.connect(("127.0.0.1", 4001)); s.sendall(PKT)
+          try: print("exact client 128B ->", len(s.recv(4096)), "B")
+          except Exception as e: print("exact client 128B -> no reply", e)
+          s.close()
+          PY2
             echo "== LoginServer log"
-            tail -40 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null
             ls -la "$P/ServerRelease/Login/LogFiles" 2>/dev/null
+            tail -80 "$P/ServerRelease/Login/LogFiles/Login.log" 2>/dev/null
+            tail -60 "$P/ServerRelease/Login/LogFiles/"*.log 2>/dev/null
             echo "== LoginServer stdout"
             tail -30 "$P/ServerRelease/Login/LogFiles/LoginServer.stdout.log" 2>/dev/null
             echo "== connections"
