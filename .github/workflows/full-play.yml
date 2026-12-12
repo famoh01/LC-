@@ -124,37 +124,34 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick fonts-tlwg-garuda > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
           wine --version
-      - name: Restore the verified client tree from the Windows job cache
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: game
-          key: lc-client-181010-v2
-      - name: Locate the client root and write sl.dta
+      - name: Unpack the real 2018 Thai client with innoextract
         run: |
           set +e
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq innoextract > /tmp/inno.log 2>&1 || tail -3 /tmp/inno.log
+          innoextract --version
           mkdir -p c && cd c
-          FR=$(find "$GITHUB_WORKSPACE/game" -iname 'Standard.fnt' 2>/dev/null | head -1)
-          if [ -z "$FR" ]; then
-            echo "cache had no client, downloading the official zip"
-            gh release download th2018-official-client-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber 2>/dev/null
-            unzip -q *.zip -d game2
-            FR=$(find game2 -iname 'Standard.fnt' | head -1)
-          fi
-          EXE=$(find "$GITHUB_WORKSPACE/game" "$GITHUB_WORKSPACE/c" -iname 'Nksp.exe' 2>/dev/null | head -1)
+          curl -sSL -o setup.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          ls -la setup.zip
+          unzip -o -q setup.zip -d setup || true
+          find setup -maxdepth 2 -type f | head -10
+          SETEXE=$(find setup -iname '*.exe' | head -1)
+          echo "setup exe=$SETEXE"
+          innoextract -e -s -d client "$SETEXE" > /tmp/innoextract.log 2>&1
+          tail -5 /tmp/innoextract.log
+          FR=$(find client -iname 'Standard.fnt' | head -1)
+          EXE=$(find client -iname 'Nksp.exe' | head -1)
           echo "font=$FR"; echo "exe=$EXE"
-          if [ -n "$FR" ]; then
-            ROOT="$(dirname "$(dirname "$FR")")"
-          else
-            ROOT="$(dirname "$(dirname "$EXE")")"
-          fi
+          if [ -n "$FR" ]; then ROOT="$(dirname "$(dirname "$FR")")"
+          elif [ -n "$EXE" ]; then ROOT="$(dirname "$(dirname "$EXE")")"
+          else ROOT="$(pwd)/client"; fi
           echo "ROOT=$ROOT" >> $GITHUB_ENV
-          { echo "font=$FR"; echo "exe=$EXE"; echo "root=$ROOT"; ls "$ROOT" | head -15; } > /tmp/tree.txt
+          EXEREL="${EXE#$ROOT/}"
+          echo "EXE_REL=$EXEREL (cwd $ROOT)" >> $GITHUB_ENV
+          { echo "font=$FR"; echo "exe=$EXE"; echo "root=$ROOT"; ls "$ROOT" | head -20; } > /tmp/tree.txt
           cat /tmp/tree.txt
           python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$ROOT" > /tmp/sldta.txt 2>&1 || true
           python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$ROOT/payload/Bin" >> /tmp/sldta.txt 2>&1 || true
           cat /tmp/sldta.txt
-          echo "EXE_REL=${EXE#$ROOT/}" >> $GITHUB_ENV
       - name: Start Xvfb and wine
         continue-on-error: true
         run: |
