@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212130216
+Start time: 20261212152524
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\72cafdf0-c87b-4154-9320-83183daf26fc.ps1'
-Process ID: 756
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\a511a4e0-66d8-4aac-8a96-9793cdec4989.ps1'
+Process ID: 4952
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,14 +17,19 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel yibvh-20-72-213-162.run.pinggy-free.link:45395 -> 172.232.25.247:45395
-server reachable: True (172.232.25.247:45395)
-title='Asiasoft (Window 800x600)' pid=2828
-===== click login round 1 =====
-===== click login round 2 =====
-===== click login round 3 =====
-===== click login round 4 =====
+tunnel zpmjm-3-42-157-192.run.pinggy-free.link:34103 -> 45.79.74.156:34103
+server reachable: True (45.79.74.156:34103)
+title='Asiasoft (Window 800x600)' pid=5860
+rect=109,69,806,629 id=512,481 btn=439,610
+FAILED: The term 'Shot' is not recognized as a name of a cmdlet, function, script file, or executable program.
+Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+at <ScriptBlock>, D:\a\_temp\a511a4e0-66d8-4aac-8a96-9793cdec4989.ps1: line 49
+at <ScriptBlock>, <No file>: line 1
+::error title=wire::The term 'Shot' is not recognized as a name of a cmdlet, function, script file, or executable program.
+Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
+PS>$global:?
+False
 **********************
 PowerShell transcript end
-End time: 20261212130543
+End time: 20261212152555
 **********************
