@@ -1,0 +1,21 @@
+-- lc_auth tables
+bg_user
+bg_user_active
+t_connect_count
+t_connect_log
+t_connect_max
+t_connect_status
+t_ct_limit
+t_eur2_promotion
+t_event
+t_event_gomdori_count
+t_event_usercomeback
+t_event_xmastree_point
+t_gift00
+t_gift01
+t_gift02
+t_gift03
+t_gift04
+t_gift05
+t_gift06
+t_gift07

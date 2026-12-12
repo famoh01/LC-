@@ -1,36 +1,18 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
 == โปรเซส ==
-   9269 Messenger       ./Messenger
-   9282 Helper          ./Helper
-   9293 SubHelper       ./SubHelper
-   9307 Connector       ./Connector
-   9319 LoginServer     ./LoginServer
+(ยังไม่มีโปรเซส)
 == พอร์ตที่ฟัง ==
-tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=9319,fd=4))                  
-tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=9307,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=9282,fd=7))                       
-tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=9293,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=9269,fd=6))                    
+(ยังไม่มีพอร์ต)
 == log ล่าสุด ==
 --- ./ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
-./GameServer: error while loading shared libraries: libjsoncpp.so.25: cannot open shared object file: No such file or directory
+./GameServer: error while loading shared libraries: libboost_thread.so.1.83.0: cannot open shared object file: No such file or directory
 --- ./ServerRelease/Login/LogFiles/LoginServer.stdout.log
-log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
-log4cxx: No appender could be found for logger (root).
-log4cxx: Please initialize the log4cxx system properly.
+./LoginServer: error while loading shared libraries: libboost_thread.so.1.83.0: cannot open shared object file: No such file or directory
 --- ./ServerRelease/Connector/LogFiles/Connector.stdout.log
-log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
-log4cxx: No appender could be found for logger (root).
-log4cxx: Please initialize the log4cxx system properly.
+./Connector: error while loading shared libraries: libboost_thread.so.1.83.0: cannot open shared object file: No such file or directory
 --- ./ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
-log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
-log4cxx: No appender could be found for logger (root).
-log4cxx: Please initialize the log4cxx system properly.
+./SubHelper: error while loading shared libraries: libboost_thread.so.1.83.0: cannot open shared object file: No such file or directory
 --- ./ServerRelease/Helper/LogFiles/Helper.stdout.log
-log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
-log4cxx: No appender could be found for logger (root).
-log4cxx: Please initialize the log4cxx system properly.
+./Helper: error while loading shared libraries: libboost_thread.so.1.83.0: cannot open shared object file: No such file or directory
 --- ./ServerRelease/Messenger/LogFiles/Messenger.stdout.log
-log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
-log4cxx: No appender could be found for logger (root).
-log4cxx: Please initialize the log4cxx system properly.
+./Messenger: error while loading shared libraries: libboost_thread.so.1.83.0: cannot open shared object file: No such file or directory
