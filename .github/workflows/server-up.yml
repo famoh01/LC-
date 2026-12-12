@@ -28,25 +28,13 @@ jobs:
           gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
           unzip -q *.zip -d pkg && chmod -R +x pkg
           echo "P=$(pwd)/pkg/LastChaos_TH2018_SERVER" >> $GITHUB_ENV
-      - name: Start MariaDB with case-insensitive table names
+      - name: Start MariaDB
         run: |
           set +e
-          sudo systemctl stop mariadb 2>/dev/null
-          sudo service mariadb stop 2>/dev/null
-          sudo pkill -f mariadbd 2>/dev/null
-          sleep 3
-          printf '[mysqld]\nlower_case_table_names=1\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc.cnf
-          sudo rm -rf /var/lib/mysql/* /var/lib/mysql/.[!.]* 2>/dev/null
-          sudo mkdir -p /var/lib/mysql /run/mysqld
-          sudo chown -R mysql:mysql /var/lib/mysql /run/mysqld
-          sudo mariadb-install-db --user=mysql --datadir=/var/lib/mysql --auth-root-authentication-method=normal > /tmp/installdb.log 2>&1
-          echo "install rc=$?"
           sudo service mariadb start 2>/dev/null || sudo systemctl start mariadb
-          for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          for i in $(seq 1 40); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
           sudo mysqladmin ping
           sudo mysql -e "select @@lower_case_table_names, @@datadir"
-          tail -5 /tmp/mariadb.log 2>/dev/null
-          tail -3 /var/log/mysql/error.log 2>/dev/null
 
       - name: Import databases
         run: |
@@ -60,6 +48,27 @@ jobs:
           sudo mysql -N -e "show tables" lc_db 2>&1 | head -10 >> report/import.txt
           cat report/import.txt
           
+      - name: Create case aliases for every table the binary asks for
+        run: |
+          set +e
+          strings -n 3 "$P/ServerRelease/Gameserver/GameServer" | grep -E '^t_[A-Za-z0-9_]+$' | sort -u > /tmp/want.txt
+          wc -l < /tmp/want.txt
+          sudo mysql -N -e "select table_schema, table_name from information_schema.tables where table_schema in ('lc_db','lc_data','lc_auth')" > /tmp/have.txt
+          : > /tmp/alias.sql
+          while read -r w; do
+            lw=$(echo "$w" | tr 'A-Z' 'a-z')
+            [ "$w" = "$lw" ] && continue
+            db=$(grep -iE "	$lw$" /tmp/have.txt | head -1 | cut -f1)
+            [ -z "$db" ] && continue
+            grep -qE "	$w$" /tmp/have.txt && continue
+            echo "CREATE OR REPLACE VIEW \`$w\` AS SELECT * FROM \`$lw\`;" >> /tmp/alias.sql
+          done < /tmp/want.txt
+          wc -l < /tmp/alias.sql
+          head -20 /tmp/alias.sql
+          for db in lc_db lc_data lc_auth; do sudo mysql "$db" < /tmp/alias.sql; done
+          sudo mysql -N -e "select table_name from information_schema.tables where table_schema='lc_db' and table_name like 't_cashItem%'"
+          cp /tmp/alias.sql /tmp/want.txt "$GITHUB_WORKSPACE/report/" 2>/dev/null
+
       - name: Start all servers
         run: |
           set +e
@@ -87,6 +96,8 @@ jobs:
           cp report/up.txt diag/server-up.txt 2>/dev/null || true
           cp /tmp/check.log diag/server-up-check.log 2>/dev/null || true
           cp report/import.txt diag/server-up-import.txt 2>/dev/null || true
+          cp report/alias.sql diag/server-up-alias.sql 2>/dev/null || true
+          cp report/want.txt diag/server-up-want.txt 2>/dev/null || true
           cp /tmp/mariadb.log /tmp/installdb.log diag/ 2>/dev/null || true
           git add -f diag
           git commit -m 'chore(diag): server up run [skip ci]' || true
