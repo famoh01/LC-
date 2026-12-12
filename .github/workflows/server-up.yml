@@ -40,9 +40,14 @@ jobs:
         run: |
           set +e
           mkdir -p report
-          cd "$P/db" || exit 0
-          sudo bash import_db.sh > /tmp/import.log 2>&1
-          echo "import rc=$?" > report/import.txt
+          echo "step start $(date)" > report/import.txt
+          df -h / | tail -1 >> report/import.txt
+          free -m | head -2 >> report/import.txt
+          cd "$P/db" || { echo "no dbdir P=$P" >> report/import.txt; exit 0; }
+          ls -la >> report/import.txt
+          echo "running import $(date)" >> report/import.txt
+          timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1
+          echo "import rc=$? $(date)" >> report/import.txt
           tail -20 /tmp/import.log >> report/import.txt
           sudo mysql -N -e "show databases" >> report/import.txt 2>&1
           sudo mysql -N -e "show tables" lc_db 2>&1 | head -10 >> report/import.txt
