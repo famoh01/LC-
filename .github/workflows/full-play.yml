@@ -147,7 +147,7 @@ jobs:
           mkdir -p "$WINEPREFIX"
           timeout 300 wineboot -i > /tmp/wineboot.log 2>&1
           timeout 240 winetricks -q d3dx9 > /tmp/wt.log 2>&1; echo "winetricks rc=$?"
-      - name: Build a tiny Win32 helper that drives the login box
+      - name: Build a Win32 helper that types like a real keyboard
         run: |
           set +e
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc-mingw-w64-i686 > /tmp/mingw.log 2>&1 || tail -3 /tmp/mingw.log
@@ -155,40 +155,72 @@ jobs:
           cat > helper/drive.c <<'C'
           #include <windows.h>
           #include <stdio.h>
-          static void click(HWND h, int x, int y) {
-            PostMessageA(h, WM_MOUSEMOVE, 0, MAKELPARAM(x, y));
-            Sleep(150);
-            PostMessageA(h, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
-            Sleep(80);
-            PostMessageA(h, WM_LBUTTONUP, 0, MAKELPARAM(x, y));
-            Sleep(150);
+          #include <string.h>
+
+          static void click_client(HWND h, int cx, int cy) {
+              POINT p; p.x = cx; p.y = cy;
+              ClientToScreen(h, &p);
+              SetCursorPos(p.x, p.y);
+              Sleep(200);
+              mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
+              Sleep(120);
+              mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+              Sleep(250);
           }
-          static void typ(HWND h, const char *s) {
-            for (; *s; ++s) { PostMessageA(h, WM_CHAR, (WPARAM)*s, 1); Sleep(90); }
+          static void key_unicode(WCHAR c) {
+              INPUT in[2];
+              ZeroMemory(in, sizeof(in));
+              in[0].type = INPUT_KEYBOARD; in[0].ki.wVk = 0; in[0].ki.wScan = c;
+              in[0].ki.dwFlags = KEYEVENTF_UNICODE;
+              in[1] = in[0]; in[1].ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
+              SendInput(2, in, sizeof(INPUT));
+              Sleep(90);
           }
-          static BOOL CALLBACK cb(HWND h, LPARAM p) {
-            char t[256]; GetWindowTextA(h, t, 256);
-            if (strstr(t, "Asiasoft")) { *(HWND*)p = h; return FALSE; }
-            return TRUE;
+          static void key_vk(WORD vk) {
+              INPUT in[2];
+              ZeroMemory(in, sizeof(in));
+              in[0].type = INPUT_KEYBOARD; in[0].ki.wVk = vk;
+              in[1] = in[0]; in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+              SendInput(2, in, sizeof(INPUT));
+              Sleep(120);
+          }
+          static void type_str(const char *s) { while (*s) key_unicode((WCHAR)*s++); }
+
+          static HWND find(void) {
+              HWND h = FindWindowA(NULL, "Asiasoft (Window 800x600)");
+              if (!h) h = FindWindowA(NULL, "Asiasoft");
+              return h;
           }
           int main(void) {
-            HWND h = NULL;
-            for (int i = 0; i < 120 && !h; i++) { EnumWindows(cb, (LPARAM)&h); if (!h) Sleep(1000); }
-            if (!h) { printf("no window\n"); return 1; }
-            printf("hwnd=%p\n", (void*)h);
-            SetForegroundWindow(h); SetActiveWindow(h); SetFocus(h); Sleep(1000);
-            click(h, 420, 380); Sleep(700);
-            typ(h, "test"); Sleep(500);
-            click(h, 420, 430); Sleep(700);
-            typ(h, "1234"); Sleep(500);
-            printf("typed\n");
-            Sleep(1000);
-            click(h, 400, 545);
-            printf("clicked login\n");
-            Sleep(30000);
-            click(h, 400, 545);
-            Sleep(30000);
-            return 0;
+              HWND h = NULL;
+              for (int i = 0; i < 180 && !h; i++) { h = find(); if (!h) Sleep(1000); }
+              if (!h) { printf("no window\n"); return 1; }
+              printf("hwnd=%p\n", (void*)h); fflush(stdout);
+              ShowWindow(h, SW_RESTORE);
+              SetForegroundWindow(h);
+              SetActiveWindow(h);
+              SetFocus(h);
+              Sleep(1500);
+              click_client(h, 420, 380);   // ID box
+              Sleep(600);
+              key_vk(VK_HOME);
+              for (int i = 0; i < 12; i++) key_vk(VK_DELETE);
+              type_str("test");
+              Sleep(600);
+              click_client(h, 420, 430);   // password box
+              Sleep(600);
+              key_vk(VK_HOME);
+              for (int i = 0; i < 12; i++) key_vk(VK_DELETE);
+              type_str("1234");
+              Sleep(800);
+              printf("typed id+pw\n"); fflush(stdout);
+              for (int r = 1; r <= 3; r++) {
+                  click_client(h, 400, 545);   // login button
+                  printf("clicked login %d\n", r); fflush(stdout);
+                  Sleep(25000);
+              }
+              printf("done\n");
+              return 0;
           }
           C
           i686-w64-mingw32-gcc -O2 -o helper/drive.exe helper/drive.c -luser32 && ls -la helper
