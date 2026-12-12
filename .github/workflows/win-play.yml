@@ -127,7 +127,16 @@ jobs:
           SETEXE=$(find setup -iname '*.exe' | head -1)
           innoextract -e -s -d ../client "$SETEXE" > /tmp/innoextract.log 2>&1
           tail -3 /tmp/innoextract.log
-          find ../client -iname 'Nksp.exe' | head -2
+          echo "== overlay the build that matches this server"
+          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release download th2018-full-client-server-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' -D /tmp/ov --clobber > /tmp/ov.log 2>&1 || tail -3 /tmp/ov.log
+          mkdir -p /tmp/ovx && unzip -q -o /tmp/ov/*.zip -d /tmp/ovx > /tmp/ovx.log 2>&1
+          OVDIR=$(find /tmp/ovx -maxdepth 3 -type d -name '01_CLIENT*' | head -1)
+          echo "ovdir=$OVDIR"
+          ROOT=$(dirname "$(find ../client -iname 'Nksp.exe' | head -1)")
+          echo "root=$ROOT"
+          if [ -n "$OVDIR" ]; then cp -rf "$OVDIR"/* "$ROOT"/ && echo "overlaid onto $ROOT"; fi
+          find ../client -iname 'Nksp.exe' -exec md5sum {} \;
+          find ../client -iname 'Nksp.exe' -exec ls -la {} \;
       - name: Upload the client tree
         uses: actions/upload-artifact@v4
         with:
