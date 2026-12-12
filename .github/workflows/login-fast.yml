@@ -1,0 +1,121 @@
+name: login-fast
+# ใส่ hosts ให้ชื่อเครื่อง resolve ทันที (ตัดการบล็อกใน gethostbyname) แล้วลองล็อกอินซ้ำ ๆ
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/login-fast.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  SETUP_URL: 'https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLast_Chaos_TH_Setup181010.zip'
+jobs:
+  fast:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Restore the extracted client
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: game
+          key: lc-client-181010-v2
+      - name: Alias the filtered address and fix name resolution
+        shell: pwsh
+        run: |
+          $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
+          try { New-NetIPAddress -IPAddress '103.4.158.227' -PrefixLength 24 -InterfaceAlias $nic -SkipAsSource $true -ErrorAction Stop | Out-Null; Write-Host 'alias added' }
+          catch { Write-Host "alias failed: $($_.Exception.Message)" }
+          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+          $name = $env:COMPUTERNAME
+          if (-not (Select-String -Path $hosts -Pattern "^127\.0\.0\.1\s+$name" -Quiet)) {
+            Add-Content -Path $hosts -Value "127.0.0.1 $name"
+          }
+          Get-Content $hosts | Select-Object -Last 5 | ForEach-Object { Write-Host "hosts: $_" }
+          Get-Content "$env:SystemRoot\System32\drivers\etc\hosts" | Out-Null
+          Write-Host "resolve test:"; [System.Net.Dns]::GetHostAddresses($name) | ForEach-Object { Write-Host "  $($_.IPAddressToString)" }
+          Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object { Write-Host "ip $($_.IPAddress)" }
+      - name: Login with the retail sl.dta
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          Start-Transcript -Path report/fast.log -Force | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $bin = $game.Directory.FullName
+          $root = Split-Path $bin -Parent
+          $listener = Start-Process python -ArgumentList @('tools/tcp_listener_4001.py','50100','420') -RedirectStandardOutput report/listener50100.log -RedirectStandardError report/listener50100.err -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
+          $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 2; $proc.Refresh(); if ($proc.MainWindowTitle -match 'Asiasoft') { break } }
+          Start-Sleep -Seconds 3
+          $proc.Refresh()
+          Write-Host "pid=$($proc.Id) title='$($proc.MainWindowTitle)'"
+          $h = $proc.MainWindowHandle
+          $r = [WinInput]::Rect($h).Split(',')
+          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+          $w = $right - $left; $ht = $bottom - $top
+          $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+          $acc = & $pt 0.50 0.655
+          $btn = & $pt 0.41 0.86
+          [WinInput]::Focus($h)
+          [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
+          Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 200
+          [System.Windows.Forms.SendKeys]::SendWait('1234')
+          Start-Sleep -Milliseconds 300
+          $conn = $false
+          for ($round = 1; $round -le 4; $round++) {
+            Write-Host "===== click login round $round ====="
+            [WinInput]::Click($btn[0], $btn[1])
+            for ($i = 1; $i -le 10; $i++) {
+              Start-Sleep -Seconds 2
+              $proc.Refresh()
+              $lines = @(netstat -ano | Select-String " $($proc.Id)$")
+              if (Test-Path report/listener50100.log) {
+                $txt = Get-Content report/listener50100.log -Raw
+                if ($txt -match 'CONNECT') { $conn = $true }
+              }
+              if ($lines.Count -eq 0) { Write-Host "  t=$($i*2)s netstat:(none) conn=$conn" }
+              else { foreach ($l in $lines) { Write-Host "  t=$($i*2)s $($l.ToString().Trim()) conn=$conn" } }
+              if ($conn) { break }
+            }
+            if ($conn) { break }
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 1
+          }
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+          $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $w2 = 900; $h2 = [int]($bmp.Height * $w2 / $bmp.Width)
+          $small = New-Object System.Drawing.Bitmap $w2, $h2
+          $gs = [System.Drawing.Graphics]::FromImage($small)
+          $gs.DrawImage($bmp, 0, 0, $w2, $h2)
+          $small.Save((Join-Path (Resolve-Path report).Path 'fast_after.jpg'), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          $gs.Dispose(); $small.Dispose(); $gfx.Dispose(); $bmp.Dispose()
+          if (Test-Path report/listener50100.log) { Get-Content report/listener50100.log | ForEach-Object { Write-Host "LSN $_" } }
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          if (!$listener.HasExited) { Stop-Process -Id $listener.Id -Force -ErrorAction SilentlyContinue }
+          Stop-Transcript | Out-Null
+      - name: Publish back to the branch
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -File -Recurse | Where-Object { $_.Length -lt 900000 } | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          git add -f diag
+          if (!(git diff --cached --quiet)) {
+            git commit -m 'chore(diag): fast login [skip ci]'
+            git pull --rebase origin arena/8225a827-lc
+            git push origin HEAD:arena/8225a827-lc
+          }
