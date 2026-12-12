@@ -36,19 +36,19 @@ jobs:
           sudo pkill -f mariadbd 2>/dev/null
           sleep 3
           sudo rm -rf /tmp/mdb /tmp/mdb.cnf
-          sudo mkdir -p /tmp/mdb && sudo chown mysql:mysql /tmp/mdb
-          printf '[mysqld]\nlower_case_table_names=1\nuser=mysql\ndatadir=/tmp/mdb\nbind-address=127.0.0.1\nport=3306\nsocket=/tmp/mysqld.sock\n' | sudo tee /tmp/mdb.cnf
+          sudo mkdir -p /tmp/mdb /run/mysqld && sudo chown mysql:mysql /tmp/mdb /run/mysqld
+          printf '[mysqld]\nlower_case_table_names=1\nuser=mysql\ndatadir=/tmp/mdb\nbind-address=127.0.0.1\nport=3306\nsocket=/run/mysqld/mysqld.sock\n' | sudo tee /tmp/mdb.cnf
           sudo mariadb-install-db --defaults-file=/tmp/mdb.cnf --auth-root-authentication-method=normal > /tmp/installdb.log 2>&1
           tail -5 /tmp/installdb.log
           sudo bash -c 'nohup mariadbd --defaults-file=/tmp/mdb.cnf > /tmp/mariadb.log 2>&1 &'
-          for i in $(seq 1 45); do sudo mysqladmin --socket=/tmp/mysqld.sock ping >/dev/null 2>&1 && break; sleep 2; done
-          sudo mysqladmin --socket=/tmp/mysqld.sock ping
-          sudo mysql --socket=/tmp/mysqld.sock -e "select @@lower_case_table_names, @@datadir"
+          for i in $(seq 1 45); do sudo mysqladmin --socket=/run/mysqld/mysqld.sock ping >/dev/null 2>&1 && break; sleep 2; done
+          sudo mysqladmin --socket=/run/mysqld/mysqld.sock ping
+          sudo mysql --socket=/run/mysqld/mysqld.sock -e "select @@lower_case_table_names, @@datadir"
           tail -5 /tmp/mariadb.log
 
       - name: Import databases
         run: |
-          cd "$P/db" && set +e && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -5 /tmp/import.log; sudo mysql --socket=/tmp/mysqld.sock -N -e "show tables" lc_db | grep -i cashitem
+          cd "$P/db" && set +e && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -5 /tmp/import.log; sudo mysql --socket=/run/mysqld/mysqld.sock -N -e "show tables" lc_db | grep -i cashitem
           
       - name: Start all servers
         run: |
