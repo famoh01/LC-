@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212045411
+Start time: 20261212050208
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\657c12d4-6085-4c0b-8e14-58069fe7693b.ps1'
-Process ID: 6912
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\d5726d89-5f1b-4c51-9ebb-3c160089ccf6.ps1'
+Process ID: 5380
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -26,12 +26,12 @@ PP Address         Port        Address         Port
 PP --------------- ----------  --------------- ----------
 PP 103.4.158.227   4001        159.223.110.159 7835
 PP
-title='Asiasoft (Window 800x600)' pid=6480
+title='Asiasoft (Window 800x600)' pid=2952
 ===== click login round 1 =====
 ===== click login round 2 =====
 ===== click login round 3 =====
 ===== click login round 4 =====
 **********************
 PowerShell transcript end
-End time: 20261212045731
+End time: 20261212050535
 **********************
