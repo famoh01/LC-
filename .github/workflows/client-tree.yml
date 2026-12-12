@@ -22,7 +22,7 @@ jobs:
           set +e
           mkdir -p c report && cd c
           gh release view th2018-official-client-v1 -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[]|"\(.name) \(.size)"' > ../report/assets.txt
-          gh release download th2018-official-client-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          gh release download th2018-full-client-server-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
           cat ../report/assets.txt
           ls -la > ../report/zips.txt
           unzip -q *.zip -d game
@@ -32,6 +32,10 @@ jobs:
             echo '== payload'; find game -maxdepth 3 -iname 'payload*' | head -10
             echo '== inner zips'; find game -iname '*.zip' | head -10
             echo '== exe'; find game -iname 'Nksp.exe'
+            echo '== dirs3'; find game -maxdepth 4 -type d | head -40
+            echo '== fonts'; find game -iname '*font*' | head -20
+            echo '== dta'; find game -iname '*.dta' -o -iname '*.dat' | head -10
+            echo '== client overlay'; ls -R "$(find game -maxdepth 2 -type d -name '01_CLIENT*' | head -1)" 2>/dev/null | head -40
           } >> ../report/zips.txt
           cat ../report/zips.txt
       - name: Publish
