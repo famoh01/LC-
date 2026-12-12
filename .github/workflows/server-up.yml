@@ -144,6 +144,7 @@ jobs:
             echo "== full 130B packet, three times"
             for i in 1 2 3; do python3 /tmp/replay.py 0; sleep 2; done
             echo "== 128B variant"
+            echo "== alive before"; pgrep -af LoginServer | head -3
             python3 - <<'PY2'
           import binascii, socket
           PKT = binascii.unhexlify("81010000000100000000007294fbf78d7a286ca3917696a5166e3f7984a6563b257fa9abb4c803be2ade309d5f72822f0b1f45cf4e81e4d3660600810397257fef230a2ea8f912ba55f9e42a9e8516adb724959d3d443a43738481665f72822f0b1f45cf4e81d3660600815f72822f0b1f45cf4e81d3660600810000298aef12")
@@ -152,6 +153,9 @@ jobs:
           except Exception as e: print("exact client 128B -> no reply", e)
           s.close()
           PY2
+            echo "== alive after"; pgrep -af LoginServer | head -3 || echo "LOGINSERVER IS GONE (crash)"
+            cp "$P/ServerRelease/Login/LogFiles/Login.log" "$R/Login.log" 2>/dev/null
+            echo "== last real log lines"; grep -avE "^[A-Za-z]+: +[0-9]+ kB" "$R/Login.log" 2>/dev/null | tail -30
             echo "== Login config / version"
             ls "$P/ServerRelease/Login" >> /dev/null 2>&1
             for f in "$P/ServerRelease/Login"/*.txt "$P/ServerRelease/Login"/*.conf "$P/ServerRelease/Login"/*.xml "$P/ServerRelease"/*.txt; do
