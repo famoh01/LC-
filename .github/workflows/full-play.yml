@@ -121,7 +121,7 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick innoextract winetricks cabextract unzip curl mesa-utils libgl1-mesa-dri matchbox-window-manager > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick innoextract winetricks cabextract unzip curl mesa-utils libgl1-mesa-dri matchbox-window-manager xvkbd > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
           wine --version
       - name: Unpack the real 2018 Thai client
         run: |
@@ -170,10 +170,11 @@ jobs:
             eval $(xdotool getwindowgeometry --shell "$WID")
             echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
             click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
-            click 517 638; xdotool windowfocus "$WID"; xdotool type --delay 150 'test'; sleep 2; shot login010
-            click 517 717; xdotool windowfocus "$WID"; xdotool type --delay 150 '1234'; sleep 2; shot login020
+            click 475 637; xdotool windowfocus --sync "$WID"; xdotool type --delay 200 'test'; sleep 2; shot login010
+            xdotool windowfocus --sync "$WID"; xvkbd -text 'test' 2>/dev/null; sleep 2; shot login011
+            click 475 715; xdotool windowfocus --sync "$WID"; xdotool type --delay 200 '1234'; sleep 2; shot login020
             for r in 1 2 3; do
-              click 454 932; sleep 15; shot "press$r"
+              click 432 935; sleep 15; shot "press$r"
             done
             for i in $(seq 1 10); do sleep 12; shot "wait$i"; done
           fi
