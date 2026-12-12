@@ -1,0 +1,92 @@
+name: probe2
+# 1) GameServer อยู่ต่อได้ไหมถ้าเลี้ยง stdin ไว้  2) windows runner มี WSL ให้ใช้หรือเปล่า
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/probe2.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  gs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install + DB
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq liblog4cxx15 libjsoncpp26 libboost-thread1.90.0 unixodbc mariadb-server mariadb-client > /tmp/apt.log 2>&1 || true
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> $GITHUB_ENV
+          sudo service mariadb start || true
+          for i in $(seq 1 30); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -3 /tmp/import.log
+      - name: Start everything and keep GameServer alive on a held stdin
+        run: |
+          set +e
+          mkdir -p report
+          cd "$P/ServerRelease"
+          for d in */; do [ -f "$d/log.xml" ] && sudo cp -n "$d/log.xml" ./log.xml; done
+          cd "$P"
+          sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
+          sleep 8
+          cd "$P/ServerRelease/Gameserver"
+          sudo bash -c 'exec 3<>/dev/null; nohup bash -c "sleep 900 | ./GameServer" > LogFiles/GameServer.stdout.log 2>&1 &'
+          sleep 25
+          {
+            echo '== processes'; ps -eo pid,comm | grep -E 'LoginServer|Messenger|Connector|Helper|GameServer'
+            echo '== ports'; sudo ss -lntp | grep -E '4001|4112|4006|3000|50401|4101|4102|7000'
+            echo '== gameserver stdout'; tail -30 LogFiles/GameServer.stdout.log
+          } > "$GITHUB_WORKSPACE/report/gs2.txt" 2>&1
+          cat "$GITHUB_WORKSPACE/report/gs2.txt"
+          cp /tmp/start.log "$GITHUB_WORKSPACE/report/start2.log"
+      - name: Publish
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag
+          cp report/gs2.txt report/start2.log diag/ 2>/dev/null || true
+          git add -f diag
+          git commit -m 'chore(diag): gameserver stdin test [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+
+  wsl:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Does this runner offer WSL?
+        shell: pwsh
+        run: |
+          $out = "diag/wsl-probe.txt"
+          New-Item -ItemType Directory -Force -Path diag | Out-Null
+          "== wsl --status" | Out-File $out
+          (cmd /c "wsl --status 2>&1") | Out-File -Append $out
+          "== wsl -l -v" | Out-File -Append $out
+          (cmd /c "wsl -l -v 2>&1") | Out-File -Append $out
+          "== wsl --install --no-distribution (dry look)" | Out-File -Append $out
+          (cmd /c "wsl --version 2>&1") | Out-File -Append $out
+          Get-Content $out
+      - name: Publish
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag
+          git commit -m 'chore(diag): wsl probe [skip ci]'
+          for ($i=0; $i -lt 3; $i++) { git pull --rebase origin arena/8225a827-lc 2>$null; git push origin HEAD:arena/8225a827-lc; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep 5 }
