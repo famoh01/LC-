@@ -15,11 +15,17 @@ jobs:
       - name: Probe
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           $out = New-Object System.Collections.Generic.List[string]
-          foreach ($cmd in @('wsl --status', 'wsl -l -v', 'docker version', 'Get-Command wsl | Select-Object -ExpandProperty Source')) {
-            $out.Add("=== $cmd")
-            try { $out.Add((Invoke-Expression $cmd 2>&1 | Out-String)) } catch { $out.Add("ERR $($_.Exception.Message)") }
+          function Try-Cmd([string]$label, [scriptblock]$block) {
+            $out.Add("=== $label")
+            try { $out.Add((& $block 2>&1 | Out-String)) } catch { $out.Add("ERR $($_.Exception.Message)") }
           }
+          Try-Cmd 'wsl --status' { wsl.exe --status }
+          Try-Cmd 'wsl -l -v' { wsl.exe -l -v }
+          Try-Cmd 'docker version' { docker version }
+          Try-Cmd 'wsl path' { (Get-Command wsl.exe -ErrorAction SilentlyContinue).Source }
+          try {
           $f = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -ErrorAction SilentlyContinue
           $out.Add("WSL feature: $($f.State)")
           $v = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -ErrorAction SilentlyContinue
@@ -28,8 +34,10 @@ jobs:
           $out.Add("RAM GB: $([math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1))")
           $out.Add("CPU: $((Get-CimInstance Win32_ComputerSystem).NumberOfLogicalProcessors)")
           $out.Add("choco: $((choco -v 2>&1 | Out-String))")
+          } catch { $out.Add("ERR feature $($_.Exception.Message)") }
           $out | Set-Content env-probe.txt -Encoding utf8
           Get-Content env-probe.txt | ForEach-Object { Write-Host $_ }
+          exit 0
       - name: Publish
         if: always()
         shell: pwsh
