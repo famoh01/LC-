@@ -48,10 +48,15 @@ jobs:
       - name: Start the game servers
         run: |
           cd "$P"
-          ldd ServerRelease/Login/LoginServer 2>&1 | grep 'not found' || echo "(login libs ok)"
-          sudo bash start_all.sh 2>&1 | tail -20
-          sleep 15
-          sudo bash check.sh 2>&1 | tail -30
+          ldd ServerRelease/Login/LoginServer 2>&1 | grep 'not found' > "$GITHUB_WORKSPACE/diag/ldd-login.txt" || true
+          sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
+          sleep 25
+          sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null || true
+          tail -20 /tmp/start.log
+          tail -40 /tmp/check.log
+          mkdir -p "$GITHUB_WORKSPACE/diag"
+          sudo cp /tmp/start.log /tmp/check.log "$GITHUB_WORKSPACE/diag/" 2>/dev/null || true
+          sudo chmod -R a+r "$GITHUB_WORKSPACE/diag" || true
       - name: Replay the captured login packet
         run: |
           cat > /tmp/replay.py <<'PY'
