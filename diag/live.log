@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212051742
+Start time: 20261212053420
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\a7b73aba-2c8b-4736-8e75-bcafff9f6cc1.ps1'
-Process ID: 6744
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\f8b961bc-e2ea-4cb9-bf3f-c66a457f60a0.ps1'
+Process ID: 7092
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -18,21 +18,20 @@ SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
 tunnel bore.pub:7835 -> 159.223.110.159:7835
-PS>TerminatingError(New-NetIPAddress): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Element not found.
-"
->> TerminatingError(New-NetIPAddress): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Element not found.
-"
->> TerminatingError(New-NetIPAddress): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Element not found.
-"
-New-NetIPAddress: D:\a\_temp\a7b73aba-2c8b-4736-8e75-bcafff9f6cc1.ps1:12
-Line |
-  12 |    New-NetIPAddress -IPAddress $serverIp -PrefixLength 24 -InterfaceAl …
-     |    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-     | Element not found. 
 
-PS>$global:?
-False
+PP
+PP Listen on ipv4:             Connect to ipv4:
+PP
+PP Address         Port        Address         Port
+PP --------------- ----------  --------------- ----------
+PP 103.4.158.227   4001        159.223.110.159 7835
+PP
+title='Asiasoft (Window 800x600)' pid=2836
+===== click login round 1 =====
+===== click login round 2 =====
+===== click login round 3 =====
+===== click login round 4 =====
 **********************
 PowerShell transcript end
-End time: 20261212051757
+End time: 20261212053746
 **********************
