@@ -1,9 +1,5 @@
 font=
-root=game/LastChaos_TH2018_FULL
-01_CLIENT__วางทับบนเกมเดิม_FamHawaii_Complete_TH2018
-02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64
-03_ผลทดสอบ
-0_อ่านก่อน_ผลทดสอบ_TH.md
-client_origin.txt
-install_over_client.ps1
-คู่มือ_วางทับและรัน_TH.md
+exe=/home/runner/work/LC-/LC-/c/game2/LastChaos_TH2018_Official_Client/payload/Bin/Nksp.exe
+root=/home/runner/work/LC-/LC-/c/game2/LastChaos_TH2018_Official_Client/payload
+Bin
+lccnct.dta
