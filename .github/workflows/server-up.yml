@@ -117,6 +117,45 @@ jobs:
             echo '== Login log'; tail -20 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null
           } > "$GITHUB_WORKSPACE/report/up.txt" 2>&1
           cat "$GITHUB_WORKSPACE/report/up.txt"
+      - name: Answer the question — does LoginServer reply at all?
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          cat > /tmp/replay.py <<'PY'
+          import binascii, socket, sys, time
+          PKT = binascii.unhexlify(
+              "81010000000100000000007294fbf78d7a286ca3917696a5166e3f7984a6563b257fa9abb4c803be2ade30"
+              "9d5f72822f0b1f45cf4e81e4d3660600810397257fef230a2ea8f912ba55f9e42a9e8516adb724959d3d443a4"
+              "3738481665f72822f0b1f45cf4e81e4d3660600815f72822f0b1f45cf4e81e4d3660600810000298aef12")
+          cut = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+          pkt = PKT[:len(PKT) - cut] if cut else PKT
+          t0 = time.time()
+          s = socket.socket(); s.settimeout(20)
+          s.connect(("127.0.0.1", 4001))
+          s.sendall(pkt)
+          try:
+              d = s.recv(4096)
+              print(f"sent {len(pkt)}B -> {len(d)}B in {time.time()-t0:.1f}s {binascii.hexlify(d[:64]).decode()}")
+          except Exception as e:
+              print(f"sent {len(pkt)}B -> no reply after {time.time()-t0:.1f}s ({e})")
+          s.close()
+          PY
+          {
+            echo "== full 130B packet, three times"
+            for i in 1 2 3; do python3 /tmp/replay.py 0; sleep 2; done
+            echo "== 128B variant"
+            python3 /tmp/replay.py 2
+            echo "== LoginServer log"
+            tail -40 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null
+            ls -la "$P/ServerRelease/Login/LogFiles" 2>/dev/null
+            echo "== LoginServer stdout"
+            tail -30 "$P/ServerRelease/Login/LogFiles/LoginServer.stdout.log" 2>/dev/null
+            echo "== connections"
+            sudo ss -tnp 2>/dev/null | grep 4001 | head
+          } > "$R/replay.txt" 2>&1
+          cp "$R/replay.txt" /tmp/replay.txt
+          cat "$R/replay.txt"
+
       - name: Publish
         if: always()
         run: |
@@ -127,7 +166,8 @@ jobs:
           cp /tmp/check.log diag/server-up-check.log 2>/dev/null || true
           cp report/import.txt diag/server-up-import.txt 2>/dev/null || true
           cp report/alias.sql diag/server-up-alias.sql 2>/dev/null || true
-          cp report/want.txt diag/server-up-want.txt 2>/dev/null || true
+          cp report/want.txt diag/server-up-want.txt 2>/dev/null
+          cp report/replay.txt diag/server-up-replay.txt 2>/dev/null || true
           cp /tmp/mariadb.log /tmp/installdb.log diag/ 2>/dev/null || true
           git add -f diag
           git commit -m 'chore(diag): server up run [skip ci]' || true
