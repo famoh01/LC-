@@ -117,6 +117,33 @@ jobs:
             echo '== Login log'; tail -20 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null
           } > "$GITHUB_WORKSPACE/report/up.txt" 2>&1
           cat "$GITHUB_WORKSPACE/report/up.txt"
+      - name: Give bg_user the columns LoginServer actually asks for
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          {
+            echo "== current schema"; sudo mysql -N -e "show create table bg_user\G" lc_auth
+            echo "== queries the binary runs"; strings -n 8 "$P/ServerRelease/Login/LoginServer" | grep -iE "bg_user|a_idname|a_passwd" | head -20
+          } >> "$R/replay.txt" 2>&1
+          sudo mysql lc_auth <<'SQL' >> "$R/replay.txt" 2>&1
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_index INT NULL;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_idname VARCHAR(32) NULL;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_passwd VARCHAR(64) NULL;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_gametype VARCHAR(8) NULL;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_specialsw INT DEFAULT 0;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_special INT DEFAULT 0;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_gm INT DEFAULT 0;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_status INT DEFAULT 0;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_login_time DATETIME NULL;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_logout_time DATETIME NULL;
+          ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS a_ip VARCHAR(32) NULL;
+          UPDATE bg_user SET a_idname = user_id, a_passwd = passwd, a_gametype = 'LC',
+                 a_index = user_code, a_specialsw = 0, a_special = 0
+           WHERE a_idname IS NULL OR a_idname = '';
+          SELECT a_index, a_idname, a_passwd, a_gametype FROM bg_user;
+          SQL
+          tail -30 "$R/replay.txt"
+
       - name: Answer the question — does LoginServer reply at all?
         run: |
           set +e
