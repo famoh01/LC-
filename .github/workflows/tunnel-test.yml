@@ -27,9 +27,12 @@ jobs:
               c,_=s.accept(); c.sendall(b'hello'); c.close()
           PY
           sleep 3
-          { echo "== serveo"
-            timeout 45 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ExitOnForwardFailure=yes -R 0:localhost:4001 serveo.net
-            echo "rc=$?"
+          { echo "== serveo explicit ports"
+            for port in 41001 42123 43567 44999; do
+              echo "-- port $port"
+              timeout 20 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ExitOnForwardFailure=yes -R $port:localhost:4001 serveo.net
+              echo "rc=$?"
+            done
             echo "== pinggy"
             timeout 45 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 443 -R0:localhost:4001 a.pinggy.io
             echo "rc=$?"
