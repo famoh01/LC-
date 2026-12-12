@@ -7,17 +7,17 @@ start Login/LoginServer
 start Gameserver/GameServer
 ---- ตรวจสถานะ ----
 == โปรเซส ==
-   9097 Messenger       ./Messenger
-   9107 Helper          ./Helper
-   9119 SubHelper       ./SubHelper
-   9135 Connector       ./Connector
-   9147 LoginServer     ./LoginServer
+   9469 Messenger       ./Messenger
+   9480 Helper          ./Helper
+   9491 SubHelper       ./SubHelper
+   9505 Connector       ./Connector
+   9517 LoginServer     ./LoginServer
 == พอร์ตที่ฟัง ==
-tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=9097,fd=6))                    
-tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=9119,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=9147,fd=4))                  
-tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=9135,fd=8))                    
-tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=9107,fd=7))                       
+tcp   LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=9469,fd=6))                    
+tcp   LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=9491,fd=8))                    
+tcp   LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=9480,fd=7))                       
+tcp   LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=9517,fd=4))                  
+tcp   LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=9505,fd=8))                    
 == log ล่าสุด ==
 --- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/../ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
 log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
