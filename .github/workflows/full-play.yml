@@ -198,16 +198,17 @@ jobs:
       - name: Publish the run
         if: always()
         run: |
+          set +e
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           mkdir -p diag
-          for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1200x "diag/fp-$(basename "$f")"; done
-          cp "$GITHUB_WORKSPACE"/report/*.txt diag/ 2>/dev/null || true
+          for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && { convert "$f" -resize 1200x "diag/fp-$(basename "$f")" || cp "$f" "diag/fp-$(basename "$f")"; }; done || true
           for n in windows net up import; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
           cp /tmp/client.log diag/fp-client.log 2>/dev/null || true
           cp /tmp/tree.txt diag/fp-tree.txt 2>/dev/null || true
           cp /tmp/check.log diag/fp-check.log 2>/dev/null || true
           ls diag | grep '^fp-' | head -20
-          git add -f diag
+          git add -A -f diag
           git commit -m 'chore(diag): full play run [skip ci]' || true
+          echo "committed" 
           for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
