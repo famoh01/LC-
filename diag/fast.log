@@ -1,0 +1,69 @@
+**********************
+PowerShell transcript start
+Start time: 20261212020747
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\0c2fdff6-87c7-49de-b261-8048a112a59c.ps1'
+Process ID: 1992
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+pid=1880 title=''
+===== click login round 1 =====
+  t=2s netstat:(none) conn=False
+  t=4s netstat:(none) conn=False
+  t=6s netstat:(none) conn=False
+  t=8s netstat:(none) conn=False
+  t=10s netstat:(none) conn=False
+  t=12s netstat:(none) conn=False
+  t=14s netstat:(none) conn=False
+  t=16s netstat:(none) conn=False
+  t=18s netstat:(none) conn=False
+  t=20s netstat:(none) conn=False
+===== click login round 2 =====
+  t=2s netstat:(none) conn=False
+  t=4s netstat:(none) conn=False
+  t=6s netstat:(none) conn=False
+  t=8s netstat:(none) conn=False
+  t=10s netstat:(none) conn=False
+  t=12s netstat:(none) conn=False
+  t=14s netstat:(none) conn=False
+  t=16s netstat:(none) conn=False
+  t=18s netstat:(none) conn=False
+  t=20s netstat:(none) conn=False
+===== click login round 3 =====
+  t=2s netstat:(none) conn=False
+  t=4s netstat:(none) conn=False
+  t=6s netstat:(none) conn=False
+  t=8s netstat:(none) conn=False
+  t=10s netstat:(none) conn=False
+  t=12s netstat:(none) conn=False
+  t=14s netstat:(none) conn=False
+  t=16s netstat:(none) conn=False
+  t=18s netstat:(none) conn=False
+  t=20s netstat:(none) conn=False
+===== click login round 4 =====
+  t=2s netstat:(none) conn=False
+  t=4s netstat:(none) conn=False
+  t=6s netstat:(none) conn=False
+  t=8s netstat:(none) conn=False
+  t=10s netstat:(none) conn=False
+  t=12s netstat:(none) conn=False
+  t=14s netstat:(none) conn=False
+  t=16s netstat:(none) conn=False
+  t=18s netstat:(none) conn=False
+  t=20s netstat:(none) conn=False
+LSN LISTENING 50100
+**********************
+PowerShell transcript end
+End time: 20261212021046
+**********************
