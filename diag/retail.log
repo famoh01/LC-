@@ -1,0 +1,57 @@
+**********************
+PowerShell transcript start
+Start time: 20261212015944
+Username: runnervm7itno\runneradmin
+RunAs User: runnervm7itno\runneradmin
+Configuration Name: 
+Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\33d78197-0714-4932-a73b-36be7666f540.ps1'
+Process ID: 5596
+PSVersion: 7.6.10
+PSEdition: Core
+GitCommitId: 7.6.10
+OS: Microsoft Windows 10.0.20348
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+sl: sl.dta 43
+pid=7100 title='Asiasoft (Window 800x600)'
+===== click login =====
+ t=5s alive=True netstat:(none) conn=False
+ t=10s alive=True netstat:(none) conn=False
+ t=15s alive=True netstat:(none) conn=False
+ t=20s alive=True netstat:(none) conn=False
+ t=25s alive=True netstat:(none) conn=False
+ t=30s alive=True netstat:(none) conn=False
+ t=35s alive=True netstat:(none) conn=False
+ t=40s alive=True netstat:(none) conn=False
+ t=45s alive=True netstat:(none) conn=False
+ t=50s alive=True netstat:(none) conn=False
+ t=55s alive=True netstat:(none) conn=False
+ t=60s alive=True netstat:(none) conn=False
+ t=65s alive=True netstat:(none) conn=False
+ t=70s alive=True netstat:(none) conn=False
+ t=75s alive=True netstat:(none) conn=False
+ t=80s alive=True netstat:(none) conn=False
+ t=85s alive=True netstat:(none) conn=False
+ t=90s alive=True netstat:(none) conn=False
+ t=95s alive=True netstat:(none) conn=False
+ t=100s alive=True netstat:(none) conn=False
+ t=105s alive=True netstat:(none) conn=False
+ t=110s alive=True netstat:(none) conn=False
+ t=115s alive=True netstat:(none) conn=False
+ t=120s alive=True netstat:(none) conn=False
+ t=125s alive=True netstat:(none) conn=False
+ t=130s alive=True netstat:(none) conn=False
+ t=135s alive=True netstat:(none) conn=False
+ t=140s alive=True netstat:(none) conn=False
+ t=145s alive=True netstat:(none) conn=False
+ t=150s alive=True netstat:(none) conn=False
+LSN LISTENING 50100
+**********************
+PowerShell transcript end
+End time: 20261212020300
+**********************
