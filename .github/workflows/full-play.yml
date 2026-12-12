@@ -186,7 +186,7 @@ jobs:
           export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
           shot() { xwd -root -silent | convert xwd:- "$R/$1.jpg" 2>/dev/null; }
           cd "$APP" || exit 0
-          ( WINEDEBUG=+key,+dinput timeout 900 wine Bin/Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 ) &
+          ( timeout 900 wine explorer /desktop=lc,1024x768 'Bin\\Nksp.exe' 'fkzktlfgod!' > /tmp/client.log 2>&1 ) &
           WID=""
           for i in $(seq 1 30); do
             sleep 5
@@ -197,14 +197,20 @@ jobs:
           { xdotool search --onlyvisible --name '.*' | while read w; do echo "$w | $(xdotool getwindowname "$w")"; done; } >> "$R/windows.txt"
           sleep 8; shot login000
           if [ -n "$WID" ]; then
-            xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 1024 768; sleep 2
+            echo "desc=$(xdotool getwindowgeometry --shell "$WID" | tr '\n' ' ')" >> "$R/windows.txt"
+            xdotool windowactivate --sync "$WID" 2>/dev/null
+            xdotool windowfocus --sync "$WID" 2>/dev/null
+            sleep 2
             eval $(xdotool getwindowgeometry --shell "$WID")
             echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
-            xdotool windowactivate --sync "$WID" 2>/dev/null; xdotool windowfocus --sync "$WID"
-            xdotool mousemove $((X+WIDTH/2)) $((Y+HEIGHT*637/1000)) click 1; sleep 2; shot probe_click
-            xdotool mousemove --sync $((X+WIDTH*475/1000)) $((Y+HEIGHT*637/1000)); sleep 1; xdotool click --clearmodifiers 1; sleep 2
-            xdotool key --clearmodifiers a b c; sleep 2; shot probe_keys
-            xdotool type --delay 200 'test'; sleep 2; shot probe_type
+            click() { xdotool mousemove --sync $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)); sleep 1; xdotool click 1; sleep 1; }
+            click 475 637
+            xdotool type --delay 200 'test'; sleep 3; shot wd_typed_id
+            xdotool key Tab; sleep 1
+            xdotool type --delay 200 '1234'; sleep 3; shot wd_typed_pw
+            click 432 935; sleep 20; shot wd_login1
+            click 432 935; sleep 20; shot wd_login2
+            sleep 20; shot wd_login3
           fi
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
