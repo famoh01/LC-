@@ -186,7 +186,7 @@ jobs:
           export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
           shot() { xwd -root -silent | convert xwd:- "$R/$1.jpg" 2>/dev/null; }
           cd "$APP" || exit 0
-          ( timeout 900 wine Bin/Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 ) &
+          ( WINEDEBUG=+key,+dinput timeout 900 wine Bin/Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 ) &
           WID=""
           for i in $(seq 1 30); do
             sleep 5
@@ -200,19 +200,11 @@ jobs:
             xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 1024 768; sleep 2
             eval $(xdotool getwindowgeometry --shell "$WID")
             echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
-            click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
-            shot win_ready
-            click 477 637; sleep 1
-            xdotool windowfocus --sync "$WID"
-            xdotool type --window "$WID" --clearmodifiers 'test'; sleep 2; shot key_send_a
-            xdotool key --window "$WID" t e s t; sleep 2; shot key_send_b
-            xdotool type --delay 150 'test'; sleep 2; shot key_xtest
-            xdotool key --clearmodifiers t e s t; sleep 2; shot key_key
-            xdotool key --clearmodifiers Tab; sleep 1
-            xdotool type --delay 150 '1234'; sleep 2; shot key_pw
-            click 432 935; sleep 20; shot login_a
-            click 432 935; sleep 20; shot login_b
-            sleep 20; shot login_c
+            xdotool windowactivate --sync "$WID" 2>/dev/null; xdotool windowfocus --sync "$WID"
+            xdotool mousemove $((X+WIDTH/2)) $((Y+HEIGHT*637/1000)) click 1; sleep 2; shot probe_click
+            xdotool mousemove --sync $((X+WIDTH*475/1000)) $((Y+HEIGHT*637/1000)); sleep 1; xdotool click --clearmodifiers 1; sleep 2
+            xdotool key --clearmodifiers a b c; sleep 2; shot probe_keys
+            xdotool type --delay 200 'test'; sleep 2; shot probe_type
           fi
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
@@ -227,6 +219,7 @@ jobs:
           for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1100x "diag/fp-$(basename "$f")"; done
           for n in windows net dat; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
           cp /tmp/client.log diag/fp-client.log 2>/dev/null
+          grep -aiE "key|focus" /tmp/client.log | tail -60 > diag/fp-keys.txt 2>/dev/null
           cp /tmp/sldta.txt diag/fp-sldta.txt 2>/dev/null
           cp /tmp/ahk.log diag/fp-ahk.log 2>/dev/null
           cp /tmp/check.log diag/fp-check.log 2>/dev/null
