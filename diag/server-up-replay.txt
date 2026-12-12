@@ -1,0 +1,16 @@
+== full 130B packet, three times
+sent 130B -> 18B in 0.0s 01812284dc7b000000000002011fd5ca2e4b
+sent 130B -> 18B in 0.0s 01812284dc7b000000000002011fd5ca2e4b
+sent 130B -> 18B in 0.0s 01812284dc7b000000000002011fd5ca2e4b
+== 128B variant
+sent 128B -> 0B in 15.0s 
+== LoginServer log
+total 20
+drwxr-xr-x 2 runner runner  4096 Dec 12 18:13 .
+drwxr-xr-x 3 runner runner  4096 Dec 12 18:13 ..
+-rw-r--r-- 1 root   root   10577 Dec 12 18:14 Login.log
+-rw-r--r-- 1 root   root       0 Dec 12 18:13 LoginServer.stdout.log
+== LoginServer stdout
+== connections
+ESTAB 0      0               127.0.0.1:40010              127.0.0.1:3306  users:(("GameServer",pid=3750,fd=12))      
+ESTAB 0      0               127.0.0.1:3306               127.0.0.1:40010 users:(("mariadbd",pid=3492,fd=376))       
