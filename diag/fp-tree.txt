@@ -1,5 +1,23 @@
-font=
-exe=/home/runner/work/LC-/LC-/c/game2/LastChaos_TH2018_Official_Client/payload/Bin/Nksp.exe
-root=/home/runner/work/LC-/LC-/c/game2/LastChaos_TH2018_Official_Client/payload
+font=client/app/Fonts/Standard.fnt
+exe=client/app/Bin/Nksp.exe
+root=client/app
+Additional App
 Bin
+Classes
+Data
+EasyAntiCheat
+ErrorLog.txt
+Fonts
+ISSkin.dll
+LC.exe
+LC.ico
+Launch_Game.exe
+Local
+ModEXT.txt
+Shaders
+addons
 lccnct.dta
+luncher.dat
+sl.dta
+uninstall.exe
+uninstaller.resources
