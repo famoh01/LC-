@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212190728
+Start time: 20261212195208
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\48b112d0-fee3-46fe-bf7e-6c48e012c094.ps1'
-Process ID: 5124
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\2ae354b5-2bcf-41a6-8553-497dd8160465.ps1'
+Process ID: 5356
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,16 +17,30 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel foepw-3-41-210-75.run.pinggy-free.link:36061 -> 172.235.51.109:36061
-server reachable: True (172.235.51.109:36061)
+tunnel twbko-35-174-28-24.run.pinggy-free.link:36005 -> 97.107.129.82:36005
+server reachable: True (97.107.129.82:36005)
 raw probe reply 0B: 00
-title='Asiasoft (Window 800x600)' pid=3076
-rect=109,69,806,629 id=512,481 btn=439,610
+title='' pid=2004
+rect=0,0,0,0 id=0,0 btn=0,0
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
 ===== click login round 1 =====
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
 ===== click login round 2 =====
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
 ===== click login round 3 =====
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
 ===== click login round 4 =====
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
+PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
+shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
 **********************
 PowerShell transcript end
-End time: 20261212191015
+End time: 20261212195552
 **********************
