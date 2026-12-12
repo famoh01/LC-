@@ -1,0 +1,79 @@
+== LastChaos_TH2018_Bundle_CLIENT_SERVER.zip
+Archive:  LastChaos_TH2018_Bundle_CLIENT_SERVER.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-10 12:29   LastChaos_TH2018/
+        0  2026-12-10 12:29   LastChaos_TH2018/04_SERVER_RUNTIME__คอนฟิก_ฐานข้อมูล_และคู่มือ/
+  6226012  2026-12-10 12:29   LastChaos_TH2018/04_SERVER_RUNTIME__คอนฟิก_ฐานข้อมูล_และคู่มือ/01_data.sql.xz
+     1803  2026-12-10 12:29   LastChaos_TH2018/04_SERVER_RUNTIME__คอนฟิก_ฐานข้อมูล_และคู่มือ/อ่านก่อน_ยังขาดอะไร.txt
+    13728  2026-12-10 12:29   LastChaos_TH2018/04_SERVER_RUNTIME__คอนฟิก_ฐานข้อมูล_และคู่มือ/README_วิธีรันเซิร์ฟเวอร์_TH.md
+     1958  2026-12-10 12:29   LastChaos_TH2018/04_SERVER_RUNTIME__คอนฟิก_ฐานข้อมูล_และคู่มือ/log.xml.example
+     3698  2026-12-10 12:29   LastChaos_TH2018/README_อ่านก่อน_TH.txt
+        0  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/
+  2563584  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/EntitiesMP.dll
+  9534464  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/Engine.dll
+    19968  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/ogg.dll
+   251800  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/d3dx11_43.dll
+   474008  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/d3dx10_43.dll
+   661504  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/vorbis.dll
+  2109336  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/D3DCompiler_43.dll
+   655360  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/libvorbis.dll
+    22528  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/libogg.dll
+    33280  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/vorbisfile.dll
+    32768  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/libvorbisfile.dll
+    87552  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/Shaders.dll
+  2001304  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/D3DX9_43.dll
+    93184  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/GameMP.dll
+   352256  2026-12-10 12:29   LastChaos_TH2018/01_CLIENT__ฝั่งลูกค้า_Win32_G_THAI/Nksp.exe
+        0  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/
+   840392  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/Messenger
+  1006344  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/SubHelper
+     1349  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/build_manifest.json
+  6618640  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/GameServer
+  1382296  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/Helper
+   939256  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/Connector
+   818896  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/LoginServer
+        0  2026-12-10 12:29   LastChaos_TH2018/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม/
+  5024314  2026-12-10 12:29   LastChaos_TH2018/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม/ItemAll_th.lod
+     1177  2026-12-10 12:29   LastChaos_TH2018/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม/abi_check.txt
+      775  2026-12-10 12:29   LastChaos_TH2018/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม/verify_itemall_log.txt
+     2221  2026-12-10 12:29   LastChaos_TH2018/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม/build_itemall_log.txt
+  5024314  2026-12-10 12:29   LastChaos_TH2018/03_ITEMALL__ไอเท็ม_วางในโฟลเดอร์ข้อมูลเกม/ItemAll.lod
+---------                     -------
+ 46800069                     37 files
+1
+  6618640  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/GameServer
+   818896  2026-12-10 12:29   LastChaos_TH2018/02_SERVER__ฝั่งเซิร์ฟเวอร์_Linux_x64/LoginServer
+== LastChaos_TH2018_Client_Ready_v3.zip
+Archive:  LastChaos_TH2018_Client_Ready_v3.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/
+        0  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/
+  2563584  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/EntitiesMP.dll
+  9536000  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/Engine.dll
+    19968  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/ogg.dll
+   251800  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/d3dx11_43.dll
+   474008  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/d3dx10_43.dll
+   661504  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/vorbis.dll
+  2109336  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/D3DCompiler_43.dll
+   655360  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/libvorbis.dll
+        0  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/Data/
+  5024314  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/Data/ItemAll_th.lod
+  5024314  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/Data/ItemAll.lod
+    22528  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/libogg.dll
+    33280  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/vorbisfile.dll
+    32768  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/libvorbisfile.dll
+    87552  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/Shaders.dll
+  2001304  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/D3DX9_43.dll
+    38400  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/CWebPage.dll
+    93184  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/GameMP.dll
+     1466  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/th_variants.json
+   352256  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/payload/Nksp.exe
+    16406  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/README_อ่านก่อน_TH.md
+       50  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/sl.dta
+    17061  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/install_client.ps1
+       79  2026-12-11 07:22   LastChaos_TH2018_Client_Ready/เล่นเกม.bat
+---------                     -------
+ 29016522                     26 files
+1
