@@ -66,9 +66,11 @@ jobs:
           export DISPLAY=:99
           Xvfb :99 -screen 0 1024x768x24 > /tmp/xvfb.log 2>&1 &
           sleep 3
-          export WINEPREFIX=/tmp/wp
+          export WINEPREFIX="$HOME/wp" WINEDEBUG=-all
+          mkdir -p "$WINEPREFIX"
           wineboot -i > /tmp/wineboot.log 2>&1 || true
-          sleep 10
+          sleep 15
+          wine --version > report/wine-version.txt 2>&1 || true
           cd "$G"
           (wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 &) 
           for i in $(seq 1 60); do
