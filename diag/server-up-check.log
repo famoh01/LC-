@@ -1,41 +1,50 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
 == โปรเซส ==
-   3546 Messenger       ./Messenger
-   3558 Helper          ./Helper
-   3569 SubHelper       ./SubHelper
-   3583 Connector       ./Connector
-   3597 LoginServer     ./LoginServer
+   3310 Messenger       ./Messenger
+   3322 Helper          ./Helper
+   3332 SubHelper       ./SubHelper
+   3346 Connector       ./Connector
+   3358 LoginServer     ./LoginServer
 == พอร์ตที่ฟัง ==
-tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3597,fd=5))                  
-tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3583,fd=9))                    
-tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3558,fd=8))                       
-tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3569,fd=9))                    
-tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3546,fd=7))                    
+tcp   LISTEN 0      4096         127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3322,fd=7))                       
+tcp   LISTEN 0      4096         127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3358,fd=4))                  
+tcp   LISTEN 0      4096         127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3346,fd=8))                    
+tcp   LISTEN 0      4096         127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3332,fd=8))                    
+tcp   LISTEN 0      4096         127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3310,fd=6))                    
 == log ล่าสุด ==
---- ./ServerRelease/Connector/LogFiles/Connector_1.log
-2026-12-12 09:52:39,198 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 8888 : unique id : 0000000021
-2026-12-12 09:52:39,198 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   448] - bnf connect failed - ip :  : unique id : 0000000021 : reason : Connection refused
-2026-12-12 09:52:39,198 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip :  : unique id : 0000000021
-2026-12-12 09:52:39,198 INFO  [/home/runner/work/LC-/LC-/src/Connector/BillingClient_TLD.cpp :   366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
-2026-12-12 09:52:39,198 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 2000014, start_msec: 2000, period_msec: 2000
---- ./ServerRelease/Login/LogFiles/Login.log
-2026-12-12 09:52:05,195 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
-2026-12-12 09:52:05,195 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
-2026-12-12 09:52:15,195 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
-2026-12-12 09:52:25,196 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
-2026-12-12 09:52:35,196 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[-1] / ip[] / port[0]
---- ./ServerRelease/Gameserver/LogFiles/Gameserver_1_1.log
-
-2026-12-12 09:52:07,197 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/PrintExcuteInfo.cpp :    94] - MYSQL CLIENT VERSION : 10.11.14-MariaDB
-2026-12-12 09:52:07,199 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Table 'lc_db.t_cashItemdate' doesn't exist] query[SELECT a_mempos_new, a_charslot0_new, a_charslot1_new, a_stashext_new FROM t_cashItemdate LIMIT 1]
-2026-12-12 09:52:07,199 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - Error: Character DB Check: Not Found t_cashItemdate.a_xxx_new! > 
-2026-12-12 09:52:07,199 INFO  [/home/runner/work/LC-/LC-/src/GameServer/GameServer.cpp :    76] - Cannot Connect DB!!
+--- ./ServerRelease/Connector/LogFiles/Connector.stdout.log
+2026-12-12 09:59:00,232 DEBUG [root 83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 8888 : unique id : 0000000021
+2026-12-12 09:59:00,232 ERROR [root 448] - bnf connect failed - ip :  : unique id : 0000000021 : reason : Connection refused
+2026-12-12 09:59:00,232 INFO  [root 681] - bnf closed - ip :  : unique id : 0000000021
+2026-12-12 09:59:00,232 INFO  [root 366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
+2026-12-12 09:59:00,232 INFO  [root 39] - bnf - create timer. handle: 2000014, start_msec: 2000, period_msec: 2000
+--- ./ServerRelease/Helper/LogFiles/Helper.stdout.log
+2026-12-12 09:58:20,219 INFO  [root 235] - bnf - start worker therad.
+2026-12-12 09:58:20,219 INFO  [root 235] - bnf - start worker therad.
+2026-12-12 09:58:20,219 INFO  [root 238] - bnf - running.
+2026-12-12 09:59:00,219 INFO  [root 145] - query : query[INSERT INTO t_syndicate_jewel_point VALUES(0, 0, 0, 0),(1, 0, 0, 0),(2, 0, 0, 0),(3, 0, 0, 0)]
+2026-12-12 09:59:00,219 INFO  [root 146] - RVR System Save. K_Jewel_Point : 0, K_UserCount : 0, D_Jewel_Point : 0, D_UserCount : 0
 --- ./ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
-Load setting file....
---- ./ServerRelease/Messenger/LogFiles/Messenger.log
-2026-12-12 09:52:02,108 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000001
-2026-12-12 09:52:02,108 INFO  [/home/runner/work/LC-/LC-/src/Messenger/Server.cpp :   136] - CLIENT CONNECTED... IP[127.0.0.1]
-2026-12-12 09:52:05,195 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
-2026-12-12 09:52:05,195 INFO  [/home/runner/work/LC-/LC-/src/Messenger/Server.cpp :   136] - CLIENT CONNECTED... IP[127.0.0.1]
-2026-12-12 09:52:05,195 INFO  [/home/runner/work/LC-/LC-/src/Messenger/Descriptor.cpp :   114] - CONNECTED 127.0.0.1 600 999 0 0
+
+2026-12-12 09:58:28,232 INFO  [root 94] - MYSQL CLIENT VERSION : 10.11.14-MariaDB
+2026-12-12 09:58:28,234 ERROR [root 42] - query error (mysql_real_query) : error[Table 'lc_db.t_cashItemdate' doesn't exist] query[SELECT a_mempos_new, a_charslot0_new, a_charslot1_new, a_stashext_new FROM t_cashItemdate LIMIT 1]
+2026-12-12 09:58:28,234 INFO  [root 148] - Error: Character DB Check: Not Found t_cashItemdate.a_xxx_new! > 
+2026-12-12 09:58:28,234 INFO  [root 76] - Cannot Connect DB!!
+--- ./ServerRelease/Messenger/LogFiles/Messenger.stdout.log
+2026-12-12 09:58:22,724 INFO  [root 105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000001
+2026-12-12 09:58:22,724 INFO  [root 136] - CLIENT CONNECTED... IP[127.0.0.1]
+2026-12-12 09:58:26,229 INFO  [root 136] - CLIENT CONNECTED... IP[127.0.0.1]
+2026-12-12 09:58:26,229 INFO  [root 105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-12 09:58:26,230 INFO  [root 114] - CONNECTED 127.0.0.1 600 999 0 0
 --- ./ServerRelease/Login/LogFiles/LoginServer.stdout.log
+2026-12-12 09:58:26,229 INFO  [root 429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000003
+2026-12-12 09:58:26,229 INFO  [root 235] - bnf - start worker therad.
+2026-12-12 09:58:26,229 INFO  [root 238] - bnf - running.
+2026-12-12 09:58:26,230 INFO  [root 1169] - connected to Connector server (127.0.0.1 : 4006)
+2026-12-12 09:58:26,230 INFO  [root 78] - connected to Messenger server (127.0.0.1 : 4112)
+--- ./ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
+2026-12-12 09:58:22,724 INFO  [root 235] - bnf - start worker therad.
+2026-12-12 09:58:22,724 INFO  [root 238] - bnf - running.
+2026-12-12 09:58:22,725 INFO  [root 98] - %%%%% connected to Messenger server (127.0.0.1 : 4112) %%%%%
+
+
