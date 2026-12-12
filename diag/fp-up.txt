@@ -1,22 +1,22 @@
 == processes
-   3762 Messenger
-   3773 Helper
-   3785 SubHelper
-   3799 Connector
-   3811 LoginServer
-   3825 GameServer
+   3952 Messenger
+   3963 Helper
+   3975 SubHelper
+   3987 Connector
+   4000 LoginServer
+   4014 GameServer
 == ports
-LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3785,fd=9))                    
-LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3773,fd=8))                       
-LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3811,fd=5))                  
-LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3799,fd=9))                    
-LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3762,fd=7))                    
-LISTEN 0      4096       127.0.0.1:4101       0.0.0.0:*    users:(("GameServer",pid=3825,fd=22))                  
+LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3952,fd=7))                    
+LISTEN 0      4096       127.0.0.1:4101       0.0.0.0:*    users:(("GameServer",pid=4014,fd=22))                  
+LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=4000,fd=5))                  
+LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3987,fd=9))                    
+LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3963,fd=8))                       
+LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3975,fd=9))                    
 == GameServer stdout
 == GameServer log file
 total 224
-drwxr-xr-x 2 runner runner   4096 Dec 12 10:30 .
-drwxr-xr-x 4 runner runner   4096 Dec 12 10:30 ..
--rw-r--r-- 1 root   root        0 Dec 12 10:30 GameServer.stdout.log
--rw-r--r-- 1 root   root   219330 Dec 12 10:30 Gameserver_1_1.log
+drwxr-xr-x 2 runner runner   4096 Dec 12 10:42 .
+drwxr-xr-x 4 runner runner   4096 Dec 12 10:42 ..
+-rw-r--r-- 1 root   root        0 Dec 12 10:42 GameServer.stdout.log
+-rw-r--r-- 1 root   root   219305 Dec 12 10:42 Gameserver_1_1.log
 == Login log

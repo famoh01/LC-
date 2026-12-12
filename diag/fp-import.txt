@@ -1,4 +1,4 @@
-step start Sat Dec 12 10:29:56 UTC 2026
+step start Sat Dec 12 10:42:02 UTC 2026
 total 6284
 drwxr-xr-x 2 runner runner    4096 Dec 10 13:00 .
 drwxr-xr-x 6 runner runner    4096 Dec 10 13:00 ..
@@ -7,7 +7,7 @@ drwxr-xr-x 6 runner runner    4096 Dec 10 13:00 ..
 -rwxr-xr-x 1 runner runner    6061 Jan 18  2021 newproject_db-t_lcball.sql
 -rwxr-xr-x 1 runner runner  149845 Jan 18  2021 newproject_db.sql
 -rwxr-xr-x 1 runner runner   29932 Jan 18  2021 newproject_db_auth.sql
-import rc=0 Sat Dec 12 10:30:08 UTC 2026
+import rc=0 Sat Dec 12 10:42:09 UTC 2026
 == สร้างฐานข้อมูล lc_auth / lc_data / lc_db ==
 == import lc_auth (bg_user / t_users / log) ==
 == import lc_db (t_characters / t_inven / t_guild) ==
