@@ -1,5 +1,4 @@
 name: full-play
-# เซิร์ฟเวอร์ครบ 6 ตัว + ไคลเอนต์จริงใต้ Wine/Xvfb บนเครื่องเดียว แล้วถ่ายภาพหน้าจอในเกม
 on:
   workflow_dispatch:
   push:
@@ -122,99 +121,75 @@ jobs:
         run: |
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick fonts-tlwg-garuda > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wine wine32:i386 wine64 xvfb x11-utils x11-apps xdotool imagemagick innoextract winetricks cabextract unzip curl mesa-utils libgl1-mesa-dri > /tmp/apt2.log 2>&1 || tail -3 /tmp/apt2.log
           wine --version
-      - name: Unpack the real 2018 Thai client with innoextract
+      - name: Unpack the real 2018 Thai client
         run: |
           set +e
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq innoextract > /tmp/inno.log 2>&1 || tail -3 /tmp/inno.log
-          innoextract --version
           mkdir -p c && cd c
           curl -sSL -o setup.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
-          ls -la setup.zip
-          unzip -o -q setup.zip -d setup || true
-          find setup -maxdepth 2 -type f | head -10
+          unzip -o -q setup.zip -d setup
           SETEXE=$(find setup -iname '*.exe' | head -1)
-          echo "setup exe=$SETEXE"
           innoextract -e -s -d client "$SETEXE" > /tmp/innoextract.log 2>&1
-          tail -5 /tmp/innoextract.log
-          FR=$(find client -iname 'Standard.fnt' | head -1)
-          EXE=$(find client -iname 'Nksp.exe' | head -1)
-          echo "font=$FR"; echo "exe=$EXE"
-          if [ -n "$FR" ]; then ROOT="$(dirname "$(dirname "$FR")")"
-          elif [ -n "$EXE" ]; then ROOT="$(dirname "$(dirname "$EXE")")"
-          else ROOT="$(pwd)/client"; fi
-          echo "ROOT=$ROOT" >> $GITHUB_ENV
-          EXEREL="${EXE#$ROOT/}"
-          echo "EXE_REL=$EXEREL (cwd $ROOT)" >> $GITHUB_ENV
-          { echo "font=$FR"; echo "exe=$EXE"; echo "root=$ROOT"; ls "$ROOT" | head -20; } > /tmp/tree.txt
-          cat /tmp/tree.txt
-          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$ROOT" > /tmp/sldta.txt 2>&1 || true
-          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$ROOT/payload/Bin" >> /tmp/sldta.txt 2>&1 || true
-          cat /tmp/sldta.txt
-      - name: Start Xvfb and wine
-        continue-on-error: true
+          APP="$(pwd)/client/app"
+          echo "APP=$APP" >> $GITHUB_ENV
+          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$APP" > /tmp/sldta.txt 2>&1
+          python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$APP/Bin" >> /tmp/sldta.txt 2>&1
+          cat /tmp/sldta.txt; od -c "$APP/sl.dta" | head -5
+      - name: Wine prefix, d3dx9 and virtual display
         run: |
-          export DISPLAY=:99
+          set +e
+          export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
           Xvfb :99 -screen 0 1024x768x24 > /tmp/xvfb.log 2>&1 &
           sleep 3
-          export WINEPREFIX="$HOME/wp" WINEDEBUG=-all
           mkdir -p "$WINEPREFIX"
-          timeout 240 wineboot -i > /tmp/wineboot.log 2>&1 || true
-          export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 60 wine --version
-      - name: Launch the game client
-        continue-on-error: true
+          timeout 300 wineboot -i > /tmp/wineboot.log 2>&1
+          timeout 240 winetricks -q d3dx9 > /tmp/wt.log 2>&1; echo "winetricks rc=$?"
+      - name: Launch the client and log in
         run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"; mkdir -p "$R"
           export DISPLAY=:99 WINEPREFIX="$HOME/wp" WINEDEBUG=-all LIBGL_ALWAYS_SOFTWARE=1
-          mkdir -p "$GITHUB_WORKSPACE/report"
-          cd "$ROOT" || exit 0
-          echo "exe rel=$EXE_REL"; ls -la "$ROOT/$EXE_REL"
-          setsid nohup wine "$ROOT/$EXE_REL" 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
-          sleep 40
-          { xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done; } > "$GITHUB_WORKSPACE/report/windows.txt"
-          cat "$GITHUB_WORKSPACE/report/windows.txt"
-          grep -avE "ALSA|snd_|pcm" /tmp/client.log | head -20
-      - name: Screenshot and drive the login
-        continue-on-error: true
-        run: |
-          export DISPLAY=:99
-          R="$GITHUB_WORKSPACE/report"
-          shot() { xwd -root -silent | convert xwd:- "$R/$1.jpg" 2>/dev/null || import -window root "$R/$1.jpg"; }
-          shot probe
-          WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1)
-          echo "WID=$WID" >> "$R/windows.txt"
-          if [ -z "$WID" ]; then WID=$(xdotool search --onlyvisible --name '.*' 2>/dev/null | tail -1); fi
+          shot() { xwd -root -silent | convert xwd:- "$R/$1.jpg" 2>/dev/null; }
+          cd "$APP" || exit 0
+          ( timeout 900 wine Bin/Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 ) &
+          WID=""
+          for i in $(seq 1 30); do
+            sleep 5
+            WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1)
+            [ -n "$WID" ] && break
+          done
+          echo "WID=$WID" | tee "$R/windows.txt"
+          { xdotool search --onlyvisible --name '.*' | while read w; do echo "$w | $(xdotool getwindowname "$w")"; done; } >> "$R/windows.txt"
+          sleep 8; shot login000
           if [ -n "$WID" ]; then
-            xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 800 600; sleep 2
+            xdotool windowmove "$WID" 0 0; xdotool windowsize "$WID" 800 600; sleep 3
             eval $(xdotool getwindowgeometry --shell "$WID")
             echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
             click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
-            xdotool key --window "$WID" Return 2>/dev/null; xdotool mousemove 360 279 click 1 2>/dev/null; sleep 2; shot dismissed
-            click 500 655; xdotool type --delay 100 'test'; sleep 1; shot typed_id
-            click 500 722; xdotool type --delay 100 '1234'; sleep 1; shot typed_pw
+            click 500 655; xdotool type --delay 120 'test'; sleep 2; shot login010
+            click 500 722; xdotool type --delay 120 '1234'; sleep 2; shot login020
             for r in 1 2 3; do
-              click 410 860; sleep 12; shot "login$r"
+              click 410 860; sleep 15; shot "press$r"
             done
-            sleep 10; shot after_login
-            for i in $(seq 1 6); do sleep 10; shot "wait$i"; done
+            for i in $(seq 1 10); do sleep 12; shot "wait$i"; done
           fi
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > "$R/net.txt"
           cat "$R/net.txt"
-      - name: Publish the run
+          tail -5 /tmp/client.log
+      - name: Publish
         if: always()
         run: |
           set +e
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           mkdir -p diag
-          for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && { convert "$f" -resize 1200x "diag/fp-$(basename "$f")" || cp "$f" "diag/fp-$(basename "$f")"; }; done || true
-          for n in windows net up import; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
-          cp /tmp/client.log diag/fp-client.log 2>/dev/null || true
-          cp /tmp/tree.txt diag/fp-tree.txt 2>/dev/null || true
-          cp /tmp/check.log diag/fp-check.log 2>/dev/null || true
-          ls diag | grep '^fp-' | head -20
-          git add -A -f diag
-          git commit -m 'chore(diag): full play run [skip ci]' || true
-          echo "committed" 
-          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          for f in "$GITHUB_WORKSPACE"/report/*.jpg; do [ -f "$f" ] && convert "$f" -resize 1100x "diag/fp-$(basename "$f")"; done
+          for n in windows net; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
+          cp /tmp/client.log diag/fp-client.log 2>/dev/null
+          cp /tmp/sldta.txt diag/fp-sldta.txt 2>/dev/null
+          cp /tmp/check.log diag/fp-check.log 2>/dev/null
+          ls diag | grep '^fp-' | head -25
+          git add -f diag && git commit -m 'chore(diag): full play [skip ci]'
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          echo done
