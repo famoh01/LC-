@@ -133,6 +133,18 @@ jobs:
           unzip -q *.zip -d game
           G="$(find game -name Nksp.exe | head -1 | xargs dirname)"
           echo "G=$(pwd)/$G" >> $GITHUB_ENV
+          echo "== tree (2 levels)" > /tmp/tree.txt
+          ls game >> /tmp/tree.txt; ls "$G" | head -20 >> /tmp/tree.txt
+          F=$(find game -name 'Standard.fnt' | head -1)
+          echo "font=$F" >> /tmp/tree.txt
+          if [ -n "$F" ]; then
+            PD="$(dirname "$(dirname "$F")")"
+            echo "payload=$PD" >> /tmp/tree.txt
+            [ -d "$G/payload" ] || cp -r "$PD" "$G/payload"
+            [ -d "$G/Fonts" ] || cp -r "$PD/Fonts" "$G/" 2>/dev/null
+          fi
+          ls "$G/payload" 2>/dev/null | head -10 >> /tmp/tree.txt
+          cat /tmp/tree.txt
           python3 "$P/client/make_sl_dta.py" 127.0.0.1 4001 "$(pwd)/$G" > /tmp/sldta.txt 2>&1 || true
           cat /tmp/sldta.txt; ls "$(pwd)/$G" | head -15
       - name: Start Xvfb and wine
@@ -172,6 +184,7 @@ jobs:
             eval $(xdotool getwindowgeometry --shell "$WID")
             echo "X=$X Y=$Y W=$WIDTH H=$HEIGHT" >> "$R/windows.txt"
             click() { xdotool mousemove $((X+WIDTH*$1/1000)) $((Y+HEIGHT*$2/1000)) click 1; sleep 1; }
+            xdotool key --window "$WID" Return 2>/dev/null; xdotool mousemove 360 279 click 1 2>/dev/null; sleep 2; shot dismissed
             click 500 655; xdotool type --delay 100 'test'; sleep 1; shot typed_id
             click 500 722; xdotool type --delay 100 '1234'; sleep 1; shot typed_pw
             for r in 1 2 3; do
@@ -192,6 +205,7 @@ jobs:
           cp "$GITHUB_WORKSPACE"/report/*.txt diag/ 2>/dev/null || true
           for n in windows net up import; do cp "$GITHUB_WORKSPACE/report/$n.txt" "diag/fp-$n.txt" 2>/dev/null; done
           cp /tmp/client.log diag/fp-client.log 2>/dev/null || true
+          cp /tmp/tree.txt diag/fp-tree.txt 2>/dev/null || true
           cp /tmp/check.log diag/fp-check.log 2>/dev/null || true
           ls diag | grep '^fp-' | head -20
           git add -f diag
