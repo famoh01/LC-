@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212183149
+Start time: 20261212190728
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\a2998ec5-5276-4784-a6e0-ab59893f570c.ps1'
-Process ID: 7756
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\48b112d0-fee3-46fe-bf7e-6c48e012c094.ps1'
+Process ID: 5124
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,10 +17,10 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel bpkek-172-134-208-128.run.pinggy-free.link:38017 -> 45.56.119.35:38017
-server reachable: True (45.56.119.35:38017)
-raw probe failed: Exception calling "Read" with "3" argument(s): "Unable to read data from the transport connection: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.."
-title='Asiasoft (Window 800x600)' pid=1512
+tunnel foepw-3-41-210-75.run.pinggy-free.link:36061 -> 172.235.51.109:36061
+server reachable: True (172.235.51.109:36061)
+raw probe reply 0B: 00
+title='Asiasoft (Window 800x600)' pid=3076
 rect=109,69,806,629 id=512,481 btn=439,610
 ===== click login round 1 =====
 ===== click login round 2 =====
@@ -28,5 +28,5 @@ rect=109,69,806,629 id=512,481 btn=439,610
 ===== click login round 4 =====
 **********************
 PowerShell transcript end
-End time: 20261212183442
+End time: 20261212191015
 **********************
