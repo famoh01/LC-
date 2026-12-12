@@ -117,6 +117,24 @@ jobs:
           } > "$GITHUB_WORKSPACE/report/up.txt" 2>&1
           cat "$GITHUB_WORKSPACE/report/up.txt"
 
+      - name: Extract the real client on Linux and upload it for the Windows job
+        run: |
+          set +e
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq innoextract unzip > /tmp/inno.log 2>&1 || true
+          mkdir -p client dl && cd dl
+          curl -sSL -o setup.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
+          unzip -o -q setup.zip -d setup
+          SETEXE=$(find setup -iname '*.exe' | head -1)
+          innoextract -e -s -d ../client "$SETEXE" > /tmp/innoextract.log 2>&1
+          tail -3 /tmp/innoextract.log
+          find ../client -iname 'Nksp.exe' | head -2
+      - name: Upload the client tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-app
+          path: client
+          retention-days: 3
+          if-no-files-found: error
       - name: Publish a public TCP tunnel to the login port
         run: |
           set +e
@@ -159,20 +177,19 @@ jobs:
             if (!(Test-Path "dl/$name")) { curl.exe -sSL --retry 5 -o "dl/$name" $url }
             Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
           }
-      - name: Unpack the real client
+      - name: Download the client tree
+        uses: actions/download-artifact@v4
+        with:
+          name: client-app
+          path: game
+      - name: Check the client tree
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force game | Out-Null
-          curl.exe -sSL -o dl/setup.zip "https://lckb.sutz.dev/files/index.php?download=Old_Clients%2FLastChaos_TH_Setup181010.zip"
-          Expand-Archive dl/setup.zip -DestinationPath dl/setup -Force
-          $exe = Get-ChildItem dl/setup -Filter *.exe | Select-Object -First 1
-          curl.exe -sSL -o dl/inn.zip https://github.com/dscharrer/innoextract/releases/download/1.9/innoextract-1.9-windows.zip
-          Expand-Archive dl/inn.zip -DestinationPath dl/inn -Force
-          $inn = Get-ChildItem dl/inn -Recurse -Filter innoextract.exe | Select-Object -First 1
-          & $inn.FullName -e -s -d game $exe.FullName | Out-Host
-          Get-ChildItem game -Recurse -Filter Nksp.exe | Select-Object -First 1 | ForEach-Object { Write-Host "exe=$($_.FullName)" }
           New-Item -ItemType Directory -Force report | Out-Null
-          Get-ChildItem game -Recurse -Depth 2 | Select-Object -First 40 | ForEach-Object { "$($_.FullName)" } | Out-File report/tree.txt
+          $exe = Get-ChildItem game -Recurse -Filter Nksp.exe | Select-Object -First 1
+          if (-not $exe) { Get-ChildItem game -Recurse -Depth 2 | Select-Object -First 30 | Out-String | Write-Host; throw 'Nksp.exe not found in artifact' }
+          Write-Host "exe=$($exe.FullName)"
+          Get-ChildItem game -Recurse -Depth 2 | Select-Object -First 30 | ForEach-Object { $_.FullName } | Out-File report/tree.txt
       - name: Wait for the tunnel address
         shell: pwsh
         run: |
