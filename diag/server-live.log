@@ -1,0 +1,39 @@
+== srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log
+./GameServer: error while loading shared libraries: libjsoncpp.so.25: cannot open shared object file: No such file or directory
+== srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/LogFiles/LoginServer.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Messenger/LogFiles/Messenger.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/LogFiles/Connector.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/SubHelper/LogFiles/SubHelper.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+== srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Helper/LogFiles/Helper.stdout.log
+log4cxx: Could not read configuration file [../log.xml]. IO Exception - No such file or directory
+log4cxx: No appender could be found for logger (root).
+log4cxx: Please initialize the log4cxx system properly.
+Error: could not connect to bore.pub:7835
+
+Caused by:
+    timed out
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                                 
+LISTEN 0      4096       127.0.0.1:40231      0.0.0.0:*    users:(("Messenger",pid=3661,fd=7))                    
+LISTEN 0      4096      127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=224,fd=19))              
+LISTEN 0      4096       127.0.0.1:39821      0.0.0.0:*    users:(("Messenger",pid=3661,fd=8))                    
+LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3661,fd=6))                    
+LISTEN 0      4096         0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1206,fd=3),("systemd",pid=1,fd=241))
+LISTEN 0      80         127.0.0.1:3306       0.0.0.0:*    users:(("mariadbd",pid=3505,fd=28))                    
+LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3700,fd=8))                    
+LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3713,fd=4))                  
+LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3673,fd=7))                       
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=224,fd=17))              
+LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3684,fd=8))                    
+LISTEN 0      4096            [::]:22            [::]:*    users:(("sshd",pid=1206,fd=4),("systemd",pid=1,fd=242))
