@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212053420
+Start time: 20261212122106
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\f8b961bc-e2ea-4cb9-bf3f-c66a457f60a0.ps1'
-Process ID: 7092
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\6751e789-4f0f-4d91-8662-2e8e2b78978a.ps1'
+Process ID: 1724
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,21 +17,16 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel bore.pub:7835 -> 159.223.110.159:7835
-
-PP
-PP Listen on ipv4:             Connect to ipv4:
-PP
-PP Address         Port        Address         Port
-PP --------------- ----------  --------------- ----------
-PP 103.4.158.227   4001        159.223.110.159 7835
-PP
-title='Asiasoft (Window 800x600)' pid=2836
-===== click login round 1 =====
-===== click login round 2 =====
-===== click login round 3 =====
-===== click login round 4 =====
+tunnel hbnrb-3-41-210-70.run.pinggy-free.link:46573 -> 45.79.165.35:46573
+server reachable: True (45.79.165.35:46573)
+PS>TerminatingError(Split-Path): "Cannot bind argument to parameter 'Path' because it is null."
+FAILED: Cannot bind argument to parameter 'Path' because it is null.
+at <ScriptBlock>, D:\a\_temp\6751e789-4f0f-4d91-8662-2e8e2b78978a.ps1: line 20
+at <ScriptBlock>, <No file>: line 1
+::error title=wire::Cannot bind argument to parameter 'Path' because it is null.
+PS>$global:?
+False
 **********************
 PowerShell transcript end
-End time: 20261212053746
+End time: 20261212122116
 **********************
