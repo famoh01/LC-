@@ -1,0 +1,193 @@
+name: live-play
+# ยกเซิร์ฟเวอร์จริงบน Ubuntu + อุโมงค์ bore.pub แล้วให้ไคลเอนต์บน Windows ต่อเข้ามาล็อกอินจริง
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/8225a827-lc']
+    paths: ['.github/workflows/live-play.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Install the server and databases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update -qq
+          for p in liblog4cxx15 libjsoncpp25 libboost-thread1.83.0 unixodbc mariadb-server mariadb-client; do
+            sudo apt-get install -y -qq "$p" >/dev/null 2>&1 || echo "skip $p"
+          done
+          mkdir -p srv && cd srv
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q *.zip -d pkg && chmod -R +x pkg
+          P="$(pwd)/pkg/LastChaos_TH2018_SERVER"
+          echo "P=$P" >> $GITHUB_ENV
+          sudo service mariadb start || sudo systemctl start mariadb || true
+          for i in $(seq 1 30); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          cd "$P/db" && sudo bash import_db.sh > /tmp/import.log 2>&1; tail -5 /tmp/import.log
+      - name: Start the game servers
+        run: |
+          cd "$P"
+          sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
+          sleep 20
+          sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null || true
+          tail -25 /tmp/check.log
+      - name: Open a public tunnel to the login port
+        run: |
+          curl -sSL -o bore.tar.gz https://github.com/ekzhang/bore/releases/download/v0.5.3/bore-v0.5.3-x86_64-unknown-linux-musl.tar.gz
+          tar xzf bore.tar.gz
+          nohup ./bore local 4001 --to bore.pub > /tmp/bore.log 2>&1 < /dev/null &
+          for i in $(seq 1 30); do grep -q 'listening at' /tmp/bore.log && break; sleep 1; done
+          cat /tmp/bore.log
+          ADDR=$(grep -o 'bore\.pub:[0-9]*' /tmp/bore.log | head -1)
+          echo "TUNNEL=$ADDR" >> $GITHUB_ENV
+          echo "$ADDR" > tunnel.txt
+      - name: Publish the tunnel address
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          mkdir -p diag && cp tunnel.txt diag/tunnel.txt
+          git add -f diag/tunnel.txt
+          git commit -m "chore(diag): tunnel address [skip ci]" || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+      - name: Keep the server alive
+        run: sleep 2400
+
+  client:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: Restore the extracted client
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: game
+          key: lc-client-181010-v2
+      - name: Install the VC++ 2010 runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dl, report | Out-Null
+          foreach ($name in @('vcredist_x86.exe','vcredist_x64.exe')) {
+            $url = "https://download.microsoft.com/download/1/6/5/165255E7-1014-4D0A-B094-B6A430A6BFFC/$name"
+            if (!(Test-Path "dl/$name")) { curl.exe -sSL --retry 5 -o "dl/$name" $url }
+            Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
+          }
+      - name: Wait for the tunnel address
+        shell: pwsh
+        run: |
+          $addr = ''
+          for ($i = 0; $i -lt 60; $i++) {
+            git fetch -q origin arena/8225a827-lc 2>$null
+            $txt = git show origin/arena/8225a827-lc:diag/tunnel.txt 2>$null
+            if ($txt -match 'bore\.pub:\d+') { $addr = $Matches[0]; break }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $addr) { Write-Host 'no tunnel address'; exit 1 }
+          Write-Host "tunnel=$addr"
+          "$addr" | Out-File report/tunnel.txt -Encoding ascii
+      - name: Wire the client to the tunnel and log in
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          Start-Transcript -Path report/live.log -Force | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
+          $addr = (Get-Content report/tunnel.txt -Raw).Trim()
+          $hostName, $tcpPort = $addr -split ':'
+          $remoteIp = [System.Net.Dns]::GetHostAddresses($hostName)[0].IPAddressToString
+          Write-Host "tunnel $addr -> $remoteIp`:$tcpPort"
+          $serverIp = '103.4.158.227'
+          $nic = (Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1).Name
+          if (-not (Get-NetIPAddress -IPAddress $serverIp -ErrorAction SilentlyContinue)) {
+            New-NetIPAddress -IPAddress $serverIp -PrefixLength 24 -InterfaceAlias $nic -SkipAsSource $true | Out-Null
+          }
+          netsh interface portproxy delete v4tov4 listenaddress=$serverIp listenport=4001 2>$null | Out-Null
+          netsh interface portproxy add v4tov4 listenaddress=$serverIp listenport=4001 connectaddress=$remoteIp connectport=$tcpPort
+          netsh interface portproxy show v4tov4 | ForEach-Object { Write-Host "PP $_" }
+          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
+          if (-not (Select-String -Path $hosts -Pattern "^127\.0\.0\.1\s+$env:COMPUTERNAME(\s|$)" -Quiet -ErrorAction SilentlyContinue)) {
+            Add-Content -Path $hosts -Value "127.0.0.1 $env:COMPUTERNAME"
+          }
+          $game = Get-ChildItem game -Recurse -Filter 'Nksp.exe' | Select-Object -First 1
+          $bin = $game.Directory.FullName
+          $root = Split-Path $bin -Parent
+          # sl.dta -> 103.4.158.227:4001
+          $line = [System.Text.Encoding]::ASCII.GetBytes("test $serverIp 4001 1000 0")
+          $dta = New-Object System.Collections.Generic.List[byte]
+          foreach ($i in 1..6) { $dta.Add(0) }
+          $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
+          $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+          $key = 0
+          foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
+          foreach ($t in @((Join-Path $root 'sl.dta'), (Join-Path $bin 'sl.dta'))) { [System.IO.File]::WriteAllBytes($t, $dta.ToArray()) }
+          $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
+          for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 2; $proc.Refresh(); if ($proc.MainWindowTitle -match 'Asiasoft') { break } }
+          Start-Sleep -Seconds 3
+          $proc.Refresh()
+          Write-Host "title='$($proc.MainWindowTitle)' pid=$($proc.Id)"
+          $h = $proc.MainWindowHandle
+          $r = [WinInput]::Rect($h).Split(',')
+          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+          $w = $right - $left; $ht = $bottom - $top
+          $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+          $acc = & $pt 0.50 0.655
+          $btn = & $pt 0.41 0.86
+          function Shot([string]$name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+            $gfx.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $w2 = 1100; $h2 = [int]($bmp.Height * $w2 / $bmp.Width)
+            $small = New-Object System.Drawing.Bitmap $w2, $h2
+            $gs = [System.Drawing.Graphics]::FromImage($small)
+            $gs.DrawImage($bmp, 0, 0, $w2, $h2)
+            $small.Save((Join-Path (Resolve-Path report).Path "$name.jpg"), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            $gs.Dispose(); $small.Dispose(); $gfx.Dispose(); $bmp.Dispose()
+          }
+          [WinInput]::Focus($h)
+          [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 400
+          [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
+          Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 200
+          [System.Windows.Forms.SendKeys]::SendWait('1234')
+          Start-Sleep -Milliseconds 300
+          for ($round = 1; $round -le 6; $round++) {
+            Write-Host "===== click login round $round ====="
+            [WinInput]::Click($btn[0], $btn[1])
+            for ($i = 1; $i -le 12; $i++) {
+              Start-Sleep -Seconds 5
+              $proc.Refresh()
+              $lines = @(netstat -ano | Select-String " $($proc.Id)$")
+              foreach ($l in $lines) { Write-Host "  $($l.ToString().Trim())" }
+              if ($i % 4 -eq 0) { Shot ("round{0}_t{1}" -f $round, $i * 5) }
+            }
+            Shot ("round{0}_end" -f $round)
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 2
+          }
+          Shot 'final'
+          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          Stop-Transcript | Out-Null
+      - name: Publish the screenshots
+        if: always()
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          Get-ChildItem report -Filter '*.jpg' | ForEach-Object { Copy-Item $_.FullName (Join-Path diag $_.Name) -Force }
+          Copy-Item report/live.log diag/live.log -Force -ErrorAction SilentlyContinue
+          git add -f diag
+          git commit -m 'chore(diag): live play [skip ci]' || true
+          for ($i = 0; $i -lt 3; $i++) { git pull --rebase origin arena/8225a827-lc 2>$null; git push origin HEAD:arena/8225a827-lc; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 5 }
