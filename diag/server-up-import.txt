@@ -1,4 +1,28 @@
-step start Sat Dec 12 09:45:10 UTC 2026
-/dev/root       145G   59G   87G  41% /
-               total        used        free      shared  buff/cache   available
-Mem:           15983        1114       13074          43        2141       14868
+step start Sat Dec 12 09:51:45 UTC 2026
+total 6284
+drwxr-xr-x 2 runner runner    4096 Dec 10 13:00 .
+drwxr-xr-x 6 runner runner    4096 Dec 10 13:00 ..
+-rwxr-xr-x 1 runner runner 6226012 Dec 10 13:00 01_data.sql.xz
+-rwxr-xr-x 1 runner runner    1680 Dec 10 13:00 import_db.sh
+-rwxr-xr-x 1 runner runner    6061 Jan 18  2021 newproject_db-t_lcball.sql
+-rwxr-xr-x 1 runner runner  149845 Jan 18  2021 newproject_db.sql
+-rwxr-xr-x 1 runner runner   29932 Jan 18  2021 newproject_db_auth.sql
+import rc=0 Sat Dec 12 09:51:56 UTC 2026
+== สร้างฐานข้อมูล lc_auth / lc_data / lc_db ==
+== import lc_auth (bg_user / t_users / log) ==
+== import lc_db (t_characters / t_inven / t_guild) ==
+== import lc_data (t_item / t_npc / t_shop / t_zonedata) ==
+== สร้างบัญชีทดสอบ test / 1234 ==
+เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234
+information_schema
+lc_auth
+lc_data
+lc_db
+mysql
+performance_schema
+sys
+t_affinity_keep
+t_affinity_reward_step
+t_apets
+t_apets_ai
+t_apets_inven

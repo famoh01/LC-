@@ -1,0 +1,15 @@
+== processes
+   3546 Messenger
+   3558 Helper
+   3569 SubHelper
+   3583 Connector
+   3597 LoginServer
+== ports
+LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*    users:(("LoginServer",pid=3597,fd=5))                  
+LISTEN 0      4096       127.0.0.1:4006       0.0.0.0:*    users:(("Connector",pid=3583,fd=9))                    
+LISTEN 0      4096       127.0.0.1:3000       0.0.0.0:*    users:(("Helper",pid=3558,fd=8))                       
+LISTEN 0      4096       127.0.0.1:50401      0.0.0.0:*    users:(("SubHelper",pid=3569,fd=9))                    
+LISTEN 0      4096       127.0.0.1:4112       0.0.0.0:*    users:(("Messenger",pid=3546,fd=7))                    
+== GameServer log
+Load setting file....
+== Login log
