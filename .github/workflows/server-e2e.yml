@@ -32,9 +32,11 @@ jobs:
           for p in liblog4cxx15 liblog4cxx-dev libjsoncpp25 libboost-thread1.83.0 libboost-system1.83.0 libboost-filesystem1.83.0 unixodbc libodbc2 odbcinst mariadb-server mariadb-client tdsodbc freetds-bin; do
             sudo apt-get install -y -qq "$p" >/dev/null 2>&1 || echo "package not available: $p"
           done
-          echo "---- log4cxx ----"; ls -l /usr/lib/x86_64-linux-gnu/liblog4cxx* 2>/dev/null | head -5
-          echo "---- ldd missing ----"
-          ldd "$P/ServerRelease/Login/LoginServer" 2>&1 | grep 'not found' || echo "(none missing)"
+          mkdir -p "$GITHUB_WORKSPACE/diag"
+          { echo "== apt-cache search log4cxx"; apt-cache search log4cxx; echo "== apt-cache search jsoncpp"; apt-cache search jsoncpp; echo "== apt-cache search boost-thread"; apt-cache search libboost-thread | head -5; } > "$GITHUB_WORKSPACE/diag/apt.txt" 2>&1 || true
+          { echo "== bundled libs"; find "$P" -name '*.so*' | head -30; } > "$GITHUB_WORKSPACE/diag/bundled.txt" 2>&1 || true
+          { for b in Login/LoginServer Messenger/Messenger Helper/Helper SubHelper/SubHelper Connector/Connector Gameserver/GameServer; do echo "== $b"; ldd "$P/ServerRelease/$b" 2>&1 | grep 'not found'; done; } > "$GITHUB_WORKSPACE/diag/ldd.txt" 2>&1 || true
+          cat "$GITHUB_WORKSPACE/diag/ldd.txt"
       - name: Start MariaDB and import the databases
         run: |
           sudo systemctl start mariadb || sudo service mariadb start || true
