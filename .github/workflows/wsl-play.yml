@@ -32,17 +32,25 @@ jobs:
           }
           if (-not $ok) { throw 'rootfs download failed' }
           Get-ChildItem D:\lc | Select-Object Name,Length | Out-String | Write-Host
+      - name: Import the distro
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force D:\report | Out-Null
+          wsl --set-default-version 1 2>&1 | Tee-Object -FilePath D:\report\wsl-import.txt -Append
+          wsl --import lc D:\wslxD D:\lc\rootfs.tar.gz --version 1 2>&1 | Tee-Object -FilePath D:\report\wsl-import.txt -Append
+          "import exit=$LASTEXITCODE" | Tee-Object -FilePath D:\report\wsl-import.txt -Append
+          wsl -l -v 2>&1 | Tee-Object -FilePath D:\report\wsl-import.txt -Append
+          wsl -d lc -u root -- echo hello-from-wsl 2>&1 | Tee-Object -FilePath D:\report\wsl-import.txt -Append
       - name: Bring up the Linux side
         shell: pwsh
-        timeout-minutes: 30
+        timeout-minutes: 35
         run: |
-          wsl --import lc D:\wslxD D:\lc\rootfs.tar.gz --version 1 2>&1 | Write-Host
-          wsl -l -v 2>&1 | Write-Host
-          $repo = (Get-Location).Path -replace '\\','/' -replace '^(\w):','/mnt/$1'
-          $repo = $repo.ToLower() -replace '^/mnt/(\w)','/mnt/$1'
-          $cmd = "bash $repo/tools/wsl-setup.sh /mnt/d/lc/$(Get-ChildItem D:\lc -Filter *.zip | Where-Object Name -like 'LastChaos*' | Select-Object -First 1 -ExpandProperty Name) /mnt/d/lc/client.zip /mnt/d/game /mnt/d/report"
+          $w = (Get-Location).Path -replace '\\','/'
+          $repo = "/mnt/" + $w.Substring(0,1).ToLower() + $w.Substring(2)
+          $pack = (Get-ChildItem D:\lc -Filter '*.zip' 2>$null | Where-Object Name -like 'LastChaos*' | Select-Object -First 1).Name
+          $cmd = "bash $repo/tools/wsl-setup.sh /mnt/d/lc/$pack /mnt/d/lc/client.zip /mnt/d/game /mnt/d/report"
           Write-Host "cmd=$cmd"
-          wsl -d lc -u root -- bash -lc "$cmd" 2>&1 | Write-Host
+          wsl -d lc -u root -- bash -lc "$cmd" 2>&1 | Tee-Object -FilePath D:\report\wsl-run.txt
       - name: Collect the setup log
         if: always()
         shell: pwsh
