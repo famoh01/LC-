@@ -177,11 +177,20 @@ jobs:
             if (!(Test-Path "dl/$name")) { curl.exe -sSL --retry 5 -o "dl/$name" $url }
             Start-Process "dl/$name" -ArgumentList '/q','/norestart' -Wait | Out-Null
           }
-      - name: Download the client tree
-        uses: actions/download-artifact@v4
-        with:
-          name: client-app
-          path: game
+      - name: Wait for the client artifact and download it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            gh run download ${{ github.run_id }} -n client-app -D game 2>$null
+            $exe = Get-ChildItem game -Recurse -Filter Nksp.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($exe) { $ok = $true; Write-Host "exe=$($exe.FullName)"; break }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $ok) { Write-Host 'client artifact never appeared'; Get-ChildItem -Recurse -Depth 2 | Select-Object -First 20 | Out-String | Write-Host; exit 1 }
       - name: Check the client tree
         shell: pwsh
         run: |
