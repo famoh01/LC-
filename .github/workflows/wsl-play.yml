@@ -37,36 +37,20 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force D:\report | Out-Null
           $f = 'D:\report\wsl-import.txt'
-          "== services" | Tee-Object -FilePath $f -Append
-          sc.exe query LxssManager 2>&1 | Tee-Object -FilePath $f -Append
-          sc.exe start LxssManager 2>&1 | Tee-Object -FilePath $f -Append
-          Start-Sleep -Seconds 5
-          sc.exe query LxssManager 2>&1 | Tee-Object -FilePath $f -Append
-          "== version" | Tee-Object -FilePath $f -Append
-          wsl --version 2>&1 | Tee-Object -FilePath $f -Append
-          "== import v1" | Tee-Object -FilePath $f -Append
-          wsl --import lc D:\wslxD D:\lc\rootfs.tar.gz --version 1 2>&1 | Tee-Object -FilePath $f -Append
-          "v1 exit=$LASTEXITCODE" | Tee-Object -FilePath $f -Append
+          sc.exe start LxssManager 2>&1 | Out-Null
+          "== plain import" | Tee-Object -FilePath $f -Append
+          wsl --import lc D:\wslxD D:\lc\rootfs.tar.gz 2>&1 | Tee-Object -FilePath $f -Append
+          "exit=$LASTEXITCODE" | Tee-Object -FilePath $f -Append
+          "== list" | Tee-Object -FilePath $f -Append
           wsl -l -q 2>&1 | Tee-Object -FilePath $f -Append
-          if (-not (wsl -l -q 2>$null | Select-String 'lc')) {
-            "== update kernel" | Tee-Object -FilePath $f -Append
-            wsl --update 2>&1 | Tee-Object -FilePath $f -Append
-            "== import v2" | Tee-Object -FilePath $f -Append
-            wsl --import lc D:\wslxD D:\lc\rootfs.tar.gz --version 2 2>&1 | Tee-Object -FilePath $f -Append
-            "v2 exit=$LASTEXITCODE" | Tee-Object -FilePath $f -Append
+          if (-not ((wsl -l -q 2>$null) -match 'lc')) {
+            "== install from store" | Tee-Object -FilePath $f -Append
+            wsl --install -d Ubuntu --no-launch 2>&1 | Tee-Object -FilePath $f -Append
+            "exit=$LASTEXITCODE" | Tee-Object -FilePath $f -Append
             wsl -l -q 2>&1 | Tee-Object -FilePath $f -Append
           }
-          wsl -d lc -u root -- echo hello-from-wsl 2>&1 | Tee-Object -FilePath $f -Append
-      - name: Bring up the Linux side
-        shell: pwsh
-        timeout-minutes: 35
-        run: |
-          $w = (Get-Location).Path -replace '\\','/'
-          $repo = "/mnt/" + $w.Substring(0,1).ToLower() + $w.Substring(2)
-          $pack = (Get-ChildItem D:\lc -Filter '*.zip' 2>$null | Where-Object Name -like 'LastChaos*' | Select-Object -First 1).Name
-          $cmd = "bash $repo/tools/wsl-setup.sh /mnt/d/lc/$pack /mnt/d/lc/client.zip /mnt/d/game /mnt/d/report"
-          Write-Host "cmd=$cmd"
-          wsl -d lc -u root -- bash -lc "$cmd" 2>&1 | Tee-Object -FilePath D:\report\wsl-run.txt
+          "== smoke" | Tee-Object -FilePath $f -Append
+          wsl -d lc -u root -- echo hello-from-lc 2>&1 | Tee-Object -FilePath $f -Append
       - name: Collect the setup log
         if: always()
         shell: pwsh
