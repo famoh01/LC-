@@ -1,0 +1,14 @@
+Pseudo-terminal will not be allocated because stdin is not a terminal.
+Warning: Permanently added '[a.pinggy.io]:443' (RSA) to the list of known hosts.
+Allocated port 2 for remote forward to localhost:4002
+You are not authenticated.
+Your tunnel will expire in 60 minutes. Upgrade to Pinggy Pro to get unrestricted tunnels. https://dashboard.pinggy.io
+tcp://wqriz-172-134-220-66.run.pinggy-free.link:33265
+addr=wqriz-172-134-220-66.run.pinggy-free.link:33265
+reply: b'pong:ping'
+reply: b'pong:ping'
+reply: b'pong:ping'
+== server side hits
+('127.0.0.1', 41702) b'ping'
+('127.0.0.1', 41876) b'ping'
+('127.0.0.1', 41882) b'ping'
