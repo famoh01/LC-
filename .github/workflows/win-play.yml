@@ -265,6 +265,18 @@ jobs:
           $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
           $w = $right - $left; $ht = $bottom - $top
           $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
+          New-Item -ItemType Directory -Force report | Out-Null
+          function Shot([string]$name) {
+            try {
+              $bmp = New-Object System.Drawing.Bitmap($w, $ht)
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($left, $top, 0, 0, $bmp.Size)
+              $nh = [int](1100 * $ht / $w)
+              $small = New-Object System.Drawing.Bitmap($bmp, 1100, $nh)
+              $small.Save((Join-Path (Get-Location) "report/$name.jpg"), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+              $small.Dispose(); $bmp.Dispose(); $g.Dispose()
+            } catch { Write-Host "shot failed: $($_.Exception.Message)" }
+          }
           $acc = & $pt 0.50 0.655
           $btn = & $pt 0.41 0.86
           Write-Host "rect=$left,$top,$w,$ht id=$($acc -join ',') btn=$($btn -join ',')"
