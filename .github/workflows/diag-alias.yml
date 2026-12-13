@@ -7,49 +7,39 @@ permissions:
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           ref: arena/8225a827-lc
-      - name: detached alias probe
+      - name: hosts and gethostbyname probe, no netsh
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $log = "diag/diag-$($env:GITHUB_RUN_ID)-alias.txt"
+          $log = "diag/diag-$($env:GITHUB_RUN_ID)-hosts.txt"
           New-Item -ItemType Directory -Force diag | Out-Null
           function Stage([string]$m) { $l = "$([datetime]::UtcNow.ToString('HH:mm:ss')) $m"; Write-Host $l; Add-Content -Path $log -Value $l -Encoding utf8 }
-          function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
-            $o = 'C:\exe.out'; $e2 = 'C:\exe.err'; $bat = 'C:\exe_run.cmd'
-            try {
-              foreach ($f in @($o, $e2)) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
-              $body = "@echo off`r`n" + $exe + ' ' + $cmdline + ' > ' + $o + ' 2> ' + $e2 + " < NUL`r`nexit /b %errorlevel%`r`n"
-              Set-Content -Path $bat -Value $body -Encoding ascii
-              $p = Start-Process -FilePath $bat -WindowStyle Hidden -PassThru
-              $deadline = (Get-Date).AddSeconds($secs)
-              while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
-              if (-not $p.HasExited) { try { & taskkill.exe /f /t /pid $p.Id 2>&1 | Out-Null } catch { }; $res = 'TIMEOUT' } else { $res = 'exit=' + $p.ExitCode }
-              if (Test-Path $o) { $res += ' | ' + ((Get-Content $o) -join ' ') }
-              if (Test-Path $e2) { $res += ' | err ' + ((Get-Content $e2) -join ' ') }
-              return $res
-            } catch { return ('error: ' + $_.Exception.Message) }
-          }
-          $nic = 'Ethernet'
-          $ni = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | Select-Object -First 1
-          if ($ni) { $nic = $ni.Name }
-          Stage "nic=$nic"
-          Stage ("show-before: " + (Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45).Substring(0, [Math]::Min(200, (Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45).Length)))
-          Stage ("add: " + (Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nic`" 10.1.90.5 255.255.255.255") 60))
-          $sa = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45
-          Stage ("show-after: " + $sa)
-          Stage ("visible=" + ($sa -match '10\.1\.90\.5'))
-          Stage ("route-default: " + (Run-Exe 'route.exe' 'print -4' 45).Substring(0, [Math]::Min(200, (Run-Exe 'route.exe' 'print -4' 45).Length)))
-          Stage ("pp-add: " + (Run-Exe 'netsh.exe' 'interface portproxy add v4tov4 listenaddress=10.1.90.5 listenport=45071 connectaddress=66.228.58.244 connectport=45071' 30))
-          Stage ("pp-show: " + (Run-Exe 'netsh.exe' 'interface portproxy show v4tov4' 30))
+          $h = "$env:windir\System32\drivers\etc\hosts"
+          Stage "hosts=$h"
+          Add-Content -Path $h -Value "`r`n127.0.0.1 lcqa`r`n10.1.90.5 lcqa`r`n" -Encoding ascii
+          Stage "hosts appended"
+          try {
+            $e = [System.Net.Dns]::GetHostByName('lcqa')
+            Stage ("gethostbyname lcqa -> " + (($e.AddressList | ForEach-Object { $_.IPAddressToString }) -join ','))
+            Stage ("has 10.1.90.5 = " + (($e.AddressList | ForEach-Object { $_.IPAddressToString }) -contains '10.1.90.5'))
+            Stage ("first = " + $e.AddressList[0].IPAddressToString)
+          } catch { Stage ("gethostbyname error: " + $_.Exception.Message) }
+          try {
+            $a = [System.Net.Dns]::GetHostAddresses('lcqa')
+            Stage ("getaddrinfo -> " + (($a | ForEach-Object { $_.IPAddressToString }) -join ','))
+          } catch { Stage ("getaddrinfo error: " + $_.Exception.Message) }
+          $r = Test-NetConnection -ComputerName 'lcqa' -Port 45071 -InformationLevel Quiet -WarningAction SilentlyContinue
+          Stage ("tcp lcqa:45071 listening = $r")
+          Stage ("route-default: " + ((route print -4 | Select-String '^\s*0\.0\.0\.0\s' | ForEach-Object { $_.ToString().Trim() }) -join ' ; '))
           Stage 'done'
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           git add -f diag
-          git commit -q -m "chore(diag): detached alias probe [skip ci]"
+          git commit -q -m "chore(diag): hosts probe [skip ci]"
           for ($i = 0; $i -lt 4; $i++) { git pull --rebase -q origin arena/8225a827-lc 2>$null; git push -q origin HEAD:arena/8225a827-lc 2>$null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 4 }
           exit 0
