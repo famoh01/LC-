@@ -1,3 +1,4 @@
 15:26:47 gateB: tunnel=jztvw-4-150-207-56.run.pinggy-free.link:41721 resolved=172.235.51.109:41721
 15:26:49 gateA: db alignment proven
 15:26:51 gateB: nic=Ethernet 3 alias=10.1.90.5 target=10.1.90.5:41721
+15:26:54 gateB: addrs before -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.175     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      10
