@@ -80,6 +80,34 @@ function Shot([string]$name, [int]$left, [int]$top, [int]$w, [int]$ht) {
   } catch { Write-Host "shot $name failed: $($_.Exception.Message)" }
 }
 
+try { git config user.email 'ci@users.noreply.github.com'; git config user.name 'ci-observer' } catch { }
+function Note([string]$m) {
+  $line = "$(Get-Date -Format 'HH:mm:ss') $m"
+  Write-Host "NOTE $line"
+  try { Add-Content -Path report/progress.txt -Value $line -Encoding utf8 } catch { }
+  try {
+    Copy-Item report/progress.txt "diag/progress-$env:GITHUB_RUN_ID.txt" -Force
+    git add -f "diag/progress-$env:GITHUB_RUN_ID.txt" 2>$null | Out-Null
+    git commit -q -m "chore(diag): progress [skip ci]" 2>$null | Out-Null
+    git reset -q 2>$null | Out-Null
+    git pull --rebase -q origin arena/8225a827-lc 2>$null | Out-Null
+    git push -q origin HEAD:arena/8225a827-lc 2>$null | Out-Null
+  } catch { }
+}
+
+function Try-Step([string]$name, [string]$body, [int]$secs) {
+  Note "$name start"
+  $j = Start-Job -ScriptBlock ([scriptblock]::Create($body))
+  $done = Wait-Job $j -Timeout $secs
+  $out = ''
+  if ($done) { $out = ((Receive-Job $j 2>&1) | Out-String).Trim() } else { Stop-Job $j -Force -ErrorAction SilentlyContinue; $out = 'TIMEOUT' }
+  Remove-Job $j -Force -ErrorAction SilentlyContinue
+  $short = ($out -replace "(`r)?`n", ' | ')
+  if ($short.Length -gt 300) { $short = $short.Substring(0, 300) }
+  Note "$name done: $short"
+  return $out
+}
+
 $pre = @()
 $addr = (Get-Content report/tunnel.txt -Raw).Trim()
 $hostName, $tcpPort = $addr -split ':'
@@ -95,23 +123,18 @@ $root = Split-Path $bin -Parent
 # ---- the client refuses any login-server IP outside a hard-coded filter (10.1.90.x is always allowed),
 # ---- so the runner takes 10.1.90.5 and relays it to the real tunnel endpoint (no protocol change)
 $aliasIp = '10.1.90.5'
-$aliasOk = $false
-try {
-  $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop | Sort-Object RouteMetric | Select-Object -First 1
-  New-NetIPAddress -IPAddress $aliasIp -PrefixLength 32 -InterfaceIndex $defRoute.InterfaceIndex -SkipAsSource $true -ErrorAction Stop | Out-Null
-  $aliasOk = $true
-} catch {
-  Write-Host "New-NetIPAddress failed: $($_.Exception.Message)"
-  try {
-    $idx2 = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).InterfaceIndex
-    netsh interface ipv4 add address $idx2 $aliasIp 255.255.255.255 | Out-Null
-    $aliasOk = $true
-  } catch { Write-Host "netsh add address failed" }
+Note "alias: bound=$($aliasIp) tunnel=${serverIp}:$tcpPort"
+$aliasScript = "try { `$r = Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1; New-NetIPAddress -IPAddress $aliasIp -PrefixLength 32 -InterfaceIndex `$r.InterfaceIndex -SkipAsSource `$true -ErrorAction Stop | Out-Null; 'ok' } catch { 'err: ' + `$_.Exception.Message }"
+$aliasOut = (Try-Step 'alias New-NetIPAddress' $aliasScript 90 | Out-String).Trim()
+$aliasOk = $aliasOut -eq 'ok'
+if (-not $aliasOk) {
+  $aliasScript2 = "try { `$r = Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1; netsh interface ipv4 add address `$r.InterfaceIndex $aliasIp 255.255.255.255 | Out-Null; 'ok' } catch { 'err: ' + `$_.Exception.Message }"
+  $aliasOut2 = (Try-Step 'alias netsh add address' $aliasScript2 90 | Out-String).Trim()
+  $aliasOk = $aliasOut2 -eq 'ok'
 }
-Start-Service iphlpsvc -ErrorAction SilentlyContinue
-netsh interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort 2>$null | Out-Null
-netsh interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort 2>$null | Out-Null
-$pp = (netsh interface portproxy show v4tov4 2>$null | Out-String)
+Note "alias result ok=$aliasOk"
+$ppScript = "Start-Service iphlpsvc -ErrorAction SilentlyContinue; netsh interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort 2>&1 | Out-Null; netsh interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort 2>&1 | Out-Null; (netsh interface portproxy show v4tov4 2>&1 | Out-String)"
+$pp = (Try-Step 'portproxy' $ppScript 90 | Out-String).Trim()
 "ip alias $aliasIp ok=$aliasOk ; portproxy:" | Out-File report/preflight.txt -Append -Encoding utf8
 $pp | Out-File report/preflight.txt -Append -Encoding utf8
 Write-Host "ip alias $aliasIp ok=$aliasOk"
@@ -439,18 +462,6 @@ if ($aliasOk) {
 "probe C (alias ${aliasIp}:$tcpPort -> tunnel) = $probeC" | Out-File report/preflight.txt -Append -Encoding utf8
 Write-Host "probe C (alias) = $probeC"
 
-# ---- probe the endpoint again right before the click (probe A, no application data) ----
-$probeA = 'fail'
-try {
-  $pa = New-Object System.Net.Sockets.TcpClient
-  $ia = $pa.BeginConnect($serverIp, [int]$tcpPort, $null, $null)
-  if ($ia.AsyncWaitHandle.WaitOne(8000)) { $pa.EndConnect($ia); $probeA = 'ok' }
-  Start-Sleep -Milliseconds 300
-  $pa.Close()
-} catch { $probeA = 'error' }
-"probe A (pre-click) to ${serverIp}:$tcpPort = $probeA" | Out-File report/preflight.txt -Append -Encoding utf8
-Write-Host "probe A (pre-click) = $probeA"
-
 # ---- watch the client's sockets closely while the click lands ----
 if (Test-Path C:\sockwatch.txt) { Remove-Item C:\sockwatch.txt -Force }
 $watchPid = $pickProc.Id
@@ -468,6 +479,7 @@ $watch = Start-Job -ScriptBlock {
   }
 } -ArgumentList $watchPid, 'C:\sockwatch.txt', $watchPort | Out-Null
 
+Note "clicking login once at $($btn -join ',') (sl.dta -> $dtaExpect, relay $aliasIp -> ${serverIp}:$tcpPort)"
 Write-Host "===== single login click ====="
 [WinInput]::Click($btn[0], $btn[1])
 "single login click at $($btn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
