@@ -377,6 +377,17 @@ jobs:
             } catch { Write-Host "shot $name failed: $($_.Exception.Message)" }
           }
 
+          # ---- give the desktop enough room for the client window (it opens ~1044x788) ----
+          try {
+            Set-DisplayResolution -Width 1280 -Height 1024 -Force -ErrorAction Stop
+            Start-Sleep -Seconds 3
+            Write-Host "display resolution set to 1280x1024"
+          } catch {
+            Write-Host "Set-DisplayResolution failed: $($_.Exception.Message)"
+          }
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "desktop now $($b.Width)x$($b.Height)"
+
           $pre = @()
           $addr = (Get-Content report/tunnel.txt -Raw).Trim()
           $hostName, $tcpPort = $addr -split ':'
@@ -487,41 +498,19 @@ jobs:
             exit 1
           }
 
-          # ---- bring the window fully on screen, tolerating a device/window reset ----
-          Add-Type -TypeDefinition @"
-          using System;
-          using System.Runtime.InteropServices;
-          public class WinMove {
-            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
-            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
-          }
-          "@
-          function Get-ClientWindows([int]$pidWanted) {
-            [WinEnum]::All() | ForEach-Object {
-              $q = $_ -split '\|'
-              [pscustomobject]@{ H=[int64]$q[0]; Pid=[int]$q[1]; Vis=[bool]::Parse($q[2]); W=[int]($q[3] -split 'x')[0]; Hh=[int]($q[3] -split 'x')[1]; Cls=$q[4]; Title=$q[5] }
-            } | Where-Object { $_.Pid -eq $pidWanted }
-          }
-          "before move: " + (($pick | ConvertTo-Json -Compress)) | Out-File report/preflight.txt -Append -Encoding utf8
-          [WinMove]::ShowWindow([IntPtr]$pick.H, 9) | Out-Null
-          [WinMove]::MoveWindow([IntPtr]$pick.H, 0, 0, $pick.W, $pick.Hh, $true) | Out-Null
-          $ok2 = $false
-          for ($k = 1; $k -le 10; $k++) {
-            Start-Sleep -Seconds 2
-            $cand2 = Get-ClientWindows $pick.Pid | Where-Object { $_.Vis -and $_.W -ge 640 -and $_.Hh -ge 480 } | Sort-Object W -Descending | Select-Object -First 1
-            "poll $k : " + (($cand2 | ConvertTo-Json -Compress)) | Out-File report/preflight.txt -Append -Encoding utf8
-            if ($cand2) { $pick = $cand2; $ok2 = $true; break }
-          }
-          if (-not $ok2) {
-            "no usable window after the move; windows of pid $($pick.Pid):" | Out-File report/preflight.txt -Append -Encoding utf8
-            Get-ClientWindows $pick.Pid | ForEach-Object { $_.ToString() } | Out-File report/preflight.txt -Append -Encoding utf8
-            Get-ClientWindows $pick.Pid | Write-Host
-            echo "::error title=preflight::client window became unusable after repositioning; input was NOT sent"
+          # ---- the client must be fully inside the desktop, otherwise a real click is impossible ----
+          $scr = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $rr = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
+          $lx = [int]$rr[0]; $ty = [int]$rr[1]; $rx = [int]$rr[2]; $by = [int]$rr[3]
+          $ww = $rx - $lx; $hh = $by - $ty
+          "screen=$($scr.Width)x$($scr.Height) client_rect=$lx,$ty,${ww}x${hh}" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "screen=$($scr.Width)x$($scr.Height) client_rect=$lx,$ty,${ww}x${hh}"
+          if ($ww -le 0 -or $hh -le 0 -or $lx -lt 0 -or $ty -lt 0 -or $rx -gt $scr.Width -or $by -gt $scr.Height) {
+            "client window is not fully on screen; refusing to click so no stray input is sent" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=preflight::client window not fully on screen; input was NOT sent"
             Stop-Transcript | Out-Null
             exit 1
           }
-          "after move: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)" | Out-File report/preflight.txt -Append -Encoding utf8
-          Write-Host "after move: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)"
 
           # ---- geometry from the real window rect ----
           $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
