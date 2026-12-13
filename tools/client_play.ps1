@@ -498,8 +498,9 @@ function LightPixels([int]$bx, [int]$by, [int]$bw, [int]$bh) {
   } catch { }
   return $n
 }
-$idx = $idC[0] - 40; $idy = $idC[1] - 6
-$pwx = $pwC[0] - 40; $pwy = $pwC[1] - 6
+# the input text is left aligned inside each box: measure that strip, not the box centre
+$idx = (& $pt 0.4658 0.6328)[0]; $idy = (& $pt 0.4658 0.6328)[1]
+$pwx = (& $pt 0.4658 0.6995)[0]; $pwy = (& $pt 0.4658 0.6995)[1]
 Shot 'ready' $capLeft $capTop $capW $capH
 
 $fg0 = [WinEnum]::GetForegroundWindow().ToInt64()
@@ -509,16 +510,16 @@ if ($fg0 -ne $pick.H) { Gate-Fail 'the client window did not hold the foreground
 [WinInput]::Click($idC[0], $idC[1])
 Start-Sleep -Milliseconds 900
 if ([WinEnum]::GetForegroundWindow().ToInt64() -ne $pick.H) { Gate-Fail 'focus left the client after clicking the ID field' }
-$id0 = LightPixels $idx $idy 80 12
+$id0 = LightPixels $idx $idy 110 18
 Note "ui: id band after focus, before typing=$id0"
-if ($id0 -gt 45) { Gate-Fail 'the ID field was not empty before typing' }
+if ($id0 -gt 20) { Gate-Fail 'the ID field was not empty before typing' }
 [System.Windows.Forms.SendKeys]::SendWait('^a')
 Start-Sleep -Milliseconds 200
 [System.Windows.Forms.SendKeys]::SendWait('test')
 Start-Sleep -Milliseconds 900
-$id1 = LightPixels $idx $idy 80 12
+$id1 = LightPixels $idx $idy 110 18
 Note "ui: id band after typing=$id1 (focused empty was $id0)"
-if ($id1 -le ($id0 + 4)) {
+if ($id1 -le ($id0 + 15)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
   Gate-Fail "the ID field stayed empty after typing ($id0 -> $id1) - no login click"
 }
@@ -527,15 +528,15 @@ if ($id1 -le ($id0 + 4)) {
 [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
 Start-Sleep -Milliseconds 800
 if ([WinEnum]::GetForegroundWindow().ToInt64() -ne $pick.H) { Gate-Fail 'focus left the client after TAB' }
-$pw0 = LightPixels $pwx $pwy 80 12
+$pw0 = LightPixels $pwx $pwy 110 18
 Note "ui: pw band after focus, before typing=$pw0"
 [System.Windows.Forms.SendKeys]::SendWait('^a')
 Start-Sleep -Milliseconds 200
 [System.Windows.Forms.SendKeys]::SendWait('1234')
 Start-Sleep -Milliseconds 900
-$pw1 = LightPixels $pwx $pwy 80 12
+$pw1 = LightPixels $pwx $pwy 110 18
 Note "ui: pw band after typing=$pw1 (focused empty was $pw0)"
-if ($pw1 -le ($pw0 + 4)) {
+if ($pw1 -le ($pw0 + 15)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
   Gate-Fail "the password field stayed empty after typing ($pw0 -> $pw1) - no login click"
 }
