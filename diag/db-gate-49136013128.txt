@@ -1,0 +1,38 @@
+run=49136013128
+login_pid=3799 db_session_port=54956 method=port-join
+schema_from_live_session=lc_auth
+schemas_present=lc_data,lc_auth,lc_db
+bg_user_columns_present=6/6
+test_account_rows=1 (count only, no credentials)
+aligned=yes
+== mysql client sockets
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:55028 users:(("mariadbd",pid=3477,fd=375)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:55024 users:(("mariadbd",pid=3477,fd=374)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:46410 users:(("mariadbd",pid=3477,fd=49)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:54956 users:(("mariadbd",pid=3477,fd=346)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:46430 users:(("mariadbd",pid=3477,fd=331)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:46462 users:(("mariadbd",pid=3477,fd=339)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:54994 users:(("mariadbd",pid=3477,fd=349)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:55000 users:(("mariadbd",pid=3477,fd=350)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:54974 users:(("mariadbd",pid=3477,fd=348)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:55054 users:(("mariadbd",pid=3477,fd=377)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:55042 users:(("mariadbd",pid=3477,fd=376)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:55008 users:(("mariadbd",pid=3477,fd=373)) 
+== processlist (user/db/command only)
+59	localhost	-	root	Query
+53	localhost:55062	lc_data	lc	Sleep
+52	localhost:55054	lc_data	lc	Sleep
+51	localhost:55042	lc_db	lc	Sleep
+50	localhost:55028	lc_data	lc	Sleep
+49	localhost:55024	lc_data	lc	Sleep
+48	localhost:55008	lc_db	lc	Sleep
+47	localhost:55000	lc_data	lc	Sleep
+46	localhost:54994	lc_data	lc	Sleep
+45	localhost:54980	lc_db	lc	Sleep
+44	localhost:54974	lc_auth	lc	Sleep
+42	localhost:54956	lc_auth	lc	Sleep
+41	localhost:46462	lc_auth	lc	Sleep
+40	localhost:46450	lc_auth	lc	Sleep
+38	localhost:46430	lc_data	lc	Sleep
+37	localhost:46414	lc_db	lc	Sleep
+36	localhost:46410	lc_db	lc	Sleep
