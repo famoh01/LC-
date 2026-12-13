@@ -1,1 +1,2 @@
 16:40:38 start
+16:40:41 loopback-before: exit=0 |  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75  | err 
