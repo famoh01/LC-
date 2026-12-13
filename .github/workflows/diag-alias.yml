@@ -1,6 +1,7 @@
 name: diag-alias
 on:
-  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/diag-alias.yml']
 permissions:
   contents: write
 jobs:
