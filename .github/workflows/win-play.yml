@@ -195,12 +195,37 @@ jobs:
           rm -rf /tmp/raw && mkdir -p /tmp/raw
           nohup python3 tools/full_proxy.py 4000 4001 /tmp/raw > /tmp/proxy.stdout 2>&1 &
           sleep 2
-          nohup setsid ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -p 443 -R0:localhost:4000 tcp@a.pinggy.io > /tmp/pinggy.log 2>&1 < /dev/null &
-          sleep 5; pgrep -af "ssh .*pinggy" || echo "ssh not running"
-          for i in $(seq 1 40); do grep -q 'tcp://' /tmp/pinggy.log && break; sleep 2; done
-          cat /tmp/pinggy.log
-          ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pinggy.log | head -1 | sed 's|tcp://||')
-          echo "ADDR=$ADDR"
+          ADDR=""
+          for attempt in 1 2 3; do
+            pkill -f "ssh .*pinggy" 2>/dev/null; sleep 2
+            : > /tmp/pinggy.log
+            nohup setsid ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -p 443 -R0:localhost:4000 tcp@a.pinggy.io > /tmp/pinggy.log 2>&1 < /dev/null &
+            sleep 5
+            pgrep -af "ssh .*pinggy" || echo "ssh not running (attempt $attempt)"
+            for i in $(seq 1 30); do grep -q 'tcp://' /tmp/pinggy.log && break; sleep 2; done
+            ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pinggy.log | head -1 | sed 's|tcp://||')
+            echo "attempt $attempt ADDR=[$ADDR]"
+            [ -n "$ADDR" ] && break
+            echo "--- attempt $attempt pinggy log"; cat /tmp/pinggy.log
+            sleep 5
+          done
+          {
+            echo "run=$GITHUB_RUN_ID"
+            echo "attempts=3 addr=[$ADDR]"
+            echo "ssh_version=$(ssh -V 2>&1)"
+            echo "== pinggy log"
+            tail -40 /tmp/pinggy.log
+            echo "== pinggy process"
+            pgrep -af "ssh .*pinggy" || echo "none"
+            echo "== endpoint reachability from the runner (no data)"
+            if [ -n "$ADDR" ]; then timeout 8 bash -c "cat < /dev/null > /dev/tcp/${ADDR%:*}/${ADDR##*:}" && echo "endpoint_open=yes" || echo "endpoint_open=no"; fi
+          } > diag/pinggy.txt
+          git add -f diag/pinggy.txt
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git commit -m "chore(diag): pinggy status [skip ci]" || true
+          for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          if [ -z "$ADDR" ]; then echo "no pinggy endpoint after 3 attempts"; exit 1; fi
           BASELINE=$(grep -ac "accepted from" /tmp/proxy.log 2>/dev/null | head -1)
           [ -z "$BASELINE" ] && BASELINE=0
           echo "BASELINE=$BASELINE"
