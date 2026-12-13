@@ -1,2 +1,3 @@
-win-play at 955a240
-extracted_lines=439 parse_errors=0
+at 128fe29
+tools/client_play.ps1 chars=22220 parse_errors=0
+win-play.yml chars=20686
