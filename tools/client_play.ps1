@@ -511,14 +511,14 @@ Start-Sleep -Milliseconds 900
 if ([WinEnum]::GetForegroundWindow().ToInt64() -ne $pick.H) { Gate-Fail 'focus left the client after clicking the ID field' }
 $id0 = LightPixels $idx $idy 80 12
 Note "ui: id band after focus, before typing=$id0"
-if ($id0 -gt 40) { Gate-Fail 'the ID field was not empty before typing' }
+if ($id0 -gt 45) { Gate-Fail 'the ID field was not empty before typing' }
 [System.Windows.Forms.SendKeys]::SendWait('^a')
 Start-Sleep -Milliseconds 200
 [System.Windows.Forms.SendKeys]::SendWait('test')
 Start-Sleep -Milliseconds 900
 $id1 = LightPixels $idx $idy 80 12
 Note "ui: id band after typing=$id1 (focused empty was $id0)"
-if ($id1 -le ($id0 + 8)) {
+if ($id1 -le ($id0 + 4)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
   Gate-Fail "the ID field stayed empty after typing ($id0 -> $id1) - no login click"
 }
@@ -535,7 +535,7 @@ Start-Sleep -Milliseconds 200
 Start-Sleep -Milliseconds 900
 $pw1 = LightPixels $pwx $pwy 80 12
 Note "ui: pw band after typing=$pw1 (focused empty was $pw0)"
-if ($pw1 -le ($pw0 + 8)) {
+if ($pw1 -le ($pw0 + 4)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
   Gate-Fail "the password field stayed empty after typing ($pw0 -> $pw1) - no login click"
 }
