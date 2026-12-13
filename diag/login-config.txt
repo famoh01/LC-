@@ -1,10 +1,10 @@
 == files under Login/
 total 820
-drwxr-xr-x 3 runner runner   4096 Dec 13 02:43 .
-drwxr-xr-x 8 runner runner   4096 Dec 13 02:43 ..
-drwxr-xr-x 2 runner runner   4096 Dec 13 02:43 LogFiles
+drwxr-xr-x 3 runner runner   4096 Dec 13 03:17 .
+drwxr-xr-x 8 runner runner   4096 Dec 13 03:17 ..
+drwxr-xr-x 2 runner runner   4096 Dec 13 03:17 LogFiles
 -rwxr-xr-x 1 runner runner 818896 Dec 10 13:00 LoginServer
--rwxr-xr-x 1 runner runner   1954 Dec 13 02:43 log.xml
+-rwxr-xr-x 1 runner runner   1954 Dec 13 03:17 log.xml
 -rwxr-xr-x 1 runner runner   1637 Dec 10 13:00 newStobm.bin
 --- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/log.xml
 <appender name="DATE_LOGFILE" class="org.apache.log4j.FileAppender">
