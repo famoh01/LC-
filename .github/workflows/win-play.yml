@@ -143,6 +143,22 @@ jobs:
           } > "$GITHUB_WORKSPACE/report/up.txt" 2>&1
           cat "$GITHUB_WORKSPACE/report/up.txt"
 
+      - name: Show which database LoginServer is configured for (redacted)
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          {
+            echo "== files under Login/"
+            ls -la "$P/ServerRelease/Login" | head -20
+            for f in "$P/ServerRelease/Login"/*.txt "$P/ServerRelease/Login"/*.ini "$P/ServerRelease/Login"/*.conf "$P/ServerRelease/Login"/*.xml; do
+              [ -f "$f" ] || continue
+              echo "--- $f"
+              grep -aiE "db|database|host|port|user|name" "$f" | head -20
+            done
+          } > "$R/login-config.txt" 2>&1
+          sed -i -E "s/(pass(word)?|pwd|secret)[^ ]*=.*/\1=***/Ig" "$R/login-config.txt"
+          cat "$R/login-config.txt"
+
       - name: Extract the real client on Linux and upload it for the Windows job
         run: |
           set +e
@@ -160,6 +176,7 @@ jobs:
           echo "ovdir=$OVDIR"
           ROOT=$(dirname "$(find ../client -iname 'Nksp.exe' | head -1)")
           echo "root=$ROOT"
+          cp -f "$ROOT/Nksp.exe" "$ROOT/Nksp_official.exe" 2>/dev/null && echo "kept the pre-overlay exe as Nksp_official.exe"
           if [ -n "$OVDIR" ]; then cp -rf "$OVDIR"/* "$ROOT"/ && echo "overlaid onto $ROOT"; fi
           find ../client -iname 'Nksp.exe' -exec md5sum {} \;
           find ../client -iname 'Nksp.exe' -exec ls -la {} \;
@@ -194,6 +211,12 @@ jobs:
             { date; ss -tnp | grep -E ':4000|:4001|ESTAB'; ss -lntp | grep -E '4000|4001'; } >> /tmp/conn.log 2>&1
             sleep 20
           done
+      - name: Remove the raw capture files (always)
+        if: always()
+        run: |
+          echo "before: $(ls /tmp/raw 2>/dev/null | wc -l) files"
+          rm -rf /tmp/raw
+          echo "after : $(ls /tmp/raw 2>&1)"
       - name: Dump the server side
         if: always()
         run: |
@@ -268,65 +291,49 @@ jobs:
           if (-not $addr) { Write-Host 'no tunnel address'; exit 1 }
           Write-Host "tunnel=$addr"
           "$addr" | Out-File report/tunnel.txt -Encoding ascii
-      - name: Wire the client to the tunnel and log in
+      - name: Preflight the client window, then one guarded login attempt
         shell: pwsh
         timeout-minutes: 40
         run: |
           $ErrorActionPreference = 'Stop'
-          trap { Write-Host "FAILED: $($_.Exception.Message)"; Write-Host $_.ScriptStackTrace; echo "::error title=wire::$($_.Exception.Message)"; exit 1 }
           Start-Transcript -Path report/live.log -Force | Out-Null
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
-          $addr = (Get-Content report/tunnel.txt -Raw).Trim()
-          $hostName, $tcpPort = $addr -split ':'
-          $remoteIp = [System.Net.Dns]::GetHostAddresses($hostName)[0].IPAddressToString
-          Write-Host "tunnel $addr -> $remoteIp`:$tcpPort"
-          $serverIp = $remoteIp
-          $probe = Test-NetConnection -ComputerName $serverIp -Port $tcpPort -WarningAction SilentlyContinue
-          Write-Host "server reachable: $($probe.TcpTestSucceeded) ($serverIp`:$tcpPort)"
-          $pkt = [byte[]]@(0x81,0x01,0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x72,0x94,0xfb,0xf7,0x8d,0x7a,0x28,0x6c,0xa3,0x91,0x76,0x96,0xa5,0x16,0x6e,0x3f,0x79,0x84,0xa6,0x56,0x3b,0x25,0x7f,0xa9,0xab,0xb4,0xc8,0x03,0xbe,0x2a,0xde,0x30,0x9d,0x5f,0x72,0x82,0x2f,0x0b,0x1f,0x45,0xcf,0x4e,0x81,0xe4,0xd3,0x66,0x06,0x00,0x81,0x03,0x97,0x25,0x7f,0xef,0x23,0x0a,0x2e,0xa8,0xf9,0x12,0xba,0x55,0xf9,0xe4,0x2a,0x9e,0x85,0x16,0xad,0xb7,0x24,0x95,0x9d,0x3d,0x44,0x3a,0x43,0x73,0x84,0x81,0x66,0x5f,0x72,0x82,0x2f,0x0b,0x1f,0x45,0xcf,0x4e,0x81,0xd3,0x66,0x06,0x00,0x81,0x5f,0x72,0x82,0x2f,0x0b,0x1f,0x45,0xcf,0x4e,0x81,0xd3,0x66,0x06,0x00,0x81,0x00,0x00,0x29,0x8a,0xef,0x12)
-          try {
-            $tc = New-Object System.Net.Sockets.TcpClient
-            $iar = $tc.BeginConnect($serverIp, [int]$tcpPort, $null, $null)
-            if (-not $iar.AsyncWaitHandle.WaitOne(8000)) { throw 'connect timeout' }
-            $tc.EndConnect($iar)
-            $st = $tc.GetStream(); $st.ReadTimeout = 8000
-            $st.Write($pkt, 0, $pkt.Length); $st.Flush()
-            $buf = New-Object byte[] 256
-            $n = $st.Read($buf, 0, 256)
-            Write-Host ("raw probe reply {0}B: {1}" -f $n, (($buf[0..([Math]::Max(0,$n-1))] | ForEach-Object { $_.ToString('x2') }) -join ''))
-            $tc.Close()
-          } catch { Write-Host "raw probe failed: $($_.Exception.Message)" }
-          $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
-          if (-not (Select-String -Path $hosts -Pattern "^127\.0\.0\.1\s+$env:COMPUTERNAME(\s|$)" -Quiet -ErrorAction SilentlyContinue)) {
-            Add-Content -Path $hosts -Value "127.0.0.1 $env:COMPUTERNAME"
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Text;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          public class WinEnum {
+            public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr p);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+            public static List<string> All() {
+              List<string> o = new List<string>();
+              EnumWindows(delegate(IntPtr h, IntPtr l) {
+                uint pid; GetWindowThreadProcessId(h, out pid);
+                StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
+                StringBuilder c = new StringBuilder(256); GetClassName(h, c, 256);
+                RECT r; GetWindowRect(h, out r);
+                o.Add(h.ToInt64().ToString() + "|" + pid + "|" + IsWindowVisible(h).ToString() + "|" +
+                      (r.Right - r.Left) + "x" + (r.Bottom - r.Top) + "|" + c.ToString() + "|" + t.ToString());
+                return true;
+              }, IntPtr.Zero);
+              return o;
+            }
           }
-          $game = Get-ChildItem -Path . -Recurse -Filter 'Nksp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $game) { Write-Host (Get-ChildItem -Recurse -Depth 3 | Select-Object -First 40 | Out-String); throw 'Nksp.exe not found' }
-          $bin = $game.Directory.FullName
-          $root = Split-Path $bin -Parent
-          # sl.dta -> 103.4.158.227:4001
-          $line = [System.Text.Encoding]::ASCII.GetBytes("test $serverIp $tcpPort 1000 0")
-          $dta = New-Object System.Collections.Generic.List[byte]
-          foreach ($i in 1..6) { $dta.Add(0) }
-          $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
-          $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
-          $key = 0
-          foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
-          foreach ($t in @((Join-Path $root 'sl.dta'), (Join-Path $bin 'sl.dta'))) { [System.IO.File]::WriteAllBytes($t, $dta.ToArray()) }
-          $proc = Start-Process $game.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
-          try { $proc.PriorityClass = 'BelowNormal' } catch { }
-          for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Seconds 2; $proc.Refresh(); if ($proc.MainWindowTitle -match 'Asiasoft') { break } }
-          Start-Sleep -Seconds 3
-          $proc.Refresh()
-          Write-Host "title='$($proc.MainWindowTitle)' pid=$($proc.Id)"
-          $h = $proc.MainWindowHandle
-          $r = [WinInput]::Rect($h).Split(',')
-          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
-          $w = $right - $left; $ht = $bottom - $top
-          $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
-          New-Item -ItemType Directory -Force report | Out-Null
-          function Shot([string]$name) {
+          "@
+
+          function Shot([string]$name, [int]$left, [int]$top, [int]$w, [int]$ht) {
+            if ($w -le 0 -or $ht -le 0) { Write-Host "shot $name skipped: window size ${w}x${ht}"; return }
             try {
               $bmp = New-Object System.Drawing.Bitmap($w, $ht)
               $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -335,36 +342,152 @@ jobs:
               $small = New-Object System.Drawing.Bitmap($bmp, 1100, $nh)
               $small.Save((Join-Path (Get-Location) "report/$name.jpg"), [System.Drawing.Imaging.ImageFormat]::Jpeg)
               $small.Dispose(); $bmp.Dispose(); $g.Dispose()
-            } catch { Write-Host "shot failed: $($_.Exception.Message)" }
+              Write-Host "shot $name saved ${w}x${ht}"
+            } catch { Write-Host "shot $name failed: $($_.Exception.Message)" }
           }
+
+          $pre = @()
+          $addr = (Get-Content report/tunnel.txt -Raw).Trim()
+          $hostName, $tcpPort = $addr -split ':'
+          $serverIp = [System.Net.Dns]::GetHostAddresses($hostName)[0].IPAddressToString
+          $pre += "tunnel $addr -> ${serverIp}:$tcpPort"
+          Write-Host $pre[-1]
+
+          # ---- sl.dta (unchanged encoding, same as before) ----
+          $game0 = Get-ChildItem -Path . -Recurse -Filter 'Nksp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $game0) { throw 'Nksp.exe not found in the downloaded client' }
+          $bin = $game0.Directory.FullName
+          $root = Split-Path $bin -Parent
+          $line = [System.Text.Encoding]::ASCII.GetBytes("test $serverIp $tcpPort 1000 0")
+          $dta = New-Object System.Collections.Generic.List[byte]
+          foreach ($i in 1..6) { $dta.Add(0) }
+          $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
+          $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
+          $key = 0
+          foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
+          foreach ($t in @((Join-Path $root 'sl.dta'), (Join-Path $bin 'sl.dta'))) { [System.IO.File]::WriteAllBytes($t, $dta.ToArray()) }
+          $pre += "client root = $root"
+          $pre += "sl.dta written to root and bin"
+
+          # ---- launch candidates, pick the first that really shows a usable window ----
+          $cands = @()
+          foreach ($n in @('Nksp.exe','Nksp_official.exe')) {
+            $f = Get-ChildItem -Path $root -Recurse -Filter $n -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($f) { $cands += $f }
+          }
+          if ($cands.Count -eq 0) { throw 'no Nksp executable to launch' }
+          $pre += "candidates: " + (($cands | ForEach-Object { $_.FullName + " (" + $_.Length + " B)" }) -join ' ; ')
+
+          $pick = $null; $pickProc = $null
+          foreach ($cand in $cands) {
+            Write-Host "=== trying $($cand.FullName)"
+            $proc = Start-Process $cand.FullName -ArgumentList 'fkzktlfgod!' -WorkingDirectory $root -PassThru
+            $deadline = (Get-Date).AddSeconds(60)
+            $found = $null
+            while ((Get-Date) -lt $deadline) {
+              Start-Sleep -Seconds 2
+              $proc.Refresh()
+              if ($proc.HasExited) { Write-Host "  process exited with code $($proc.ExitCode)"; break }
+              $pids = @($proc.Id)
+              foreach ($cp in (Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" -ErrorAction SilentlyContinue)) { $pids += $cp.ProcessId }
+              $wins = [WinEnum]::All() | ForEach-Object {
+                $p = $_ -split '\|'
+                [pscustomobject]@{ H=[int64]$p[0]; Pid=[int]$p[1]; Vis=[bool]::Parse($p[2]); W=[int]($p[3] -split 'x')[0]; Hh=[int]($p[3] -split 'x')[1]; Cls=$p[4]; Title=$p[5] }
+              } | Where-Object { $pids -contains $_.Pid -and $_.Vis -and $_.W -ge 640 -and $_.Hh -ge 480 }
+              if ($wins) { $found = ($wins | Sort-Object -Property W -Descending | Select-Object -First 1); break }
+            }
+            if ($found) {
+              $pick = $found; $pickProc = $proc
+              Write-Host "  picked hwnd=$($found.H) pid=$($found.Pid) class=$($found.Cls) rect=$($found.W)x$($found.Hh)"
+              break
+            }
+            Write-Host "  no usable window from $($cand.Name) within 60s"
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+          if (-not $pick) {
+            $pre += "PREFLIGHT_RESULT=FAIL (no visible window >=640x480 from any candidate within 60s each)"
+            $pre | Out-File report/preflight.txt -Encoding utf8
+            "== all visible top-level windows at failure ==" | Out-File report/preflight.txt -Append -Encoding utf8
+            [WinEnum]::All() | Where-Object { ($_ -split '\|')[2] -eq 'True' } | Out-File report/preflight.txt -Append -Encoding utf8
+            Get-Content report/preflight.txt | Write-Host
+            echo "::error title=preflight::no usable client window; input was NOT sent"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+
+          $pre += "PREFLIGHT_RESULT=OK hwnd=$($pick.H) pid=$($pick.Pid) class=$($pick.Cls) title='$($pick.Title)' rect=$($pick.W)x$($pick.Hh)"
+          $pre | Out-File report/preflight.txt -Encoding utf8
+
+          # ---- force foreground and verify ----
+          [WinEnum]::ShowWindow([IntPtr]$pick.H, 9) | Out-Null
+          if (-not [WinEnum]::SetForegroundWindow([IntPtr]$pick.H)) { Write-Host "SetForegroundWindow returned false" }
+          Start-Sleep -Seconds 2
+          $fg = [WinEnum]::GetForegroundWindow().ToInt64()
+          "foreground=$fg picked=$($pick.H) match=$($fg -eq $pick.H)" | Out-File report/preflight.txt -Append -Encoding utf8
+          if ($fg -ne $pick.H) {
+            Write-Host "first attempt did not take the foreground; retrying once"
+            [WinInput]::Focus([IntPtr]$pick.H)
+            Start-Sleep -Seconds 2
+            $fg = [WinEnum]::GetForegroundWindow().ToInt64()
+          }
+          if ($fg -ne $pick.H) {
+            Write-Host "foreground does not match the client window"
+            echo "::error title=preflight::cannot bring the client to the foreground; input was NOT sent"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+
+          # ---- geometry from the real window rect ----
+          $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
+          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+          $w = $right - $left; $ht = $bottom - $top
+          "rect=$left,$top,${w}x${ht}" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "rect=$left,$top,${w}x${ht}"
+
+          $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
           $acc = & $pt 0.50 0.655
           $btn = & $pt 0.41 0.86
-          Write-Host "rect=$left,$top,$w,$ht id=$($acc -join ',') btn=$($btn -join ',')"
-          [WinInput]::Click($acc[0], $acc[1])
-          Start-Sleep -Milliseconds 600
+
+          # ---- input (same verified sequence), screenshot must show masked password ----
+          [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 600
           [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
           Start-Sleep -Milliseconds 500
-          Shot 'type_id'
-          [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
-          Start-Sleep -Milliseconds 300
+          [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 300
           [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('1234')
-          Start-Sleep -Milliseconds 500
-          Shot 'type_pw_tab'
-          for ($round = 1; $round -le 4; $round++) {
-            Write-Host "===== click login round $round ====="
+          Start-Sleep -Milliseconds 600
+          Shot 'type_pw_tab' $left $top $w $ht
+          if (-not (Test-Path (Join-Path (Get-Location) 'report/type_pw_tab.jpg'))) {
+            "screenshot before login FAILED - not clicking login" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=preflight::no screenshot before login; input stopped"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+
+          for ($round = 1; $round -le 3; $round++) {
+            Write-Host "===== login click $round ====="
             [WinInput]::Click($btn[0], $btn[1])
-            for ($i = 1; $i -le 6; $i++) {
+            for ($i = 1; $i -le 4; $i++) {
               Start-Sleep -Seconds 5
-              $conns = @(Get-NetTCPConnection -OwningProcess $proc.Id -ErrorAction SilentlyContinue)
+              $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
               foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
             }
-            Shot ("round{0}" -f $round)
+            Shot ("round{0}" -f $round) $left $top $w $ht
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             Start-Sleep -Seconds 2
           }
-          Shot 'final'
-          if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          Shot 'final' $left $top $w $ht
           Stop-Transcript | Out-Null
+
+      - name: Upload the client evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-preflight-and-screens
+          path: report
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Publish the screenshots
         if: always()
         shell: pwsh
