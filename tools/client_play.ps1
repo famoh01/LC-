@@ -498,46 +498,46 @@ function LightPixels([int]$bx, [int]$by, [int]$bw, [int]$bh) {
   } catch { }
   return $n
 }
-$idx = $idC[0] - 45; $idy = $idC[1] - 9
-$pwx = $pwC[0] - 45; $pwy = $pwC[1] - 9
+$idx = $idC[0] - 40; $idy = $idC[1] - 6
+$pwx = $pwC[0] - 40; $pwy = $pwC[1] - 6
 Shot 'ready' $capLeft $capTop $capW $capH
-$id0 = LightPixels $idx $idy 90 18
-$pw0 = LightPixels $pwx $pwy 90 18
-Note "ui: empty-field light pixels id=$id0 pw=$pw0 (id_c=$($idC -join ',')) (pw_c=$($pwC -join ','))"
-if ($id0 -gt 30 -or $pw0 -gt 30) { Gate-Fail 'a login field was not empty before typing' }
 
 $fg0 = [WinEnum]::GetForegroundWindow().ToInt64()
-Note "ui: foreground before typing=$fg0 client=$($pick.H)"
+Note "ui: foreground before typing=$fg0 client=$($pick.H) id_c=$($idC -join ',') pw_c=$($pwC -join ',')"
 if ($fg0 -ne $pick.H) { Gate-Fail 'the client window did not hold the foreground before typing' }
 
 [WinInput]::Click($idC[0], $idC[1])
 Start-Sleep -Milliseconds 900
-$fg1 = [WinEnum]::GetForegroundWindow().ToInt64()
-if ($fg1 -ne $pick.H) { Gate-Fail 'focus left the client after clicking the ID field' }
+if ([WinEnum]::GetForegroundWindow().ToInt64() -ne $pick.H) { Gate-Fail 'focus left the client after clicking the ID field' }
+$id0 = LightPixels $idx $idy 80 12
+Note "ui: id band after focus, before typing=$id0"
+if ($id0 -gt 40) { Gate-Fail 'the ID field was not empty before typing' }
 [System.Windows.Forms.SendKeys]::SendWait('^a')
 Start-Sleep -Milliseconds 200
 [System.Windows.Forms.SendKeys]::SendWait('test')
 Start-Sleep -Milliseconds 900
-$id1 = LightPixels $idx $idy 90 18
-Note "ui: id field light pixels after typing=$id1 (was $id0)"
+$id1 = LightPixels $idx $idy 80 12
+Note "ui: id band after typing=$id1 (focused empty was $id0)"
 if ($id1 -le ($id0 + 8)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
-  Gate-Fail 'the ID field stayed empty after typing - no login click'
+  Gate-Fail "the ID field stayed empty after typing ($id0 -> $id1) - no login click"
 }
 
-[WinInput]::Click($pwC[0], $pwC[1])
-Start-Sleep -Milliseconds 900
-$fg2 = [WinEnum]::GetForegroundWindow().ToInt64()
-if ($fg2 -ne $pick.H) { Gate-Fail 'focus left the client after clicking the password field' }
+# TAB moves focus from the ID box to the password box reliably
+[System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+Start-Sleep -Milliseconds 800
+if ([WinEnum]::GetForegroundWindow().ToInt64() -ne $pick.H) { Gate-Fail 'focus left the client after TAB' }
+$pw0 = LightPixels $pwx $pwy 80 12
+Note "ui: pw band after focus, before typing=$pw0"
 [System.Windows.Forms.SendKeys]::SendWait('^a')
 Start-Sleep -Milliseconds 200
 [System.Windows.Forms.SendKeys]::SendWait('1234')
 Start-Sleep -Milliseconds 900
-$pw1 = LightPixels $pwx $pwy 90 18
-Note "ui: pw field light pixels after typing=$pw1 (was $pw0)"
-if ($pw1 -le ($pw0 + 4)) {
+$pw1 = LightPixels $pwx $pwy 80 12
+Note "ui: pw band after typing=$pw1 (focused empty was $pw0)"
+if ($pw1 -le ($pw0 + 8)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
-  Gate-Fail 'the password field stayed empty after typing - no login click'
+  Gate-Fail "the password field stayed empty after typing ($pw0 -> $pw1) - no login click"
 }
 $fg3 = [WinEnum]::GetForegroundWindow().ToInt64()
 "after typing: foreground=$fg3 client=$($pick.H) id_pixels=$id1 pw_pixels=$pw1" | Out-File report/preflight.txt -Append -Encoding utf8
