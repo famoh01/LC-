@@ -1,0 +1,29 @@
+== files under Login/
+total 820
+drwxr-xr-x 3 runner runner   4096 Dec 13 02:43 .
+drwxr-xr-x 8 runner runner   4096 Dec 13 02:43 ..
+drwxr-xr-x 2 runner runner   4096 Dec 13 02:43 LogFiles
+-rwxr-xr-x 1 runner runner 818896 Dec 10 13:00 LoginServer
+-rwxr-xr-x 1 runner runner   1954 Dec 13 02:43 log.xml
+-rwxr-xr-x 1 runner runner   1637 Dec 10 13:00 newStobm.bin
+--- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/log.xml
+<appender name="DATE_LOGFILE" class="org.apache.log4j.FileAppender">
+	<param name="Append" value="true" />
+	<param name="File"   value="./LogFiles/${logfile}.log" />
+	<param name="DatePattern" value="'.'yyyy-MM-dd" />
+		<!-- <param name="TimeZoneID" value="GMT"/> -->
+		<param name="ConversionPattern" value="%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%20F : %5L] - %m%n"/>
+		<param name="LevelMin" value="TRACE" />
+       <param name="LevelMax" value="FATAL" />
+<appender name="DATE_LOGCONSOLE" class="org.apache.log4j.ConsoleAppender">
+		<param name="ConversionPattern" value="%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p - %m%n"/>
+		<param name="LevelToMatch" value="TRACE" />
+		<param name="AcceptOnMatch" value="true"/>
+		<param name="LevelToMatch" value="DEBUG" />
+		<param name="AcceptOnMatch" value="true"/>
+		<param name="LevelToMatch" value="INFO" />
+		<param name="AcceptOnMatch" value="true"/>
+		<param name="LevelToMatch" value="WARN" />
+		<param name="AcceptOnMatch" value="true"/>
+		<param name="LevelToMatch" value="ERROR" />
+		<param name="AcceptOnMatch" value="true"/>
