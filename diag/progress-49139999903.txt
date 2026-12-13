@@ -13,3 +13,4 @@
 17:30:43 gateB: portproxy delete -> exit=1 The system cannot find the file specified.
 17:30:45 gateB: portproxy add -> exit=0
 17:30:46 gateB: portproxy show -> exit=0  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       33909       172.235.51.109  33909
+17:30:48 gateB: mapping ok 10.1.90.5:33909 -> 172.235.51.109:33909
