@@ -479,82 +479,76 @@ function BrightCount([int]$bx, [int]$by, [int]$bw, [int]$bh) {
   return $n
 }
 
-# ---- capture the empty fields, then type once and prove both fields changed ----
-function CaptureBand([int]$bx, [int]$by, [int]$bw, [int]$bh) {
-  $vals = New-Object System.Collections.Generic.List[string]
+# ---- click the field centres measured from a real login frame, then prove text is there ----
+$idC = & $pt 0.5533 0.6455
+$pwC = & $pt 0.5533 0.7122
+function LightPixels([int]$bx, [int]$by, [int]$bw, [int]$bh) {
+  $n = 0
   try {
     $bb = New-Object System.Drawing.Bitmap($bw, $bh)
     $bg = [System.Drawing.Graphics]::FromImage($bb)
     $bg.CopyFromScreen($bx, $by, 0, 0, $bb.Size)
-    for ($yy = 0; $yy -lt $bh; $yy += 2) {
-      for ($xx = 0; $xx -lt $bw; $xx += 2) {
+    for ($yy = 0; $yy -lt $bh; $yy++) {
+      for ($xx = 0; $xx -lt $bw; $xx++) {
         $pp = $bb.GetPixel($xx, $yy)
-        [void]$vals.Add("$($pp.R),$($pp.G),$($pp.B)")
+        if ((($pp.R + $pp.G + $pp.B) / 3) -gt 110) { $n++ }
       }
     }
     $bb.Dispose(); $bg.Dispose()
   } catch { }
-  return $vals.ToArray()
-}
-function DiffCount($a, $b) {
-  $n = 0
-  $m = [Math]::Min($a.Count, $b.Count)
-  for ($i = 0; $i -lt $m; $i++) { if ($a[$i] -ne $b[$i]) { $n++ } }
   return $n
 }
-
+$idx = $idC[0] - 45; $idy = $idC[1] - 9
+$pwx = $pwC[0] - 45; $pwy = $pwC[1] - 9
 Shot 'ready' $capLeft $capTop $capW $capH
-$accX = $acc[0] - 45; $accY = $acc[1] - 14
-$pwX = $acc[0] - 45; $pwY = $acc[1] + 34
-$accEmpty = CaptureBand $accX $accY 90 28
-$pwEmpty = CaptureBand $pwX $pwY 90 28
+$id0 = LightPixels $idx $idy 90 18
+$pw0 = LightPixels $pwx $pwy 90 18
+Note "ui: empty-field light pixels id=$id0 pw=$pw0 (id_c=$($idC -join ',')) (pw_c=$($pwC -join ','))"
+if ($id0 -gt 30 -or $pw0 -gt 30) { Gate-Fail 'a login field was not empty before typing' }
+
 $fg0 = [WinEnum]::GetForegroundWindow().ToInt64()
-Note "ui: baseline captured bands=($($accEmpty.Count)/$($pwEmpty.Count)) foreground=$fg0 client=$($pick.H)"
+Note "ui: foreground before typing=$fg0 client=$($pick.H)"
 if ($fg0 -ne $pick.H) { Gate-Fail 'the client window did not hold the foreground before typing' }
 
-$typedOk = $false
-$accDiff = 0; $pwDiff = 0
-for ($att = 1; $att -le 2; $att++) {
-  [WinInput]::Click(($acc[0] - 20), $acc[1])
-  Start-Sleep -Milliseconds 800
-  $fgNow = [WinEnum]::GetForegroundWindow().ToInt64()
-  Note "ui: attempt $($att) clicked id field foreground=$fgNow"
-  if ($fgNow -ne $pick.H) { Gate-Fail 'focus moved away from the client right after clicking the ID field' }
-  [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep -Milliseconds 250
-  [System.Windows.Forms.SendKeys]::SendWait('test'); Start-Sleep -Milliseconds 700
-  $accDiff = DiffCount $accEmpty (CaptureBand $accX $accY 90 28)
-  Note "ui: attempt $($att) id_field_changed_pixels=$accDiff"
-  if ($accDiff -lt 25) {
-    "typing attempt $($att): the ID field did not change (diff=$accDiff)" | Out-File report/preflight.txt -Append -Encoding utf8
-    Start-Sleep -Milliseconds 600
-    continue
-  }
-  [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 500
-  [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep -Milliseconds 250
-  [System.Windows.Forms.SendKeys]::SendWait('1234'); Start-Sleep -Milliseconds 700
-  $pwDiff = DiffCount $pwEmpty (CaptureBand $pwX $pwY 90 28)
-  Note "ui: attempt $($att) password_field_changed_pixels=$pwDiff"
-  if ($accDiff -ge 25 -and $pwDiff -ge 25) { $typedOk = $true; break }
-  Start-Sleep -Milliseconds 500
-}
-"typing verification: id_changed_pixels=$accDiff password_changed_pixels=$pwDiff typed=$typedOk" | Out-File report/preflight.txt -Append -Encoding utf8
-Note "ui: typed=$typedOk id_changed=$accDiff pw_changed=$pwDiff"
-if (-not $typedOk) {
+[WinInput]::Click($idC[0], $idC[1])
+Start-Sleep -Milliseconds 900
+$fg1 = [WinEnum]::GetForegroundWindow().ToInt64()
+if ($fg1 -ne $pick.H) { Gate-Fail 'focus left the client after clicking the ID field' }
+[System.Windows.Forms.SendKeys]::SendWait('^a')
+Start-Sleep -Milliseconds 200
+[System.Windows.Forms.SendKeys]::SendWait('test')
+Start-Sleep -Milliseconds 900
+$id1 = LightPixels $idx $idy 90 18
+Note "ui: id field light pixels after typing=$id1 (was $id0)"
+if ($id1 -le ($id0 + 8)) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
-  Gate-Fail 'the ID or password field stayed empty - UI automation failure, no login click'
-}
-$fgTyped = [WinEnum]::GetForegroundWindow().ToInt64()
-"after typing: foreground=$fgTyped client=$($pick.H)" | Out-File report/preflight.txt -Append -Encoding utf8
-if ($fgTyped -ne $pick.H) { Gate-Fail 'the client lost focus after typing' }
-Shot 'type_pw_tab' $capLeft $capTop $capW $capH
-if (-not (Test-Path (Join-Path (Get-Location) 'report/type_pw_tab.jpg'))) {
-  Gate-Fail 'the pre-click screenshot is missing, refusing to click login'
+  Gate-Fail 'the ID field stayed empty after typing - no login click'
 }
 
+[WinInput]::Click($pwC[0], $pwC[1])
+Start-Sleep -Milliseconds 900
+$fg2 = [WinEnum]::GetForegroundWindow().ToInt64()
+if ($fg2 -ne $pick.H) { Gate-Fail 'focus left the client after clicking the password field' }
+[System.Windows.Forms.SendKeys]::SendWait('^a')
+Start-Sleep -Milliseconds 200
+[System.Windows.Forms.SendKeys]::SendWait('1234')
+Start-Sleep -Milliseconds 900
+$pw1 = LightPixels $pwx $pwy 90 18
+Note "ui: pw field light pixels after typing=$pw1 (was $pw0)"
+if ($pw1 -le ($pw0 + 4)) {
+  Shot 'type_pw_tab' $capLeft $capTop $capW $capH
+  Gate-Fail 'the password field stayed empty after typing - no login click'
+}
+$fg3 = [WinEnum]::GetForegroundWindow().ToInt64()
+"after typing: foreground=$fg3 client=$($pick.H) id_pixels=$id1 pw_pixels=$pw1" | Out-File report/preflight.txt -Append -Encoding utf8
+if ($fg3 -ne $pick.H) { Gate-Fail 'the client lost focus after typing' }
+Shot 'type_pw_tab' $capLeft $capTop $capW $capH
+if (-not (Test-Path (Join-Path (Get-Location) 'report/type_pw_tab.jpg'))) { Gate-Fail 'the pre-click screenshot is missing, refusing to click login' }
+
 # ---- click point measured from a real 806x629 login frame (button centre x=0.437 y=0.932) ----
-$btn = & $pt 0.437 0.932
+$btn = & $pt 0.4325 0.881
 $pxs = @()
-foreach ($fp in @(@(0.437, 0.932), @(0.400, 0.925), @(0.470, 0.925))) {
+foreach ($fp in @(@(0.4325, 0.881), @(0.400, 0.881), @(0.470, 0.881))) {
   $p = & $pt $fp[0] $fp[1]
   $c0 = 'n/a'
   try {
@@ -591,12 +585,15 @@ Note "clicking login once at $($btn -join ',') (sl.dta -> $dtaExpect, relay $ali
 Write-Host "===== single login click ====="
 [WinInput]::Click($btn[0], $btn[1])
 "single login click at $($btn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
-for ($i = 1; $i -le 12; $i++) {
+for ($i = 1; $i -le 36; $i++) {
   Start-Sleep -Seconds 5
   $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
   Write-Host "  sample $($i): $($conns.Count) socket(s) for pid $($pickProc.Id)"
   foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
   if ($i -eq 3) { Shot 'after_login_15s' $capLeft $capTop $capW $capH }
+  if ($i -eq 12) { Shot 'after_login_60s' $capLeft $capTop $capW $capH }
+  if ($i -eq 24) { Shot 'after_login_120s' $capLeft $capTop $capW $capH }
+  if ($i -eq 36) { Shot 'after_login_180s' $capLeft $capTop $capW $capH }
 }
 Shot 'after_login' $capLeft $capTop $capW $capH
 
