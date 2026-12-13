@@ -498,40 +498,51 @@ jobs:
             exit 1
           }
 
-          # ---- the client must be fully inside the desktop, otherwise a real click is impossible ----
+          # ---- geometry from the real window rect ----
           $scr = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $rr = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
-          $lx = [int]$rr[0]; $ty = [int]$rr[1]; $rx = [int]$rr[2]; $by = [int]$rr[3]
-          $ww = $rx - $lx; $hh = $by - $ty
-          "screen=$($scr.Width)x$($scr.Height) client_rect=$lx,$ty,${ww}x${hh}" | Out-File report/preflight.txt -Append -Encoding utf8
-          Write-Host "screen=$($scr.Width)x$($scr.Height) client_rect=$lx,$ty,${ww}x${hh}"
-          if ($ww -le 0 -or $hh -le 0 -or $lx -lt 0 -or $ty -lt 0 -or $rx -gt $scr.Width -or $by -gt $scr.Height) {
-            "client window is not fully on screen; refusing to click so no stray input is sent" | Out-File report/preflight.txt -Append -Encoding utf8
-            echo "::error title=preflight::client window not fully on screen; input was NOT sent"
+          $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
+          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
+          $w = $right - $left; $ht = $bottom - $top
+          "window rect=$left,$top,${w}x${ht} screen=$($scr.Width)x$($scr.Height)" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "window rect=$left,$top,${w}x${ht} screen=$($scr.Width)x$($scr.Height)"
+          if ($w -le 0 -or $ht -le 0) {
+            "window has no usable size" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=preflight::window has no usable size; input was NOT sent"
             Stop-Transcript | Out-Null
             exit 1
           }
 
-          # ---- geometry from the real window rect ----
-          $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
-          $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
-          $w = $right - $left; $ht = $bottom - $top
-          "rect=$left,$top,${w}x${ht}" | Out-File report/preflight.txt -Append -Encoding utf8
-          Write-Host "rect=$left,$top,${w}x${ht}"
-
           $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
           $acc = & $pt 0.50 0.655
           $btn = & $pt 0.41 0.86
+          $pointsOk = $true
+          foreach ($p in @($acc, $btn)) {
+            if ($p[0] -lt 0 -or $p[1] -lt 0 -or $p[0] -ge $scr.Width -or $p[1] -ge $scr.Height) { $pointsOk = $false }
+          }
+          "account_box=$($acc -join ',') login_button=$($btn -join ',') all_on_screen=$pointsOk" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "account_box=$($acc -join ',') login_button=$($btn -join ',') all_on_screen=$pointsOk"
+          if (-not $pointsOk) {
+            "target click points are outside the desktop; refusing to click" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=preflight::click points off screen; input was NOT sent"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+
+          # capture only the part of the window that is on screen
+          $capLeft = [Math]::Max(0, $left); $capTop = [Math]::Max(0, $top)
+          $capRight = [Math]::Min($scr.Width, $right); $capBottom = [Math]::Min($scr.Height, $bottom)
+          $capW = $capRight - $capLeft; $capH = $capBottom - $capTop
+          "capture box=$capLeft,$capTop,${capW}x${capH}" | Out-File report/preflight.txt -Append -Encoding utf8
 
           # ---- input (same verified sequence), screenshot must show masked password ----
-          Shot 'ready' $left $top $w $ht
+          Shot 'ready' $capLeft $capTop $capW $capH
           [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 600
           [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
           Start-Sleep -Milliseconds 500
           [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 300
           [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('1234')
           Start-Sleep -Milliseconds 600
-          Shot 'type_pw_tab' $left $top $w $ht
+          Shot 'type_pw_tab' $capLeft $capTop $capW $capH
           if (-not (Test-Path (Join-Path (Get-Location) 'report/type_pw_tab.jpg'))) {
             "screenshot before login FAILED - not clicking login" | Out-File report/preflight.txt -Append -Encoding utf8
             echo "::error title=preflight::no screenshot before login; input stopped"
@@ -547,11 +558,11 @@ jobs:
               $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
               foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
             }
-            Shot ("round{0}" -f $round) $left $top $w $ht
+            Shot ("round{0}" -f $round) $capLeft $capTop $capW $capH
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             Start-Sleep -Seconds 2
           }
-          Shot 'final' $left $top $w $ht
+          Shot 'final' $capLeft $capTop $capW $capH
           Stop-Transcript | Out-Null
 
       - name: Upload the client evidence
