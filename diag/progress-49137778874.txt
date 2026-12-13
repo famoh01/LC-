@@ -1,2 +1,3 @@
 17:10:14 gateB: tunnel=tzehp-20-83-205-99.run.pinggy-free.link:41981 resolved=173.255.198.74:41981
 17:10:17 gateA: db alignment proven
+17:10:19 gateB: nic=Ethernet 3 bind=Loopback Pseudo-Interface 1 alias=10.1.90.5 target=10.1.90.5:41981
