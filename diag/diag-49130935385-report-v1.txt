@@ -1,0 +1,4 @@
+start 2026-12-13T15:57:41.9745579+00:00
+launched after 29 ms pid=2728
+hasExited=True after 1 s
+out:  Idx     Met         MTU          State                Name ---  ----------  ----------  ------------  ---------------------------   1          75  4294967295  connected     Loopback Pseudo-Interface 
