@@ -19,3 +19,4 @@
 18:02:54 ui: foreground before typing=1048758 client=1048758 id_c=555,475 pw_c=555,517
 18:02:57 ui: id band after focus, before typing=11
 18:03:07 ui: id band after typing=61 (focused empty was 11)
+18:03:14 ui: pw band after focus, before typing=110
