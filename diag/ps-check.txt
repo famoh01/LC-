@@ -1,3 +1,3 @@
-at d6265ad
-tools/client_play.ps1 chars=32937 parse_errors=0
+at 8580cd5
+tools/client_play.ps1 chars=32784 parse_errors=0
 win-play.yml chars=25988
