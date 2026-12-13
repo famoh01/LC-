@@ -19,3 +19,4 @@
 17:31:23 ui: foreground before typing=393374 client=393374 id_c=555,475 pw_c=555,517
 17:31:26 ui: id band after focus, before typing=0
 17:31:34 ui: id band after typing=7 (focused empty was 0)
+17:31:39 gate failed: the ID field stayed empty after typing (0 -> 7) - no login click
