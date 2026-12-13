@@ -487,21 +487,41 @@ jobs:
             exit 1
           }
 
-          # ---- move the window into view WITHOUT resizing (a resize can recreate the D3D window) ----
-          [WinEnum]::SetWindowPos([IntPtr]$pick.H, [IntPtr]::Zero, 0, 0, 0, 0, 0x0041) | Out-Null
-          Start-Sleep -Seconds 2
-          $again = [WinEnum]::All() | ForEach-Object {
-            $p = $_ -split '\|'
-            [pscustomobject]@{ H=[int64]$p[0]; Pid=[int]$p[1]; Vis=[bool]::Parse($p[2]); W=[int]($p[3] -split 'x')[0]; Hh=[int]($p[3] -split 'x')[1]; Cls=$p[4]; Title=$p[5] }
-          } | Where-Object { $_.Pid -eq $pick.Pid -and $_.Vis -and $_.W -ge 640 -and $_.Hh -ge 480 } | Sort-Object W -Descending | Select-Object -First 1
-          if ($again) {
-            if ($again.H -ne $pick.H) { "window handle changed after the move: $($pick.H) -> $($again.H)" | Out-File report/preflight.txt -Append -Encoding utf8 }
-            $pick = $again
-            "re-acquired client window: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)" | Out-File report/preflight.txt -Append -Encoding utf8
-            Write-Host "re-acquired client window: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)"
-          } else {
-            "no client window after the move" | Out-File report/preflight.txt -Append -Encoding utf8
+          # ---- bring the window fully on screen, tolerating a device/window reset ----
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public class WinMove {
+            [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
           }
+          "@
+          function Get-ClientWindows([int]$pidWanted) {
+            [WinEnum]::All() | ForEach-Object {
+              $q = $_ -split '\|'
+              [pscustomobject]@{ H=[int64]$q[0]; Pid=[int]$q[1]; Vis=[bool]::Parse($q[2]); W=[int]($q[3] -split 'x')[0]; Hh=[int]($q[3] -split 'x')[1]; Cls=$q[4]; Title=$q[5] }
+            } | Where-Object { $_.Pid -eq $pidWanted }
+          }
+          "before move: " + (($pick | ConvertTo-Json -Compress)) | Out-File report/preflight.txt -Append -Encoding utf8
+          [WinMove]::ShowWindow([IntPtr]$pick.H, 9) | Out-Null
+          [WinMove]::MoveWindow([IntPtr]$pick.H, 0, 0, $pick.W, $pick.Hh, $true) | Out-Null
+          $ok2 = $false
+          for ($k = 1; $k -le 10; $k++) {
+            Start-Sleep -Seconds 2
+            $cand2 = Get-ClientWindows $pick.Pid | Where-Object { $_.Vis -and $_.W -ge 640 -and $_.Hh -ge 480 } | Sort-Object W -Descending | Select-Object -First 1
+            "poll $k : " + (($cand2 | ConvertTo-Json -Compress)) | Out-File report/preflight.txt -Append -Encoding utf8
+            if ($cand2) { $pick = $cand2; $ok2 = $true; break }
+          }
+          if (-not $ok2) {
+            "no usable window after the move; windows of pid $($pick.Pid):" | Out-File report/preflight.txt -Append -Encoding utf8
+            Get-ClientWindows $pick.Pid | ForEach-Object { $_.ToString() } | Out-File report/preflight.txt -Append -Encoding utf8
+            Get-ClientWindows $pick.Pid | Write-Host
+            echo "::error title=preflight::client window became unusable after repositioning; input was NOT sent"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+          "after move: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "after move: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)"
 
           # ---- geometry from the real window rect ----
           $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
