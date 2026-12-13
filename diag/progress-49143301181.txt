@@ -11,3 +11,4 @@
 18:02:04 gateB: nic after -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.21     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      5
 18:02:06 gateB: iphlpsvc -> exit=1056 [SC] StartService FAILED 1056:  An instance of the service is already running.
 18:02:08 gateB: portproxy delete -> exit=1 The system cannot find the file specified.
+18:02:10 gateB: portproxy add -> exit=0
