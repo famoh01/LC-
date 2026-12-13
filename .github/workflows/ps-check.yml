@@ -1,0 +1,42 @@
+name: ps-check
+on:
+  push:
+    paths: ['.github/workflows/ps-check.yml', '.github/workflows/win-play.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - shell: pwsh
+        run: |
+          $y = Get-Content .github/workflows/win-play.yml
+          $body = @(); $in = $false; $skip = 0
+          foreach ($l in $y) {
+            if ($l -match '^\s+- name: Preflight the client window') { $in = $true; $skip = 4; continue }
+            if ($in -and $l -match '^\s+- name: Upload the client evidence') { break }
+            if (-not $in) { continue }
+            if ($skip -gt 0) { $skip--; continue }
+            if ($l.Length -gt 10) { $body += $l.Substring(10) } else { $body += '' }
+          }
+          $code = $body -join "`n"
+          Set-Content -Path check-extract.ps1 -Value $code -Encoding utf8
+          $errors = $null; $tokens = $null
+          [void][System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors)
+          $out = @()
+          $out += "win-play at $(git rev-parse --short HEAD)"
+          $out += "extracted_lines=$($body.Count) parse_errors=$($errors.Count)"
+          foreach ($e in $errors) { $out += ("line {0}: {1} :: {2}" -f $e.Extent.StartLineNumber, $e.Message, $e.Extent.Text) }
+          $out | Write-Host
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          $out | Set-Content diag/ps-check.txt -Encoding utf8
+          git add -f diag/ps-check.txt
+          git commit -m 'chore(diag): ps syntax check [skip ci]'
+          for ($i = 0; $i -lt 3; $i++) { git pull --rebase origin arena/8225a827-lc 2>$null; git push origin HEAD:arena/8225a827-lc; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 5 }
