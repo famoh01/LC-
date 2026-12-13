@@ -99,9 +99,27 @@ $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
 $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
 $key = 0
 foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
-foreach ($t in @((Join-Path $root 'sl.dta'), (Join-Path $bin 'sl.dta'))) { [System.IO.File]::WriteAllBytes($t, $dta.ToArray()) }
+# the client picks its server file by brand/region: sl.dta, sl_Euro.dta (gamigo) or sl2.dta (region 1),
+# and sl_d.dta selects the region, so every one of them gets the same content here
+$preInv = @(Get-ChildItem $root -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
+$preInv2 = @(Get-ChildItem $bin -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
+$pre += "dta before (root): " + ($preInv -join ' ')
+$pre += "dta before (bin ): " + ($preInv2 -join ' ')
+Write-Host ("dta before (root): " + ($preInv -join ' '))
+Write-Host ("dta before (bin ): " + ($preInv2 -join ' '))
+$names = @('sl.dta', 'sl_Euro.dta', 'sl2.dta')
+foreach ($t in @($root, $bin)) {
+  foreach ($n in $names) { [System.IO.File]::WriteAllBytes((Join-Path $t $n), $dta.ToArray()) }
+  [System.IO.File]::WriteAllText((Join-Path $t 'sl_d.dta'), "0")
+}
 $pre += "client root = $root"
-$pre += "sl.dta written to root and bin"
+$pre += "sl.dta + sl_Euro.dta + sl2.dta written to root and bin, sl_d.dta pinned to region 0"
+$inv = @(Get-ChildItem $root -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
+$inv2 = @(Get-ChildItem $bin -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
+$pre += "dta in root: " + ($inv -join ' ')
+$pre += "dta in bin : " + ($inv2 -join ' ')
+Write-Host ("dta in root: " + ($inv -join ' '))
+Write-Host ("dta in bin : " + ($inv2 -join ' '))
 
 # ---- decode the target back out of sl.dta (host/port only, nothing else) ----
 $sb = [System.IO.File]::ReadAllBytes((Join-Path $root 'sl.dta'))
