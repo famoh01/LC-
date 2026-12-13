@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213025035
+Start time: 20261213030112
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\50a79ce9-dce6-4852-a5ce-82a75e87c2de.ps1'
-Process ID: 2392
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\f9dc6eda-baf3-4e55-8dfe-7d65336ae0e9.ps1'
+Process ID: 2720
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,16 +17,16 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel okuru-172-134-211-48.run.pinggy-free.link:42849 -> 172.235.51.109:42849
+tunnel nsyyk-20-83-55-161.run.pinggy-free.link:34309 -> 91.236.230.6:34309
 === trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
-  picked hwnd=196758 pid=6896 class=Nksp rect=1044x788
-foreground attempt 1 : attached=True ok=False stage=topmost fg=197154 -> match=False
-foreground attempt 2 : attached=False ok=False stage=topmost fg=197154 -> match=False
-foreground attempt 3 : attached=False ok=False stage=topmost fg=197154 -> match=False
-foreground attempt 4 : attached=False ok=False stage=topmost fg=197154 -> match=False
+  picked hwnd=393238 pid=4828 class=Nksp rect=1044x788
+initial foreground: 393238|pid=4828|class=Nksp|title='BarunsonGames.Inc'|1044x788
+force1: attached=True ok=False stage=topmost fg=66090 -> 66090|pid=1096|class=ConsoleWindowClass|title='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent'|993x519
+falling back to a neutral click inside the client to activate it
+after neutral click: 65778|pid=6524|class=Progman|title='Program Manager'|1024x768
 foreground does not match the client window
 ::error title=preflight::cannot bring the client to the foreground; input was NOT sent
 **********************
 PowerShell transcript end
-End time: 20261213025053
+End time: 20261213030127
 **********************
