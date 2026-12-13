@@ -12,3 +12,4 @@ operable program or batch file.
 operable program or batch file.
 13:25:36 portproxy show: 'interface' is not recognized as an internal or external command,
 operable program or batch file.
+13:26:16 clicking login once at 461,655 (sl.dta -> 173.255.212.128:46597, relay 10.1.90.5 -> 173.255.212.128:46597)
