@@ -1,0 +1,13 @@
+run=49081656533
+endpoint=szkhj-3-41-210-71.run.pinggy-free.link:38467
+baseline=0
+accepted=1
+target_connect_failed=0
+0
+== proxy lines
+[07:30:16] listening 4000 -> 4001 raw_dir=/tmp/raw
+[07:31:58] conn=1 accepted from 127.0.0.1:39152
+[07:31:59] conn=1 C->S EOF recv_total=0 sent_total=0
+[07:31:59] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
+[07:31:59] conn=1 S->C EOF recv_total=0 sent_total=0
+[07:31:59] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
