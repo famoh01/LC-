@@ -7,3 +7,4 @@
 12:50:13 portproxy delete: exit=1 The system cannot find the file specified.
 12:50:15 portproxy add: exit=0
 12:50:17 portproxy show: exit=0  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       34597       45.33.110.60    34597
+12:50:58 clicking login once at 461,655 (sl.dta -> 45.33.110.60:34597, relay 10.1.90.5 -> 45.33.110.60:34597)
