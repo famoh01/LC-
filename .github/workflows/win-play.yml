@@ -643,7 +643,8 @@ jobs:
 
           $pt = { param($fx, $fy) @([int]($left + $w * $fx), [int]($top + $ht * $fy)) }
           $acc = & $pt 0.50 0.655
-          $btn = & $pt 0.41 0.86
+          $fracBtn = & $pt 0.41 0.86
+          $btn = $fracBtn
           $pointsOk = $true
           foreach ($p in @($acc, $btn)) {
             if ($p[0] -lt 0 -or $p[1] -lt 0 -or $p[0] -ge $scr.Width -or $p[1] -ge $scr.Height) { $pointsOk = $false }
@@ -679,12 +680,72 @@ jobs:
             exit 1
           }
 
+          # ---- find the login button in the live frame instead of trusting a fraction ----
+          $btnX = $null; $btnY = $null
+          try {
+            $fbmp = New-Object System.Drawing.Bitmap($w, $ht)
+            $fgfx = [System.Drawing.Graphics]::FromImage($fbmp)
+            $fgfx.CopyFromScreen($left, $top, 0, 0, $fbmp.Size)
+            $yTop = [int]($ht * 0.80); $yBot = [int]($ht * 0.99)
+            $xLo = [int]($w * 0.25); $xHi = [int]($w * 0.75)
+            if ($yBot -gt $ht) { $yBot = $ht }
+            $cols = @{}
+            for ($yy = $yTop; $yy -lt $yBot; $yy++) {
+              for ($xx = $xLo; $xx -lt $xHi; $xx++) {
+                $c = $fbmp.GetPixel($xx, $yy)
+                if ($c.R -gt 140 -and $c.G -gt 110 -and $c.B -lt 120 -and ($c.R - $c.B) -gt 50) {
+                  if (-not $cols.ContainsKey($xx)) { $cols[$xx] = New-Object System.Collections.ArrayList }
+                  [void]$cols[$xx].Add($yy)
+                }
+              }
+            }
+            $fbmp.Dispose(); $fgfx.Dispose()
+            $runs = New-Object System.Collections.ArrayList
+            $start = -1; $last = -1
+            for ($xx = $xLo; $xx -lt $xHi; $xx++) {
+              $hit = ($cols.ContainsKey($xx) -and $cols[$xx].Count -ge 4)
+              if ($hit) { if ($start -lt 0) { $start = $xx }; $last = $xx }
+              elseif ($start -ge 0) { [void]$runs.Add(@($start, $last)); $start = -1; $last = -1 }
+            }
+            if ($start -ge 0) { [void]$runs.Add(@($start, $last)) }
+            $cand = $null; $candY = 0
+            foreach ($r in $runs) {
+              $rw = $r[1] - $r[0] + 1
+              if ($rw -lt [int]($w * 0.08) -or $rw -gt [int]($w * 0.35)) { continue }
+              $ry = @()
+              for ($xx = $r[0]; $xx -le $r[1]; $xx++) { if ($cols.ContainsKey($xx)) { $ry += $cols[$xx] } }
+              $my = ($ry | Measure-Object -Average).Average
+              if ($my -lt ($ht * 0.88)) { continue }
+              $cand = $r; $candY = [int]$my; break
+            }
+            if ($cand) {
+              $ys = @()
+              for ($xx = $cand[0]; $xx -le $cand[1]; $xx++) { if ($cols.ContainsKey($xx)) { $ys += $cols[$xx] } }
+              $cx = [int](($cand[0] + $cand[1]) / 2)
+              $cy = [int](($ys | Measure-Object -Average).Average)
+              $btnX = $left + $cx; $btnY = $top + $cy
+              "login button detected at window $cx,$cy -> screen $btnX,$btnY (gold run $($cand[0])..$($cand[1]))" | Out-File report/preflight.txt -Append -Encoding utf8
+              Write-Host "login button detected at window $cx,$cy -> screen $btnX,$btnY (gold run $($cand[0])..$($cand[1]))"
+            } else {
+              "login button not detectable; using the layout fraction $($fracBtn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
+              Write-Host "login button not detectable; using the layout fraction"
+            }
+          } catch {
+            "login button detection failed: $($_.Exception.Message)" | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host "login button detection failed"
+          }
+          if ($null -eq $btnX) { $btnX = $fracBtn[0]; $btnY = $fracBtn[1] }
+          $btn = @([int]$btnX, [int]$btnY)
+          "login click point = $($btn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "login click point = $($btn -join ',')"
+
           Write-Host "===== single login click ====="
           [WinInput]::Click($btn[0], $btn[1])
           "single login click at $($btn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
-          for ($i = 1; $i -le 6; $i++) {
+          for ($i = 1; $i -le 12; $i++) {
             Start-Sleep -Seconds 5
             $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
+            Write-Host "  sample $i: $($conns.Count) socket(s) for pid $($pickProc.Id)"
             foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
           }
           Shot 'after_login' $capLeft $capTop $capW $capH
