@@ -5,3 +5,4 @@
 18:01:52 gateB: nic before -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.21     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      5
 18:01:54 gateB: default route before -> 0.0.0.0 0.0.0.0 10.1.0.1 10.1.0.21 5
 18:01:56 gateB: alias add -> exit=0
+18:01:58 gateB: alias visible=True after 1 checks
