@@ -169,15 +169,6 @@ jobs:
           SETEXE=$(find setup -iname '*.exe' | head -1)
           innoextract -e -s -d ../client "$SETEXE" > /tmp/innoextract.log 2>&1
           tail -3 /tmp/innoextract.log
-          echo "== overlay the build that matches this server"
-          GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh release download th2018-full-client-server-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' -D /tmp/ov --clobber > /tmp/ov.log 2>&1 || tail -3 /tmp/ov.log
-          mkdir -p /tmp/ovx && unzip -q -o /tmp/ov/*.zip -d /tmp/ovx > /tmp/ovx.log 2>&1
-          OVDIR=$(find /tmp/ovx -maxdepth 3 -type d -name '01_CLIENT*' | head -1)
-          echo "ovdir=$OVDIR"
-          ROOT=$(dirname "$(find ../client -iname 'Nksp.exe' | head -1)")
-          echo "root=$ROOT"
-          cp -f "$ROOT/Nksp.exe" "$ROOT/Nksp_official.exe" 2>/dev/null && echo "kept the pre-overlay exe as Nksp_official.exe"
-          if [ -n "$OVDIR" ]; then cp -rf "$OVDIR"/* "$ROOT"/ && echo "overlaid onto $ROOT"; fi
           find ../client -iname 'Nksp.exe' -exec md5sum {} \;
           find ../client -iname 'Nksp.exe' -exec ls -la {} \;
       - name: Upload the client tree
@@ -376,17 +367,6 @@ jobs:
               Write-Host "shot $name saved ${w}x${ht}"
             } catch { Write-Host "shot $name failed: $($_.Exception.Message)" }
           }
-
-          # ---- give the desktop enough room for the client window (it opens ~1044x788) ----
-          try {
-            Set-DisplayResolution -Width 1280 -Height 1024 -Force -ErrorAction Stop
-            Start-Sleep -Seconds 3
-            Write-Host "display resolution set to 1280x1024"
-          } catch {
-            Write-Host "Set-DisplayResolution failed: $($_.Exception.Message)"
-          }
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          Write-Host "desktop now $($b.Width)x$($b.Height)"
 
           $pre = @()
           $addr = (Get-Content report/tunnel.txt -Raw).Trim()
