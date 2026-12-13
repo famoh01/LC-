@@ -1,1 +1,2 @@
 13:25:21 alias: bound=10.1.90.5 tunnel=173.255.212.128:46597
+13:25:23 alias: nic=Ethernet 3
