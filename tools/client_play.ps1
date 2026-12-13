@@ -190,15 +190,23 @@ if (-not $defBefore) { Gate-Fail 'could not read the default route before adding
 if (-not (Test-Path 'C:\nul_in.txt') -or ((Get-Item 'C:\nul_in.txt').Length -lt 40)) {
   Set-Content -Path 'C:\nul_in.txt' -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii
 }
-$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 60
+$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 75
 "alias add: $aliasRes" | Out-File report/preflight.txt -Append -Encoding utf8
 Note ("gateB: alias add -> " + (Flat $aliasRes))
-if ($aliasRes -notmatch 'exit=0') { Gate-Fail "could not add $aliasIp/32 to $nicName" }
 
-$addrsAfter = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
+# netsh can keep the console on a DHCP interface; the gate is the observable address, polled briefly
+$aliasVisible = $false
+$addrsAfter = ''
+$aw = 0
+for ($aw = 1; $aw -le 6; $aw++) {
+  $addrsAfter = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 45
+  if ($addrsAfter -match [regex]::Escape($aliasIp)) { $aliasVisible = $true; break }
+  Start-Sleep -Seconds 5
+}
+Note ("gateB: alias visible=$aliasVisible after $aw checks")
+if (-not $aliasVisible) { Gate-Fail ("could not bind " + $aliasIp + "/32 on " + $nicName + " (netsh: " + (Flat $aliasRes) + ")") }
 $addrsAfter | Out-File report/preflight.txt -Append -Encoding utf8
 Note ("gateB: addrs after -> " + (Flat $addrsAfter))
-if ($addrsAfter -notmatch [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp not visible after add" }
 
 $routeAfter = Run-Exe 'route.exe' 'print -4' 60
 $defAfter = ((($routeAfter -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0\s' } | ForEach-Object { ($_ -replace '\s+', ' ').Trim() }) -join ' ; ')
