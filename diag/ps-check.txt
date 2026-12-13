@@ -1,0 +1,4 @@
+win-play at 863cb71
+extracted_lines=358 parse_errors=2
+line 142: Use `{ instead of { in variable names. ::  
+line 353: Variable reference is not valid. ':' was not followed by a valid variable name character. Consider using ${} to delimit the name. :: $i:
