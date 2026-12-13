@@ -18,3 +18,4 @@
 16:53:36 gateB: probe to 10.1.90.5:33913 ok=True
 16:54:00 ui: baseline captured bands=(630/630) foreground=1310784 client=1310784
 16:54:04 ui: attempt 1 clicked id field foreground=1310784
+16:54:14 ui: attempt 1 id_field_changed_pixels=597
