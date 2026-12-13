@@ -1,2 +1,4 @@
 13:25:21 alias: bound=10.1.90.5 tunnel=173.255.212.128:46597
 13:25:23 alias: nic=Ethernet 3
+13:25:25 alias netsh add: 'interface' is not recognized as an internal or external command,
+operable program or batch file.
