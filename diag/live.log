@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213071941
+Start time: 20261213073154
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\4bdc1289-a0e6-4d38-891c-2d6a55b083f9.ps1'
-Process ID: 4288
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\d0273f06-9ae4-4b51-9801-d83ce4456726.ps1'
+Process ID: 4432
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,10 +17,52 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel tkuad-20-65-227-160.run.pinggy-free.link:44949 -> 173.255.212.128:44949
-sl.dta target = 173.255.212.128:44949
-::error title=endpoint::sl.dta target mismatch; no login attempt
+tunnel szkhj-3-41-210-71.run.pinggy-free.link:38467 -> 104.128.228.141:38467
+sl.dta target = 104.128.228.141:38467
+probe connect ok=True (no data sent)
+
+Author identity unknown
+
+*** Please tell me who you are.
+
+Run
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+
+to set your account's default identity.
+Omit --global to set the identity only in this repository.
+
+fatal: unable to auto-detect email address (got 'runneradmin@runnervm7itno.(none)')
+error: cannot pull with rebase: Your index contains uncommitted changes.
+error: Please commit or stash them.
+To https://github.com/famoh01/LC-
+ ! [rejected]        HEAD -> arena/8225a827-lc (non-fast-forward)
+error: failed to push some refs to 'https://github.com/famoh01/LC-'
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. If you want to integrate the remote changes,
+hint: use 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
+::error title=tunnel::no probe ack; no login attempt
 **********************
 PowerShell transcript end
-End time: 20261213071945
+End time: 20261213073506
 **********************
