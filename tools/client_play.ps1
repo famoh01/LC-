@@ -92,7 +92,33 @@ $game0 = Get-ChildItem -Path . -Recurse -Filter 'Nksp.exe' -ErrorAction Silently
 if (-not $game0) { throw 'Nksp.exe not found in the downloaded client' }
 $bin = $game0.Directory.FullName
 $root = Split-Path $bin -Parent
-$line = [System.Text.Encoding]::ASCII.GetBytes("test $serverIp $tcpPort 1000 0")
+# ---- the client refuses any login-server IP outside a hard-coded filter (10.1.90.x is always allowed),
+# ---- so the runner takes 10.1.90.5 and relays it to the real tunnel endpoint (no protocol change)
+$aliasIp = '10.1.90.5'
+$aliasOk = $false
+try {
+  $defRoute = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop | Sort-Object RouteMetric | Select-Object -First 1
+  New-NetIPAddress -IPAddress $aliasIp -PrefixLength 32 -InterfaceIndex $defRoute.InterfaceIndex -SkipAsSource $true -ErrorAction Stop | Out-Null
+  $aliasOk = $true
+} catch {
+  Write-Host "New-NetIPAddress failed: $($_.Exception.Message)"
+  try {
+    $idx2 = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric | Select-Object -First 1).InterfaceIndex
+    netsh interface ipv4 add address $idx2 $aliasIp 255.255.255.255 | Out-Null
+    $aliasOk = $true
+  } catch { Write-Host "netsh add address failed" }
+}
+Start-Service iphlpsvc -ErrorAction SilentlyContinue
+netsh interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort 2>$null | Out-Null
+netsh interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort 2>$null | Out-Null
+$pp = (netsh interface portproxy show v4tov4 2>$null | Out-String)
+"ip alias $aliasIp ok=$aliasOk ; portproxy:" | Out-File report/preflight.txt -Append -Encoding utf8
+$pp | Out-File report/preflight.txt -Append -Encoding utf8
+Write-Host "ip alias $aliasIp ok=$aliasOk"
+Write-Host $pp
+$dtaHost = $serverIp
+if ($aliasOk) { $dtaHost = $aliasIp }
+$line = [System.Text.Encoding]::ASCII.GetBytes("test $dtaHost $tcpPort 1000 0")
 $dta = New-Object System.Collections.Generic.List[byte]
 foreach ($i in 1..6) { $dta.Add(0) }
 $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
@@ -132,10 +158,11 @@ for ($i = 19; $i -lt (19 + $dlen - 1); $i++) {
 }
 $parts = $txt.Trim() -split '\s+'
 $dtaTarget = "$($parts[1]):$($parts[2])"
+$dtaExpect = "$dtaHost`:$tcpPort"
 "sl.dta target = $dtaTarget (fields: $($parts.Count))" | Out-File report/preflight.txt -Append -Encoding utf8
 Write-Host "sl.dta target = $dtaTarget"
-"endpoint $hostName`:$tcpPort resolves to $serverIp`:$tcpPort" | Out-File report/preflight.txt -Append -Encoding utf8
-if ($dtaTarget -ne "$serverIp`:$tcpPort") {
+"endpoint $hostName`:$tcpPort resolves to $serverIp`:$tcpPort ; sl.dta points at $dtaExpect (client IP filter)" | Out-File report/preflight.txt -Append -Encoding utf8
+if ($dtaTarget -ne $dtaExpect) {
   "sl.dta target does not match the current endpoint" | Out-File report/preflight.txt -Append -Encoding utf8
   echo "::error title=endpoint::sl.dta target mismatch; no login attempt"
   Stop-Transcript | Out-Null
@@ -397,6 +424,20 @@ foreach ($fp in @(@(0.437, 0.932), @(0.400, 0.925), @(0.470, 0.925))) {
 }
 "login click point=$($btn -join ',') pixel_samples=$($pxs -join ' ')" | Out-File report/preflight.txt -Append -Encoding utf8
 Write-Host "login click point=$($btn -join ',') pixel_samples=$($pxs -join ' ')"
+
+# ---- probe through the alias first: proves the local relay really reaches the real proxy ----
+$probeC = 'skip'
+if ($aliasOk) {
+  try {
+    $pcc = New-Object System.Net.Sockets.TcpClient
+    $icc = $pcc.BeginConnect($aliasIp, [int]$tcpPort, $null, $null)
+    if ($icc.AsyncWaitHandle.WaitOne(8000)) { $pcc.EndConnect($icc); $probeC = 'ok' }
+    Start-Sleep -Milliseconds 300
+    $pcc.Close()
+  } catch { $probeC = 'error' }
+}
+"probe C (alias ${aliasIp}:$tcpPort -> tunnel) = $probeC" | Out-File report/preflight.txt -Append -Encoding utf8
+Write-Host "probe C (alias) = $probeC"
 
 # ---- probe the endpoint again right before the click (probe A, no application data) ----
 $probeA = 'fail'
