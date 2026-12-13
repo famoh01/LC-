@@ -12,3 +12,4 @@
 17:46:04 gateB: iphlpsvc -> exit=1056 [SC] StartService FAILED 1056:  An instance of the service is already running.
 17:46:06 gateB: portproxy delete -> exit=1 The system cannot find the file specified.
 17:46:09 gateB: portproxy add -> exit=0
+17:46:11 gateB: portproxy show -> exit=0  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       38479       45.33.62.68     38479
