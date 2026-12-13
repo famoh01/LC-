@@ -1,3 +1,4 @@
-at b7a8b37
-tools/client_play.ps1 chars=29399 parse_errors=0
-win-play.yml chars=20686
+at 2b87c31
+tools/client_play.ps1 chars=32925 parse_errors=1
+  line 506: Variable reference is not valid. ':' was not followed by a valid variable name character. Consider using ${} to delimit the name. :: $att:
+win-play.yml chars=25988
