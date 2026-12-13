@@ -1,0 +1,17 @@
+schema=lc_auth
+ALTER a_index rc=0
+ALTER a_idname rc=0
+ALTER a_passwd rc=0
+ALTER a_gametype rc=0
+ALTER a_specialsw rc=0
+ALTER a_special rc=0
+UPDATE rc=0
+column a_index present=1
+column a_idname present=1
+column a_passwd present=1
+column a_gametype present=1
+column a_specialsw present=1
+column a_special present=1
+ALL6_PRESENT=1
+rows matching the LoginServer WHERE clause:
+1
