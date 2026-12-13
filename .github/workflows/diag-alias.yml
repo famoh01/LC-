@@ -48,8 +48,8 @@ jobs:
               while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
               if (-not $p.HasExited) { try { & taskkill.exe /f /t /pid $p.Id 2>&1 | Out-Null } catch { }; Stage "$($c.n): TIMEOUT after $($c.t)s pid=$($p.Id)" }
               else { Stage "$($c.n): exit=$($p.ExitCode)" }
-              if (Test-Path $o) { Stage "$($c.n) out: " + (((Get-Content $o -Raw) -replace "(`r)?`n",' ')).Trim() }
-              if (Test-Path $e2) { Stage "$($c.n) err: " + (((Get-Content $e2 -Raw) -replace "(`r)?`n",' ')).Trim() }
+              if (Test-Path $o) { $t = (((Get-Content $o -Raw) -replace "(`r)?`n",' ')).Trim(); Stage ("$($c.n) out: " + $t) }
+              if (Test-Path $e2) { $t2 = (((Get-Content $e2 -Raw) -replace "(`r)?`n",' ')).Trim(); Stage ("$($c.n) err: " + $t2) }
             }
             Stage 'done'
           } catch { Stage "fatal: $($_.Exception.Message)" }
