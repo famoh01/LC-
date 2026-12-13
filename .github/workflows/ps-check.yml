@@ -25,6 +25,7 @@ jobs:
             if ($l.Length -gt 10) { $body += $l.Substring(10) } else { $body += '' }
           }
           $code = $body -join "`n"
+          $code = [regex]::Replace($code, '\$\{\{[^}]*\}\}', '12345')
           Set-Content -Path check-extract.ps1 -Value $code -Encoding utf8
           $errors = $null; $tokens = $null
           [void][System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors)

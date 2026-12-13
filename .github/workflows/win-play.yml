@@ -705,7 +705,7 @@ jobs:
           for ($i = 1; $i -le 12; $i++) {
             Start-Sleep -Seconds 5
             $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
-            Write-Host "  sample $i: $($conns.Count) socket(s) for pid $($pickProc.Id)"
+            Write-Host "  sample $($i): $($conns.Count) socket(s) for pid $($pickProc.Id)"
             foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
           }
           Shot 'after_login' $capLeft $capTop $capW $capH
