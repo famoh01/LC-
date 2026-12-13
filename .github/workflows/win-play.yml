@@ -455,18 +455,23 @@ jobs:
 
           # ---- force foreground and verify ----
           $fgHwnd = [WinEnum]::GetForegroundWindow()
+          $fg = $fgHwnd.ToInt64()
           "initial foreground: " + [WinEnum]::Info($fgHwnd) | Out-File report/preflight.txt -Append -Encoding utf8
           Write-Host ("initial foreground: " + [WinEnum]::Info($fgHwnd))
 
-          $res = [WinEnum]::Force([IntPtr]$pick.H)
-          Start-Sleep -Seconds 2
-          $fgHwnd = [WinEnum]::GetForegroundWindow()
-          $fg = $fgHwnd.ToInt64()
-          "force1: $res -> " + [WinEnum]::Info($fgHwnd) | Out-File report/preflight.txt -Append -Encoding utf8
-          Write-Host ("force1: $res -> " + [WinEnum]::Info($fgHwnd))
+          if ($fg -eq $pick.H) {
+            "client already owns the foreground - no forcing needed" | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host "client already owns the foreground - no forcing needed"
+          } else {
+            $res = [WinEnum]::Force([IntPtr]$pick.H)
+            Start-Sleep -Seconds 2
+            $fgHwnd = [WinEnum]::GetForegroundWindow()
+            $fg = $fgHwnd.ToInt64()
+            "force1: $res -> " + [WinEnum]::Info($fgHwnd) | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host ("force1: $res -> " + [WinEnum]::Info($fgHwnd))
+          }
 
           if ($fg -ne $pick.H) {
-            # clicking inside the client area is what actually activates it on this runner
             Write-Host "falling back to a neutral click inside the client to activate it"
             [WinInput]::Click([int]($r0[0] + $w0 * 0.50), [int]($r0[1] + $ht0 * 0.12))
             Start-Sleep -Seconds 2
