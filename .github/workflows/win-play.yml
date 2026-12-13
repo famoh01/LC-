@@ -487,6 +487,13 @@ jobs:
             exit 1
           }
 
+          # ---- put the window fully on the visible desktop (it started at negative coords) ----
+          $sw = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          [WinEnum]::SetWindowPos([IntPtr]$pick.H, [IntPtr]::Zero, 0, 0, $sw.Width, $sw.Height, 0x0040) | Out-Null
+          Start-Sleep -Seconds 3
+          "moved client window to 0,0 $($sw.Width)x$($sw.Height)" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "moved client window to 0,0 $($sw.Width)x$($sw.Height)"
+
           # ---- geometry from the real window rect ----
           $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
           $left = [int]$r[0]; $top = [int]$r[1]; $right = [int]$r[2]; $bottom = [int]$r[3]
@@ -499,6 +506,7 @@ jobs:
           $btn = & $pt 0.41 0.86
 
           # ---- input (same verified sequence), screenshot must show masked password ----
+          Shot 'ready' $left $top $w $ht
           [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 600
           [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
           Start-Sleep -Milliseconds 500
