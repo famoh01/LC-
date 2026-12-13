@@ -340,6 +340,13 @@ jobs:
               BringWindowToTop(h); SetForegroundWindow(h);
               return "attached=" + attached + " ok=" + ok + " stage=topmost fg=" + GetForegroundWindow().ToInt64();
             }
+            public static string Info(IntPtr h) {
+              uint pid; GetWindowThreadProcessId(h, out pid);
+              StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
+              StringBuilder c = new StringBuilder(256); GetClassName(h, c, 256);
+              RECT r; GetWindowRect(h, out r);
+              return h.ToInt64().ToString() + "|pid=" + pid + "|class=" + c.ToString() + "|title='" + t.ToString() + "'|" + (r.Right - r.Left) + "x" + (r.Bottom - r.Top);
+            }
             public static List<string> All() {
               List<string> o = new List<string>();
               EnumWindows(delegate(IntPtr h, IntPtr l) {
@@ -442,16 +449,31 @@ jobs:
 
           $pre += "PREFLIGHT_RESULT=OK hwnd=$($pick.H) pid=$($pick.Pid) class=$($pick.Cls) title='$($pick.Title)' rect=$($pick.W)x$($pick.Hh)"
           $pre | Out-File report/preflight.txt -Encoding utf8
+          $r0 = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
+          $left0 = [int]$r0[0]; $top0 = [int]$r0[1]; $right0 = [int]$r0[2]; $bottom0 = [int]$r0[3]
+          $w0 = $right0 - $left0; $ht0 = $bottom0 - $top0
 
           # ---- force foreground and verify ----
-          $fg = 0
-          for ($i = 1; $i -le 4; $i++) {
-            $res = [WinEnum]::Force([IntPtr]$pick.H)
+          $fgHwnd = [WinEnum]::GetForegroundWindow()
+          "initial foreground: " + [WinEnum]::Info($fgHwnd) | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host ("initial foreground: " + [WinEnum]::Info($fgHwnd))
+
+          $res = [WinEnum]::Force([IntPtr]$pick.H)
+          Start-Sleep -Seconds 2
+          $fgHwnd = [WinEnum]::GetForegroundWindow()
+          $fg = $fgHwnd.ToInt64()
+          "force1: $res -> " + [WinEnum]::Info($fgHwnd) | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host ("force1: $res -> " + [WinEnum]::Info($fgHwnd))
+
+          if ($fg -ne $pick.H) {
+            # clicking inside the client area is what actually activates it on this runner
+            Write-Host "falling back to a neutral click inside the client to activate it"
+            [WinInput]::Click([int]($r0[0] + $w0 * 0.50), [int]($r0[1] + $ht0 * 0.12))
             Start-Sleep -Seconds 2
-            $fg = [WinEnum]::GetForegroundWindow().ToInt64()
-            "foreground attempt $i : $res -> fg=$fg picked=$($pick.H) match=$($fg -eq $pick.H)" | Out-File report/preflight.txt -Append -Encoding utf8
-            Write-Host "foreground attempt $i : $res -> match=$($fg -eq $pick.H)"
-            if ($fg -eq $pick.H) { break }
+            $fgHwnd = [WinEnum]::GetForegroundWindow()
+            $fg = $fgHwnd.ToInt64()
+            "after neutral click: " + [WinEnum]::Info($fgHwnd) | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host ("after neutral click: " + [WinEnum]::Info($fgHwnd))
           }
           if ($fg -ne $pick.H) {
             Write-Host "foreground does not match the client window"
