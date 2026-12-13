@@ -470,11 +470,21 @@ jobs:
 
           # ---- ask the server job to confirm the probe reached the proxy ----
           $runId = "${{ github.run_id }}"
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          try { git fetch -q origin 2>&1 | Out-Null } catch { }
+          try { git reset -q --hard origin/arena/8225a827-lc 2>&1 | Out-Null } catch { }
+          New-Item -ItemType Directory -Force diag | Out-Null
           "probe run=$runId ts=$(Get-Date -Format o)" | Out-File "diag/probe-$runId.txt" -Encoding ascii
-          git add -f "diag/probe-$runId.txt"
-          git commit -m "chore(diag): probe sent [skip ci]" 2>$null | Out-Null
-          git pull --rebase origin arena/8225a827-lc 2>$null | Out-Null
-          git push origin HEAD:arena/8225a827-lc 2>$null | Out-Null
+          try { git add -f "diag/probe-$runId.txt" 2>&1 | Out-Null } catch { }
+          try { git commit -m "chore(diag): probe sent [skip ci]" 2>&1 | Out-Null } catch { }
+          for ($p = 1; $p -le 3; $p++) {
+            try { git pull --rebase origin arena/8225a827-lc 2>&1 | Out-Null } catch { }
+            git push origin HEAD:arena/8225a827-lc 2>&1 | Out-Null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
+          Write-Host "probe marker pushed (exit=$LASTEXITCODE)"
 
           $ackText = $null
           for ($i = 0; $i -lt 18; $i++) {
