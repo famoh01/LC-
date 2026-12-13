@@ -16,3 +16,4 @@
 17:46:13 gateB: mapping ok 10.1.90.5:38479 -> 45.33.62.68:38479
 17:46:15 gateB: dta verified 6/6 -> 10.1.90.5:38479
 17:46:17 gateB: probe to 10.1.90.5:38479 ok=True
+17:46:55 ui: foreground before typing=917576 client=917576 id_c=555,475 pw_c=555,517
