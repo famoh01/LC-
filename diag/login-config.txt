@@ -1,10 +1,10 @@
 == files under Login/
 total 820
-drwxr-xr-x 3 runner runner   4096 Dec 13 09:10 .
-drwxr-xr-x 8 runner runner   4096 Dec 13 09:10 ..
-drwxr-xr-x 2 runner runner   4096 Dec 13 09:11 LogFiles
+drwxr-xr-x 3 runner runner   4096 Dec 13 09:30 .
+drwxr-xr-x 8 runner runner   4096 Dec 13 09:30 ..
+drwxr-xr-x 2 runner runner   4096 Dec 13 09:30 LogFiles
 -rwxr-xr-x 1 runner runner 818896 Dec 10 13:00 LoginServer
--rwxr-xr-x 1 runner runner   1954 Dec 13 09:10 log.xml
+-rwxr-xr-x 1 runner runner   1954 Dec 13 09:30 log.xml
 -rwxr-xr-x 1 runner runner   1637 Dec 10 13:00 newStobm.bin
 --- /home/runner/work/LC-/LC-/srv/pkg/LastChaos_TH2018_SERVER/ServerRelease/Login/log.xml
 <appender name="DATE_LOGFILE" class="org.apache.log4j.FileAppender">
@@ -29,15 +29,15 @@ drwxr-xr-x 2 runner runner   4096 Dec 13 09:11 LogFiles
 		<param name="AcceptOnMatch" value="true"/>
 == ServerRelease root files
 total 36
-drwxr-xr-x 8 runner runner 4096 Dec 13 09:10 .
+drwxr-xr-x 8 runner runner 4096 Dec 13 09:30 .
 drwxr-xr-x 6 runner runner 4096 Dec 10 13:00 ..
-drwxr-xr-x 3 runner runner 4096 Dec 13 09:10 Connector
-drwxr-xr-x 4 runner runner 4096 Dec 13 09:10 Gameserver
-drwxr-xr-x 3 runner runner 4096 Dec 13 09:10 Helper
-drwxr-xr-x 3 runner runner 4096 Dec 13 09:10 Login
-drwxr-xr-x 3 runner runner 4096 Dec 13 09:10 Messenger
-drwxr-xr-x 3 runner runner 4096 Dec 13 09:10 SubHelper
--rwxr-xr-x 1 root   root   1954 Dec 13 09:10 log.xml
+drwxr-xr-x 3 runner runner 4096 Dec 13 09:30 Connector
+drwxr-xr-x 4 runner runner 4096 Dec 13 09:30 Gameserver
+drwxr-xr-x 3 runner runner 4096 Dec 13 09:30 Helper
+drwxr-xr-x 3 runner runner 4096 Dec 13 09:30 Login
+drwxr-xr-x 3 runner runner 4096 Dec 13 09:30 Messenger
+drwxr-xr-x 3 runner runner 4096 Dec 13 09:30 SubHelper
+-rwxr-xr-x 1 root   root   1954 Dec 13 09:30 log.xml
 == schema names mentioned by the LoginServer binary
 DBName
 Can't connect data DB : ip[%s] id[%s] pw[%s] dbname[%s] error[%s]
@@ -46,7 +46,7 @@ lc_data
 lc_auth
 lc_db
 == running LoginServer process context
-ls: cannot open file '/proc/3577/cwd': Permission denied
-ls: cannot open file '/proc/3577/exe': Permission denied
-lrwxrwxrwx 1 root root 0 Dec 13 09:11 /proc/3577/cwd
-lrwxrwxrwx 1 root root 0 Dec 13 09:11 /proc/3577/exe
+ls: cannot open file '/proc/3805/cwd': Permission denied
+ls: cannot open file '/proc/3805/exe': Permission denied
+lrwxrwxrwx 1 root root 0 Dec 13 09:30 /proc/3805/cwd
+lrwxrwxrwx 1 root root 0 Dec 13 09:30 /proc/3805/exe
