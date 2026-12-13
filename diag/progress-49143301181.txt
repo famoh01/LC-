@@ -1,2 +1,3 @@
 18:01:43 gateB: tunnel=redof-20-59-238-96.run.pinggy-free.link:39205 resolved=66.228.58.244:39205
 18:01:46 gateA: db alignment proven
+18:01:48 gateB: nic=Ethernet 3 bind=Loopback Pseudo-Interface 1 alias=10.1.90.5 target=10.1.90.5:39205
