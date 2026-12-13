@@ -16,3 +16,4 @@
 16:53:32 gateB: mapping ok 10.1.90.5:33913 -> 172.235.48.89:33913
 16:53:34 gateB: dta verified 6/6 -> 10.1.90.5:33913
 16:53:36 gateB: probe to 10.1.90.5:33913 ok=True
+16:54:00 ui: baseline captured bands=(630/630) foreground=1310784 client=1310784
