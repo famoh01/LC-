@@ -1,0 +1,19 @@
+run=49137778874
+endpoint=tzehp-20-83-205-99.run.pinggy-free.link:41981
+baseline=1
+accepted=2
+target_connect_failed=0
+0
+== proxy lines
+[17:07:28] listening 4000 -> 4001 raw_dir=/tmp/raw
+[17:07:37] conn=1 accepted from 127.0.0.1:39240
+[17:07:38] conn=1 C->S EOF recv_total=0 sent_total=0
+[17:07:38] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
+[17:07:38] conn=1 S->C EOF recv_total=0 sent_total=0
+[17:07:38] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
+[17:10:53] conn=2 accepted from 127.0.0.1:40398
+[17:10:54] conn=2 C->S EOF recv_total=0 sent_total=0
+[17:10:54] conn=2 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-C2S.bin
+[17:10:54] conn=2 S->C EOF recv_total=0 sent_total=0
+[17:10:54] conn=2 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-S2C.bin
+== loginserver since start (redacted, heartbeats hidden)
