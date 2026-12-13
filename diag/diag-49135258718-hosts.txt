@@ -1,0 +1,9 @@
+16:38:00 hosts=C:\Windows\System32\drivers\etc\hosts
+16:38:00 hosts appended
+16:38:00 gethostbyname lcqa -> 10.1.90.5,127.0.0.1
+16:38:00 has 10.1.90.5 = True
+16:38:00 first = 10.1.90.5
+16:38:00 getaddrinfo -> 10.1.90.5,127.0.0.1
+16:38:24 tcp lcqa:45071 listening = False
+16:38:24 route-default: 0.0.0.0          0.0.0.0         10.1.0.1       10.1.0.137      6
+16:38:24 done
