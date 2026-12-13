@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213032358
+Start time: 20261213033432
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\40921150-17a1-4fff-a889-17cd4fd4f01b.ps1'
-Process ID: 7728
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\d96266e6-473e-4666-b5e6-b979d10c3692.ps1'
+Process ID: 2072
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,17 +17,16 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel yqxhz-4-236-92-181.run.pinggy-free.link:34895 -> 172.234.247.70:34895
+tunnel bqjvg-20-246-63-244.run.pinggy-free.link:39377 -> 194.213.18.204:39377
 === trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
-  picked hwnd=196758 pid=3688 class=Nksp rect=1044x788
-initial foreground: 196758|pid=3688|class=Nksp|title='BarunsonGames.Inc'|1044x788
+  picked hwnd=589996 pid=7468 class=Nksp rect=1044x788
+initial foreground: 589996|pid=7468|class=Nksp|title='BarunsonGames.Inc'|1044x788
 client already owns the foreground - no forcing needed
-moved client window to 0,0 1024x768
 rect=0,0,0x0
 shot ready skipped: window size 0x0
 shot type_pw_tab skipped: window size 0x0
 ::error title=preflight::no screenshot before login; input stopped
 **********************
 PowerShell transcript end
-End time: 20261213032416
+End time: 20261213033447
 **********************
