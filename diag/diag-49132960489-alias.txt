@@ -1,0 +1,6 @@
+start 16:16:35
+16:16:35 nic=Ethernet 3
+16:16:35 stdin-lines=20
+16:16:36 show1: exit=0
+16:16:36 show1 out: 
+16:16:36 fatal: Method invocation failed because [System.Object[]] does not contain a method named 'Trim'.
