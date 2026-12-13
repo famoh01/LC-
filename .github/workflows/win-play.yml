@@ -63,6 +63,32 @@ jobs:
           sudo mysql -N -e "show tables" lc_db 2>&1 | head -5 >> "$R/import.txt"
           cat "$R/import.txt"
 
+      - name: Give bg_user the columns LoginServer queries, then prove them
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          SCHEMA=$(sudo mysql -N -e "select table_schema from information_schema.tables where table_name='bg_user' limit 1")
+          {
+            echo "schema=$SCHEMA"
+            for col in "a_index INT NULL" "a_idname VARCHAR(64) NULL" "a_passwd VARCHAR(64) NULL" \
+                       "a_gametype VARCHAR(8) NULL" "a_specialsw INT DEFAULT 0" "a_special INT DEFAULT 0"; do
+              sudo mysql "$SCHEMA" -e "ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS $col;"
+              echo "ALTER ${col%% *} rc=$?"
+            done
+            sudo mysql "$SCHEMA" -e "UPDATE bg_user SET a_idname=user_id, a_passwd=passwd, a_gametype='LC', a_index=user_code, a_specialsw=0, a_special=0 WHERE a_idname IS NULL OR a_idname='';"
+            echo "UPDATE rc=$?"
+            ok=1
+            for c in a_index a_idname a_passwd a_gametype a_specialsw a_special; do
+              n=$(sudo mysql -N -e "select count(*) from information_schema.columns where table_schema='$SCHEMA' and table_name='bg_user' and column_name='$c'")
+              echo "column $c present=$n"; [ "$n" = "1" ] || ok=0
+            done
+            echo "ALL6_PRESENT=$ok"
+            echo "rows matching the LoginServer WHERE clause:"
+            sudo mysql -N -e "select count(*) from bg_user where a_idname='test' and a_passwd='1234' and a_gametype='LC'" "$SCHEMA"
+          } > "$R/alter.txt" 2>&1
+          sed -i -E "s/a_passwd='[^']*'/a_passwd='***'/g" "$R/alter.txt"
+          cat "$R/alter.txt"
+
       - name: Create case aliases for every table the binary asks for
         run: |
           set +e
@@ -149,7 +175,8 @@ jobs:
         run: |
           set +e
           mkdir -p report
-          nohup python3 tools/pad_proxy.py 4000 4001 > /tmp/socat.log 2>&1 &
+          rm -rf /tmp/raw && mkdir -p /tmp/raw
+          nohup python3 tools/full_proxy.py 4000 4001 /tmp/raw > /tmp/proxy.stdout 2>&1 &
           sleep 2
           nohup setsid ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -p 443 -R0:localhost:4000 tcp@a.pinggy.io > /tmp/pinggy.log 2>&1 < /dev/null &
           sleep 5; pgrep -af "ssh .*pinggy" || echo "ssh not running"
@@ -175,11 +202,18 @@ jobs:
           git config user.name 'ci-observer'
           { echo '== connections'; cat /tmp/conn.log 2>/dev/null | tail -60
             echo '== pinggy'; tail -20 /tmp/pinggy.log 2>/dev/null
-            echo '== capture'; tail -60 /tmp/proxy.log 2>/dev/null; tail -20 /tmp/socat.log 2>/dev/null
-            echo '== loginserver'; tail -40 "$P/ServerRelease/Login/LogFiles/LoginServer.stdout.log" 2>/dev/null
-            tail -40 "$P/ServerRelease/Login/LogFiles/"*.log 2>/dev/null | tail -40
+            echo '== proxy accounting (no payload bytes are printed)'
+            grep -aE "listening|accepted|recv=|EOF|recv_timeout|forward_error|close recv_total" /tmp/proxy.log 2>/dev/null | tail -60
+            echo '== raw capture files (temp, same run only)'
+            ls -la /tmp/raw 2>/dev/null
+            for f in /tmp/raw/*.bin; do [ -f "$f" ] && echo "$(sha256sum "$f")"; done
+            echo '== loginserver (redacted)'
+            tail -60 "$P/ServerRelease/Login/LogFiles/Login.log" 2>/dev/null | grep -avE '^[A-Za-z]+: +[0-9]+ kB' | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g"
             echo '== gameserver'; tail -20 "$P/ServerRelease/Gameserver/LogFiles/"*.log 2>/dev/null
           } > diag/server-live.log
+          cp "$GITHUB_WORKSPACE/report/alter.txt" diag/alter.txt 2>/dev/null
+          rm -rf /tmp/raw
+          echo "raw capture removed: $(ls /tmp/raw 2>&1)"
           git add -f diag && git commit -m 'chore(diag): server live [skip ci]'
           for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
 
