@@ -112,7 +112,7 @@ function Flat([string]$x) { if ($null -eq $x) { return '' }; return ($x -replace
 
 function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
   $o = 'C:\exe.out'; $e2 = 'C:\exe.err'; $si = 'C:\nul_in.txt'
-  if (-not (Test-Path $si)) { Set-Content -Path $si -Value "Y`nY`nY" -Encoding ascii }
+  if (-not (Test-Path $si)) { Set-Content -Path $si -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii }
   try {
     foreach ($f in @($o, $e2)) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
     $p = Start-Process -FilePath $exe -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput $o -RedirectStandardError $e2
@@ -120,6 +120,7 @@ function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
     while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
     if (-not $p.HasExited) {
       try { $p.Kill() } catch { }
+      try { & taskkill.exe /f /t /pid $p.Id 2>&1 | Out-Null } catch { }
       return 'TIMEOUT (process killed)'
     }
     $res = 'exit=' + $p.ExitCode
@@ -185,7 +186,11 @@ $defBefore = ((($routeBefore -split "(`r)?`n") | Where-Object { $_ -match '^\s*0
 Note "gateB: default route before -> $defBefore"
 if (-not $defBefore) { Gate-Fail 'could not read the default route before adding the alias' }
 
-$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 90
+# netsh can ask a confirmation on a DHCP interface; answer Yes until EOF so it cannot wait on stdin
+if (-not (Test-Path 'C:\nul_in.txt') -or ((Get-Item 'C:\nul_in.txt').Length -lt 40)) {
+  Set-Content -Path 'C:\nul_in.txt' -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii
+}
+$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 60
 "alias add: $aliasRes" | Out-File report/preflight.txt -Append -Encoding utf8
 Note ("gateB: alias add -> " + (Flat $aliasRes))
 if ($aliasRes -notmatch 'exit=0') { Gate-Fail "could not add $aliasIp/32 to $nicName" }

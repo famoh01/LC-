@@ -7,116 +7,49 @@ permissions:
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: arena/8225a827-lc
-      - name: v1 Start-Process with redirects and a deadline
-        continue-on-error: true
-        timeout-minutes: 2
+      - name: bounded alias test with immediate publishing
         shell: pwsh
         run: |
-          $log = "report-v1.txt"
-          "start $(Get-Date -Format o)" | Out-File $log -Encoding utf8
-          Set-Content -Path C:\nul_in.txt -Value "Y`nY`nY" -Encoding ascii
-          $t0 = Get-Date
-          try {
-            $p = Start-Process -FilePath 'netsh.exe' -ArgumentList 'interface ipv4 show interfaces' -NoNewWindow -PassThru -RedirectStandardInput C:\nul_in.txt -RedirectStandardOutput C:\v1.out -RedirectStandardError C:\v1.err
-            "launched after $([int]((Get-Date)-$t0).TotalMilliseconds) ms pid=$($p.Id)" | Out-File $log -Append -Encoding utf8
-            $deadline = (Get-Date).AddSeconds(20)
-            while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
-            "hasExited=$($p.HasExited) after $([int]((Get-Date)-$t0).TotalSeconds) s" | Out-File $log -Append -Encoding utf8
-            if (-not $p.HasExited) { try { $p.Kill() } catch { } }
-            if (Test-Path C:\v1.out) { "out: " + ((Get-Content C:\v1.out -Raw) -replace "(`r)?`n",' ').Substring(0, [Math]::Min(200, (Get-Content C:\v1.out -Raw).Length)) | Out-File $log -Append -Encoding utf8 }
-          } catch { "error: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8 }
-      - name: v2 direct call netsh add address
-        continue-on-error: true
-        timeout-minutes: 2
-        shell: pwsh
-        run: |
-          $log = "report-v2.txt"
-          "start $(Get-Date -Format o)" | Out-File $log -Encoding utf8
-          $t0 = Get-Date
-          try {
-            $out = (netsh.exe interface ipv4 add address "Ethernet" 10.1.90.5 255.255.255.255 2>&1 | Out-String)
-            "returned in $([int]((Get-Date)-$t0).TotalSeconds) s : $($out.Trim())" | Out-File $log -Append -Encoding utf8
-          } catch { "error: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8 }
-          (netsh.exe interface ipv4 show addresses "Ethernet" 2>&1 | Out-String) | Out-File $log -Append -Encoding utf8
-      - name: v3 cmd start /wait variant
-        continue-on-error: true
-        timeout-minutes: 2
-        shell: pwsh
-        run: |
-          $log = "report-v3.txt"
-          "start $(Get-Date -Format o)" | Out-File $log -Encoding utf8
-          $t0 = Get-Date
-          try {
-            $p = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c netsh interface ipv4 show addresses "Ethernet" < nul' -PassThru -WindowStyle Hidden -RedirectStandardOutput C:\v3.out
-            $deadline = (Get-Date).AddSeconds(20)
-            while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
-            "exit=$($p.HasExited) in $([int]((Get-Date)-$t0).TotalSeconds) s" | Out-File $log -Append -Encoding utf8
-            if (-not $p.HasExited) { try { $p.Kill() } catch { } }
-            if (Test-Path C:\v3.out) { "out: " + ((Get-Content C:\v3.out -Raw) -replace "(`r)?`n",' ') | Out-File $log -Append -Encoding utf8 }
-          } catch { "error: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8 }
-      - name: v4 replicate the exact alias calls with stage logging
-        continue-on-error: true
-        timeout-minutes: 6
-        shell: pwsh
-        run: |
-          $log = "report-v4.txt"
-          function Stage([string]$m) { "$([datetime]::UtcNow.ToString('HH:mm:ss')) $m" | Out-File $log -Append -Encoding utf8 }
-          Stage "start"
-          function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
-            $o = 'C:\exe.out'; $e2 = 'C:\exe.err'; $si = 'C:\nul_in.txt'
-            if (-not (Test-Path $si)) { Set-Content -Path $si -Value "Y`nY`nY" -Encoding ascii }
-            try {
-              foreach ($f in @($o, $e2)) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
-              Stage "  launch $exe $cmdline"
-              $p = Start-Process -FilePath $exe -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput $o -RedirectStandardError $e2
-              Stage "  launched pid=$($p.Id)"
-              $deadline = (Get-Date).AddSeconds($secs)
-              while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
-              if (-not $p.HasExited) { try { $p.Kill() } catch { }; return 'TIMEOUT (process killed)' }
-              $res = 'exit=' + $p.ExitCode
-              if (Test-Path $o) { $res += "`n" + (Get-Content $o -Raw) }
-              return $res
-            } catch { return ('error: ' + $_.Exception.Message) }
+          $log = "diag/diag-$($env:GITHUB_RUN_ID)-alias.txt"
+          New-Item -ItemType Directory -Force diag | Out-Null
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          function Stage([string]$m) {
+            "$([datetime]::UtcNow.ToString('HH:mm:ss')) $m" | Out-File $log -Append -Encoding utf8
+            Write-Host $m
+            git add -f $log
+            git commit -q -m "chore(diag): alias stage [skip ci]"
+            for ($i = 0; $i -lt 3; $i++) { git pull --rebase -q origin arena/8225a827-lc 2>$null; git push -q origin HEAD:arena/8225a827-lc 2>$null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 4 }
           }
+          function Bounded([string]$exe, [string]$cmdline, [int]$secs) {
+            $o = 'C:\b.out'; $e2 = 'C:\b.err'; $si = 'C:\b_in.txt'
+            Set-Content -Path $si -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii
+            foreach ($f in @($o,$e2)) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
+            $p = Start-Process -FilePath $exe -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput $o -RedirectStandardError $e2
+            $deadline = (Get-Date).AddSeconds($secs)
+            while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+            if (-not $p.HasExited) { try { & taskkill.exe /f /t /pid $p.Id 2>&1 | Out-Null } catch { }; return 'TIMEOUT' }
+            $res = "exit=$($p.ExitCode)"
+            if (Test-Path $o) { $res += ' | ' + ((Get-Content $o -Raw) -replace "(`r)?`n",' ').Trim() }
+            if (Test-Path $e2) { $res += ' | err: ' + ((Get-Content $e2 -Raw) -replace "(`r)?`n",' ').Trim() }
+            return $res
+          }
+          Stage "start nic-detect"
           $nic = 'Ethernet'
           $ni = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | Select-Object -First 1
           if ($ni) { $nic = $ni.Name }
           Stage "nic=$nic"
-          $aliasIp = '10.1.90.5'
-          $r = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45
-          Stage ("show -> " + (($r -replace "(`r)?`n",' ').Substring(0,[Math]::Min(160,$r.Length))))
-          $r = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nic`" $aliasIp 255.255.255.255") 45
-          Stage ("add(netsh direct) -> " + (($r -replace "(`r)?`n",' ')))
-          $r = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45
-          Stage ("show-after -> visible=" + ($r -match [regex]::Escape($aliasIp)))
-          $r = Run-Exe 'cmd.exe' ("/c netsh interface ipv4 add address `"$nic`" 10.1.90.6 255.255.255.255 > C:\c.out 2>&1 < C:\nul_in.txt") 45
-          Stage ("add(cmd wrapper) -> " + (($r -replace "(`r)?`n",' ')))
-          if (Test-Path C:\c.out) { Stage ("  cmd out: " + ((Get-Content C:\c.out -Raw) -replace "(`r)?`n",' ')) }
-          $r = Run-Exe 'route.exe' 'print -4' 45
-          Stage "route print done"
-          $r = Run-Exe 'sc.exe' 'start iphlpsvc' 45
-          Stage ("iphlpsvc -> " + (($r -replace "(`r)?`n",' ').Substring(0,[Math]::Min(120,$r.Length))))
-          $r = Run-Exe 'netsh.exe' ("interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=45071") 30
-          Stage ("portproxy delete -> " + (($r -replace "(`r)?`n",' ')))
-          $r = Run-Exe 'netsh.exe' ("interface portproxy add v4tov4 listenaddress=$aliasIp listenport=45071 connectaddress=66.228.58.244 connectport=45071") 30
-          Stage ("portproxy add -> " + (($r -replace "(`r)?`n",' ')))
-          $r = Run-Exe 'netsh.exe' 'interface portproxy show v4tov4' 30
-          Stage ("portproxy show -> " + (($r -replace "(`r)?`n",' ')))
+          Stage ("show-before: " + (Bounded 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45))
+          Stage ("add-with-yes: " + (Bounded 'netsh.exe' ("interface ipv4 add address `"$nic`" 10.1.90.5 255.255.255.255") 60))
+          Stage ("show-after: " + (Bounded 'netsh.exe' ("interface ipv4 show addresses `"$nic`"") 45))
+          Stage ("route-default: " + (Bounded 'route.exe' 'print -4' 45))
+          Stage ("svc: " + (Bounded 'sc.exe' 'start iphlpsvc' 45))
+          Stage ("pp-del: " + (Bounded 'netsh.exe' 'interface portproxy delete v4tov4 listenaddress=10.1.90.5 listenport=45071' 30))
+          Stage ("pp-add: " + (Bounded 'netsh.exe' 'interface portproxy add v4tov4 listenaddress=10.1.90.5 listenport=45071 connectaddress=66.228.58.244 connectport=45071' 30))
+          Stage ("pp-show: " + (Bounded 'netsh.exe' 'interface portproxy show v4tov4' 30))
           Stage "done"
-      - name: publish the three reports
-        if: always()
-        shell: pwsh
-        run: |
-          git config user.email 'ci@users.noreply.github.com'
-          git config user.name 'ci-observer'
-          New-Item -ItemType Directory -Force diag | Out-Null
-          foreach ($f in @('report-v1.txt','report-v2.txt','report-v3.txt','report-v4.txt')) { if (Test-Path $f) { Copy-Item $f "diag/diag-$($env:GITHUB_RUN_ID)-$f" -Force } }
-          Get-ChildItem diag -Filter "diag-$($env:GITHUB_RUN_ID)-*" | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_.FullName | Write-Host }
-          git add -f diag
-          git commit -q -m "chore(diag): alias probe [skip ci]"
-          for ($i = 0; $i -lt 3; $i++) { git pull --rebase -q origin arena/8225a827-lc 2>$null; git push -q origin HEAD:arena/8225a827-lc; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 5 }
