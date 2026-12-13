@@ -734,6 +734,30 @@ jobs:
           "login click point=$($btn -join ',') pixel_samples=$($pxs -join ' ')" | Out-File report/preflight.txt -Append -Encoding utf8
           Write-Host "login click point=$($btn -join ',') pixel_samples=$($pxs -join ' ')"
 
+          # ---- probe the endpoint again right before the click (probe A, no application data) ----
+          $probeA = 'fail'
+          try {
+            $pa = New-Object System.Net.Sockets.TcpClient
+            $ia = $pa.BeginConnect($serverIp, [int]$tcpPort, $null, $null)
+            if ($ia.AsyncWaitHandle.WaitOne(8000)) { $pa.EndConnect($ia); $probeA = 'ok' }
+            Start-Sleep -Milliseconds 300
+            $pa.Close()
+          } catch { $probeA = 'error' }
+          "probe A (pre-click) to ${serverIp}:$tcpPort = $probeA" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "probe A (pre-click) = $probeA"
+
+          # ---- watch the client's sockets closely while the click lands ----
+          if (Test-Path C:\sockwatch.txt) { Remove-Item C:\sockwatch.txt -Force }
+          $watchPid = $pickProc.Id
+          $watch = Start-Job -ScriptBlock {
+            param($tp, $out)
+            $end = (Get-Date).AddSeconds(40)
+            while ((Get-Date) -lt $end) {
+              netstat -ano -p TCP | Select-String -Pattern "\s$tp\s*$" | ForEach-Object { $_.Line.Trim() } | Out-File -Append -FilePath $out -Encoding ascii
+              Start-Sleep -Milliseconds 120
+            }
+          } -ArgumentList $watchPid, 'C:\sockwatch.txt'
+
           Write-Host "===== single login click ====="
           [WinInput]::Click($btn[0], $btn[1])
           "single login click at $($btn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
@@ -745,6 +769,27 @@ jobs:
             if ($i -eq 3) { Shot 'after_login_15s' $capLeft $capTop $capW $capH }
           }
           Shot 'after_login' $capLeft $capTop $capW $capH
+
+          # ---- what did the client actually dial? ----
+          try { Wait-Job $watch -Timeout 45 | Out-Null; Receive-Job $watch | Out-Null; Remove-Job $watch -Force } catch { }
+          $seen = @()
+          if (Test-Path C:\sockwatch.txt) {
+            $seen = @(Get-Content C:\sockwatch.txt | Where-Object { $_.Trim().Length -gt 0 } | Sort-Object -Unique)
+          }
+          "socket rows seen for pid ${watchPid}: $($seen.Count)" | Out-File report/preflight.txt -Append -Encoding utf8
+          foreach ($sl in $seen) { Write-Host "  watch: $sl"; $sl | Out-File report/preflight.txt -Append -Encoding utf8 }
+
+          # ---- probe B after the click, to prove the endpoint is still open (probe only) ----
+          $probeB = 'fail'
+          try {
+            $pb = New-Object System.Net.Sockets.TcpClient
+            $ib = $pb.BeginConnect($serverIp, [int]$tcpPort, $null, $null)
+            if ($ib.AsyncWaitHandle.WaitOne(8000)) { $pb.EndConnect($ib); $probeB = 'ok' }
+            Start-Sleep -Milliseconds 300
+            $pb.Close()
+          } catch { $probeB = 'error' }
+          "probe B (post-click) to ${serverIp}:$tcpPort = $probeB" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "probe B (post-click) = $probeB"
           Stop-Transcript | Out-Null
 
       - name: Upload the client evidence
