@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213030112
+Start time: 20261213031238
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\f9dc6eda-baf3-4e55-8dfe-7d65336ae0e9.ps1'
-Process ID: 2720
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\2eb80a13-8e63-41c9-bc85-254a5507b66e.ps1'
+Process ID: 2600
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,16 +17,21 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel nsyyk-20-83-55-161.run.pinggy-free.link:34309 -> 91.236.230.6:34309
+tunnel meuhj-20-161-28-186.run.pinggy-free.link:45059 -> 172.235.48.89:45059
 === trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
-  picked hwnd=393238 pid=4828 class=Nksp rect=1044x788
-initial foreground: 393238|pid=4828|class=Nksp|title='BarunsonGames.Inc'|1044x788
-force1: attached=True ok=False stage=topmost fg=66090 -> 66090|pid=1096|class=ConsoleWindowClass|title='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent'|993x519
-falling back to a neutral click inside the client to activate it
-after neutral click: 65778|pid=6524|class=Progman|title='Program Manager'|1024x768
-foreground does not match the client window
-::error title=preflight::cannot bring the client to the foreground; input was NOT sent
+  picked hwnd=721030 pid=1540 class=Nksp rect=1044x788
+initial foreground: 721030|pid=1540|class=Nksp|title='BarunsonGames.Inc'|1044x788
+client already owns the foreground - no forcing needed
+rect=-136,-115,1044x788
+shot type_pw_tab saved 1044x788
+===== login click 1 =====
+shot round1 saved 1044x788
+===== login click 2 =====
+shot round2 saved 1044x788
+===== login click 3 =====
+shot round3 saved 1044x788
+shot final saved 1044x788
 **********************
 PowerShell transcript end
-End time: 20261213030127
+End time: 20261213031357
 **********************
