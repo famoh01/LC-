@@ -395,14 +395,19 @@ Write-Host "probe A (pre-click) = $probeA"
 # ---- watch the client's sockets closely while the click lands ----
 if (Test-Path C:\sockwatch.txt) { Remove-Item C:\sockwatch.txt -Force }
 $watchPid = $pickProc.Id
+$watchPort = $tcpPort
 $watch = Start-Job -ScriptBlock {
-  param($tp, $out)
-  $end = (Get-Date).AddSeconds(40)
+  param($tp, $out, $rport)
+  $end = (Get-Date).AddSeconds(45)
   while ((Get-Date) -lt $end) {
-    netstat -ano -p TCP | Select-String -Pattern "\s$tp\s*$" | ForEach-Object { $_.Line.Trim() } | Out-File -Append -FilePath $out -Encoding ascii
-    Start-Sleep -Milliseconds 120
+    $ns = netstat -ano
+    $rows = @()
+    $rows += @($ns | Select-String -Pattern (":" + $rport + "\s") | ForEach-Object { "REMOTE " + $_.Line.Trim() })
+    $rows += @($ns | Select-String -Pattern ("\s" + $tp + "\s*$") | ForEach-Object { "PID " + $_.Line.Trim() })
+    if ($rows.Count -gt 0) { $rows | Out-File -Append -FilePath $out -Encoding ascii }
+    Start-Sleep -Milliseconds 100
   }
-} -ArgumentList $watchPid, 'C:\sockwatch.txt'
+} -ArgumentList $watchPid, 'C:\sockwatch.txt', $watchPort | Out-Null
 
 Write-Host "===== single login click ====="
 [WinInput]::Click($btn[0], $btn[1])
@@ -421,6 +426,21 @@ try { Wait-Job $watch -Timeout 45 | Out-Null; Receive-Job $watch | Out-Null; Rem
 $seen = @()
 if (Test-Path C:\sockwatch.txt) {
   $seen = @(Get-Content C:\sockwatch.txt | Where-Object { $_.Trim().Length -gt 0 } | Sort-Object -Unique)
+}
+# ---- anything the client touched on disk after the click (its own failure log) ----
+$cut = (Get-Date).AddMinutes(-5)
+$touched = @(Get-ChildItem $root -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $cut } | Sort-Object LastWriteTime -Descending | Select-Object -First 20)
+"socket rows seen for pid ${watchPid} / port ${watchPort}: $($seen.Count); files touched after the click: $($touched.Count)" | Out-File report/preflight.txt -Append -Encoding utf8
+foreach ($tf in $touched) {
+  $tline = "touched: " + $tf.FullName + " " + $tf.Length + " B " + $tf.LastWriteTime.ToString('HH:mm:ss')
+  Write-Host "  $tline"
+  $tline | Out-File report/preflight.txt -Append -Encoding utf8
+}
+foreach ($tf in $touched) {
+  if ($tf.Length -le 61440 -and ($tf.Extension -match '^(\.log|\.txt|\.ini|\.cfg|\.xml|\.dta|\.dat)$')) {
+    Write-Host "== $($tf.Name)"
+    Get-Content $tf.FullName -TotalCount 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "   $_" }
+  }
 }
 "socket rows seen for pid ${watchPid}: $($seen.Count)" | Out-File report/preflight.txt -Append -Encoding utf8
 foreach ($sl in $seen) { Write-Host "  watch: $sl"; $sl | Out-File report/preflight.txt -Append -Encoding utf8 }
