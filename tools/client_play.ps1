@@ -108,12 +108,12 @@ function Try-Step([string]$name, [string]$body, [int]$secs) {
   return $out
 }
 
-function Run-Netsh([string[]]$argv, [int]$secs) {
+function Run-Netsh([string]$cmdline, [int]$secs) {
   $outFile = 'C:\netsh.out'; $errFile = 'C:\netsh.err'
   if (Test-Path $outFile) { Remove-Item $outFile -Force -ErrorAction SilentlyContinue }
   if (Test-Path $errFile) { Remove-Item $errFile -Force -ErrorAction SilentlyContinue }
   try {
-    $p = Start-Process -FilePath 'netsh' -ArgumentList $argv -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    $p = Start-Process -FilePath 'netsh' -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
     if (-not $p.WaitForExit($secs * 1000)) {
       try { $p.Kill() } catch { }
       return 'TIMEOUT'
@@ -147,14 +147,16 @@ try {
   if ($ni) { $nicName = $ni.Name }
 } catch { }
 Note "alias: nic=$nicName"
-$aliasRes = Run-Netsh @('interface','ipv4','add','address',$nicName,$aliasIp,'255.255.255.255') 40
+$nicQuoted = '"' + $nicName + '"'
+$aliasRes = Run-Netsh ("interface ipv4 add address " + $nicQuoted + " " + $aliasIp + " 255.255.255.255") 40
 Note "alias netsh add: $aliasRes"
 $aliasOk = $aliasRes -match '^exit=0' -or $aliasRes -match 'already'
 if (-not $aliasOk) {
-  $aliasRes2 = Run-Netsh @('interface','ipv4','add','address','Local Area Connection* 1',$aliasIp,'255.255.255.255') 40
-  Note "alias netsh add fallback: $aliasRes2"
+  $aliasRes2 = Run-Netsh ("interface ipv4 add address `"Loopback Pseudo-Interface 1`" " + $aliasIp + " 255.255.255.255") 40
+  Note "alias netsh add loopback fallback: $aliasRes2"
   $aliasOk = $aliasRes2 -match '^exit=0'
 }
+if ($aliasOk -and -not ($aliasRes -match '^exit=0')) { }
 Note "alias result ok=$aliasOk"
 $svc = 'skipped'
 try {
@@ -162,11 +164,11 @@ try {
   if (-not $sp.WaitForExit(30000)) { try { $sp.Kill() } catch { }; $svc = 'TIMEOUT' } else { $svc = 'exit=' + $sp.ExitCode }
 } catch { $svc = 'error: ' + $_.Exception.Message }
 Note "iphlpsvc: $svc"
-$ppd = Run-Netsh @('interface','portproxy','delete','v4tov4',"listenaddress=$aliasIp","listenport=$tcpPort") 30
+$ppd = Run-Netsh ("interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort") 30
 Note "portproxy delete: $ppd"
-$ppa = Run-Netsh @('interface','portproxy','add','v4tov4',"listenaddress=$aliasIp","listenport=$tcpPort","connectaddress=$serverIp","connectport=$tcpPort") 30
+$ppa = Run-Netsh ("interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort") 30
 Note "portproxy add: $ppa"
-$pp = (Run-Netsh @('interface','portproxy','show','v4tov4') 30)
+$pp = (Run-Netsh ("interface portproxy show v4tov4") 30)
 Note "portproxy show: $pp"
 "ip alias $aliasIp ok=$aliasOk ; portproxy:" | Out-File report/preflight.txt -Append -Encoding utf8
 $pp | Out-File report/preflight.txt -Append -Encoding utf8
