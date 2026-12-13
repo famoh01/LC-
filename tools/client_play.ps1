@@ -171,17 +171,26 @@ $bin = $game0.Directory.FullName
 $root = Split-Path $bin -Parent
 $aliasIp = '10.1.90.5'
 $aliasTarget = "${aliasIp}:$tcpPort"
+# bind the allowlisted address on the loopback pseudo-interface: no DHCP interface is touched,
+# no route to the real network changes, and the listener can stay bound to the alias alone
 $nicName = 'Ethernet'
+$loName = 'Loopback Pseudo-Interface 1'
 try {
   $ni = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | Select-Object -First 1
   if ($ni) { $nicName = $ni.Name }
+  $lo = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.NetworkInterfaceType -eq 'Loopback' } | Select-Object -First 1
+  if ($lo) { $loName = $lo.Name }
 } catch { }
-Note "gateB: nic=$nicName alias=$aliasIp target=$aliasTarget"
+Note "gateB: nic=$nicName bind=$loName alias=$aliasIp target=$aliasTarget"
 
-$addrsBefore = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
+$addrsBefore = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$loName`"") 60
 $addrsBefore | Out-File report/preflight.txt -Append -Encoding utf8
-Note ("gateB: addrs before -> " + (Flat $addrsBefore))
+Note ("gateB: loopback before -> " + (Flat $addrsBefore))
 if ($addrsBefore -match [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp is already assigned on this runner" }
+$nicAddrs = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
+$nicAddrs | Out-File report/preflight.txt -Append -Encoding utf8
+Note ("gateB: nic before -> " + (Flat $nicAddrs))
+if ($nicAddrs -match [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp is already assigned on the physical adapter" }
 
 $routeBefore = Run-Exe 'route.exe' 'print -4' 60
 $defBefore = ((($routeBefore -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0\s' } | ForEach-Object { ($_ -replace '\s+', ' ').Trim() }) -join ' ; ')
@@ -189,11 +198,11 @@ $defBefore = ((($routeBefore -split "(`r)?`n") | Where-Object { $_ -match '^\s*0
 Note "gateB: default route before -> $defBefore"
 if (-not $defBefore) { Gate-Fail 'could not read the default route before adding the alias' }
 
-# netsh can ask a confirmation on a DHCP interface; answer Yes until EOF so it cannot wait on stdin
+# answer any netsh confirmation until EOF; nothing waits on stdin
 if (-not (Test-Path 'C:\nul_in.txt') -or ((Get-Item 'C:\nul_in.txt').Length -lt 40)) {
   Set-Content -Path 'C:\nul_in.txt' -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii
 }
-$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 75
+$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$loName`" $aliasIp 255.255.255.255") 60
 "alias add: $aliasRes" | Out-File report/preflight.txt -Append -Encoding utf8
 Note ("gateB: alias add -> " + (Flat $aliasRes))
 
@@ -202,12 +211,12 @@ $aliasVisible = $false
 $addrsAfter = ''
 $aw = 0
 for ($aw = 1; $aw -le 6; $aw++) {
-  $addrsAfter = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 45
+  $addrsAfter = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$loName`"") 45
   if ($addrsAfter -match [regex]::Escape($aliasIp)) { $aliasVisible = $true; break }
   Start-Sleep -Seconds 5
 }
 Note ("gateB: alias visible=$aliasVisible after $aw checks")
-if (-not $aliasVisible) { Gate-Fail ("could not bind " + $aliasIp + "/32 on " + $nicName + " (netsh: " + (Flat $aliasRes) + ")") }
+if (-not $aliasVisible) { Gate-Fail ("could not bind " + $aliasIp + "/32 on " + $loName + " (netsh: " + (Flat $aliasRes) + ")") }
 $addrsAfter | Out-File report/preflight.txt -Append -Encoding utf8
 Note ("gateB: addrs after -> " + (Flat $addrsAfter))
 
@@ -216,6 +225,9 @@ $defAfter = ((($routeAfter -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.
 "default route after: $defAfter" | Out-File report/preflight.txt -Append -Encoding utf8
 Note "gateB: default route after -> $defAfter"
 if ($defAfter -ne $defBefore) { Gate-Fail 'the default route changed while adding the alias' }
+$nicAddrs2 = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
+Note ("gateB: nic after -> " + (Flat $nicAddrs2))
+if ($nicAddrs2 -match [regex]::Escape($aliasIp)) { Gate-Fail 'the alias landed on the physical adapter' }
 
 $svc = Run-Exe 'sc.exe' 'start iphlpsvc' 60
 Note ("gateB: iphlpsvc -> " + (Flat $svc))
