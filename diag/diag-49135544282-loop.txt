@@ -3,3 +3,4 @@
 16:40:43 loopback-add: exit=0 |  | err 
 16:40:45 loopback-after: exit=0 |  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           10.1.90.5     Subnet Prefix:                        10.1.90.5/32 (mask 255.255.255.255)     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75  | err 
 16:40:47 pp-add: exit=0 |  | err 
+16:40:48 pp-show: exit=0 |  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       45071       66.228.58.244   45071  | err 
