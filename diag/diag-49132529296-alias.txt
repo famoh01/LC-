@@ -1,1 +1,2 @@
 16:12:33 start nic-detect
+16:12:35 nic=Ethernet 3
