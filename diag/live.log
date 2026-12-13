@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213042018
+Start time: 20261213071941
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\312d3f18-00e7-47e3-afbf-134cdb36c1ac.ps1'
-Process ID: 1496
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\4bdc1289-a0e6-4d38-891c-2d6a55b083f9.ps1'
+Process ID: 4288
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,23 +17,10 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel doxgg-172-174-198-163.run.pinggy-free.link:43549 -> 45.79.165.35:43549
-=== trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
-  picked hwnd=458800 pid=3320 class=Nksp rect=806x629
-initial foreground: 458800|pid=3320|class=Nksp|title='Asiasoft (Window 800x600)'|806x629
-client already owns the foreground - no forcing needed
-window rect=109,69,806x629 screen=1024x768
-account_box=512,481 login_button=439,610 all_on_screen=True
-shot ready saved 806x629
-shot type_pw_tab saved 806x629
-===== login click 1 =====
-shot round1 saved 806x629
-===== login click 2 =====
-shot round2 saved 806x629
-===== login click 3 =====
-shot round3 saved 806x629
-shot final saved 806x629
+tunnel tkuad-20-65-227-160.run.pinggy-free.link:44949 -> 173.255.212.128:44949
+sl.dta target = 173.255.212.128:44949
+::error title=endpoint::sl.dta target mismatch; no login attempt
 **********************
 PowerShell transcript end
-End time: 20261213042154
+End time: 20261213071945
 **********************
