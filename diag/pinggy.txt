@@ -1,14 +1,14 @@
-run=49110988306
-attempts=3 addr=[eobcm-20-171-193-119.run.pinggy-free.link:34597]
+run=49112589206
+attempts=3 addr=[eztpe-130-131-119-7.run.pinggy-free.link:40285]
 ssh_version=OpenSSH_10.2p1 Ubuntu-2ubuntu3.8, OpenSSL 3.5.5 27 Jan 2026
 == pinggy log
 Pseudo-terminal will not be allocated because stdin is not a terminal.
 Warning: Permanently added '[a.pinggy.io]:443' (RSA) to the list of known hosts.
-Allocated port 8 for remote forward to localhost:4000
+Allocated port 9 for remote forward to localhost:4000
 You are not authenticated.
 Your tunnel will expire in 60 minutes. Upgrade to Pinggy Pro to get unrestricted tunnels. https://dashboard.pinggy.io
-tcp://eobcm-20-171-193-119.run.pinggy-free.link:34597
+tcp://eztpe-130-131-119-7.run.pinggy-free.link:40285
 == pinggy process
-3906 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -p 443 -R0:localhost:4000 tcp@a.pinggy.io
+4173 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=15 -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -p 443 -R0:localhost:4000 tcp@a.pinggy.io
 == endpoint reachability from the runner (no data)
 endpoint_open=yes
