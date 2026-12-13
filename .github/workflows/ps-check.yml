@@ -1,7 +1,7 @@
 name: ps-check
 on:
   push:
-    paths: ['.github/workflows/ps-check.yml', '.github/workflows/win-play.yml']
+    paths: ['.github/workflows/ps-check.yml', '.github/workflows/win-play.yml', 'tools/client_play.ps1']
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,24 +15,17 @@ jobs:
           ref: arena/8225a827-lc
       - shell: pwsh
         run: |
-          $y = Get-Content .github/workflows/win-play.yml
-          $body = @(); $in = $false; $skip = 0
-          foreach ($l in $y) {
-            if ($l -match '^\s+- name: Preflight the client window') { $in = $true; $skip = 4; continue }
-            if ($in -and $l -match '^\s+- name: Upload the client evidence') { break }
-            if (-not $in) { continue }
-            if ($skip -gt 0) { $skip--; continue }
-            if ($l.Length -gt 10) { $body += $l.Substring(10) } else { $body += '' }
-          }
-          $code = $body -join "`n"
-          $code = [regex]::Replace($code, '\$\{\{[^}]*\}\}', '12345')
-          Set-Content -Path check-extract.ps1 -Value $code -Encoding utf8
-          $errors = $null; $tokens = $null
-          [void][System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors)
           $out = @()
-          $out += "win-play at $(git rev-parse --short HEAD)"
-          $out += "extracted_lines=$($body.Count) parse_errors=$($errors.Count)"
-          foreach ($e in $errors) { $out += ("line {0}: {1} :: {2}" -f $e.Extent.StartLineNumber, $e.Message, $e.Extent.Text) }
+          $out += "at $(git rev-parse --short HEAD)"
+          foreach ($f in @('tools/client_play.ps1')) {
+            $code = Get-Content $f -Raw
+            $errors = $null; $tokens = $null
+            [void][System.Management.Automation.Language.Parser]::ParseInput($code, [ref]$tokens, [ref]$errors)
+            $out += "$f chars=$($code.Length) parse_errors=$($errors.Count)"
+            foreach ($e in $errors) { $out += ("  line {0}: {1} :: {2}" -f $e.Extent.StartLineNumber, $e.Message, $e.Extent.Text) }
+          }
+          $w = Get-Content .github/workflows/win-play.yml -Raw
+          $out += "win-play.yml chars=$($w.Length)"
           $out | Write-Host
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
