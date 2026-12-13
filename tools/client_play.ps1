@@ -109,20 +109,16 @@ function Try-Step([string]$name, [string]$body, [int]$secs) {
 }
 
 function Run-Netsh([string]$cmdline, [int]$secs) {
-  $outFile = 'C:\netsh.out'; $errFile = 'C:\netsh.err'
-  if (Test-Path $outFile) { Remove-Item $outFile -Force -ErrorAction SilentlyContinue }
-  if (Test-Path $errFile) { Remove-Item $errFile -Force -ErrorAction SilentlyContinue }
-  try {
-    $p = Start-Process -FilePath 'netsh' -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
-    if (-not $p.WaitForExit($secs * 1000)) {
-      try { $p.Kill() } catch { }
-      return 'TIMEOUT'
-    }
-    $txt = ''
-    if (Test-Path $outFile) { $txt += (Get-Content $outFile -Raw -ErrorAction SilentlyContinue) }
-    if (Test-Path $errFile) { $txt += (Get-Content $errFile -Raw -ErrorAction SilentlyContinue) }
-    return ("exit=" + $p.ExitCode + " " + ($txt -replace "(`r)?`n", ' ')).Trim()
-  } catch { return ('error: ' + $_.Exception.Message) }
+  $j = Start-Job -ScriptBlock { param($c) (cmd /c ($c + " < nul 2>&1") | Out-String).Trim() } -ArgumentList $cmdline
+  $deadline = (Get-Date).AddSeconds($secs)
+  while ((Get-Date) -lt $deadline -and $j.State -eq 'Running') { Start-Sleep -Milliseconds 400 }
+  $res = 'TIMEOUT'
+  if ($j.State -ne 'Running') {
+    try { $res = ((Receive-Job $j -ErrorAction SilentlyContinue | Out-String).Trim()) } catch { $res = 'recv-error' }
+  }
+  Remove-Job $j -Force -ErrorAction SilentlyContinue
+  if ($res.Length -gt 400) { $res = $res.Substring(0, 400) }
+  return $res
 }
 
 $pre = @()
@@ -150,13 +146,17 @@ Note "alias: nic=$nicName"
 $nicQuoted = '"' + $nicName + '"'
 $aliasRes = Run-Netsh ("interface ipv4 add address " + $nicQuoted + " " + $aliasIp + " 255.255.255.255") 40
 Note "alias netsh add: $aliasRes"
-$aliasOk = $aliasRes -match '^exit=0' -or $aliasRes -match 'already'
+$aliasOk = $aliasRes -match 'Ok\.' -or $aliasOk
 if (-not $aliasOk) {
   $aliasRes2 = Run-Netsh ("interface ipv4 add address `"Loopback Pseudo-Interface 1`" " + $aliasIp + " 255.255.255.255") 40
   Note "alias netsh add loopback fallback: $aliasRes2"
-  $aliasOk = $aliasRes2 -match '^exit=0'
+  $aliasOk = ($aliasRes2 -match 'Ok\.')
 }
 if ($aliasOk -and -not ($aliasRes -match '^exit=0')) { }
+if ($aliasOk) {
+  $ipc = Run-Netsh 'ipconfig' 25
+  if ($ipc -notmatch [regex]::Escape($aliasIp)) { Note "alias not visible in ipconfig"; $aliasOk = $false } else { Note "alias visible in ipconfig" }
+}
 Note "alias result ok=$aliasOk"
 $svc = 'skipped'
 try {
