@@ -4,3 +4,4 @@
 12:50:07 alias netsh add fallback: exit=1 The filename, directory name, or volume label syntax is incorrect.
 12:50:09 alias result ok=False
 12:50:11 iphlpsvc: exit=1056
+12:50:13 portproxy delete: exit=1 The system cannot find the file specified.
