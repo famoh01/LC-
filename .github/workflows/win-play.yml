@@ -155,6 +155,15 @@ jobs:
               echo "--- $f"
               grep -aiE "db|database|host|port|user|name" "$f" | head -20
             done
+          echo "== ServerRelease root files"
+          ls -la "$P/ServerRelease" | head -30
+          echo "== schema names mentioned by the LoginServer binary"
+          strings -n 4 "$P/ServerRelease/Login/LoginServer" | grep -aiE "lc_auth|lc_data|lc_db|dbname|database=" | head -20
+          echo "== schemas that actually exist"
+          sudo mysql -N -e "select schema_name from information_schema.schemata where schema_name like 'lc%'"
+          echo "== running LoginServer process context"
+          LPID=$(pgrep -f LoginServer | head -1)
+          [ -n "$LPID" ] && ls -l /proc/$LPID/cwd /proc/$LPID/exe 2>&1
           } > "$R/login-config.txt" 2>&1
           sed -i -E "s/(pass(word)?|pwd|secret)[^ ]*=.*/\1=***/Ig" "$R/login-config.txt"
           cat "$R/login-config.txt"
@@ -192,14 +201,38 @@ jobs:
           cat /tmp/pinggy.log
           ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pinggy.log | head -1 | sed 's|tcp://||')
           echo "ADDR=$ADDR"
-          echo "$ADDR run=$GITHUB_RUN_ID" > diag/tunnel.txt
+          BASELINE=$(grep -ac "accepted from" /tmp/proxy.log 2>/dev/null || echo 0)
+          echo "BASELINE=$BASELINE"
+          echo "$ADDR run=$GITHUB_RUN_ID baseline=$BASELINE" > diag/tunnel.txt
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           mkdir -p diag && git add -f diag/tunnel.txt
           git commit -m "chore(diag): pinggy tunnel [skip ci]" || true
           for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          ACKED=0
           for i in $(seq 1 90); do
             { date; ss -tnp | grep -E ':4000|:4001|ESTAB'; ss -lntp | grep -E '4000|4001'; } >> /tmp/conn.log 2>&1
+            if [ "$ACKED" = "0" ]; then
+              git fetch -q origin 2>/dev/null
+              if git cat-file -e "origin/arena/8225a827-lc:diag/probe-$GITHUB_RUN_ID.txt" 2>/dev/null; then
+                ACC=$(grep -ac "accepted from" /tmp/proxy.log 2>/dev/null || echo 0)
+                FAILN=$(grep -ac "target_connect_failed" /tmp/proxy.log 2>/dev/null || echo 0)
+                {
+                  echo "run=$GITHUB_RUN_ID"
+                  echo "endpoint=$ADDR"
+                  echo "baseline=$BASELINE"
+                  echo "accepted=$ACC"
+                  echo "target_connect_failed=$FAILN"
+                  echo "== proxy lines"
+                  grep -aE "listening|accepted from|recv=|EOF|close recv_total|target_connect_failed" /tmp/proxy.log | tail -12
+                } > /tmp/ack.txt
+                cp /tmp/ack.txt "diag/probe-ack-$GITHUB_RUN_ID.txt"
+                git add -f "diag/probe-ack-$GITHUB_RUN_ID.txt"
+                git commit -m "chore(diag): probe ack [skip ci]" || true
+                for j in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+                ACKED=1
+              fi
+            fi
             sleep 20
           done
       - name: Remove the raw capture files (always)
@@ -391,6 +424,78 @@ jobs:
           $pre += "client root = $root"
           $pre += "sl.dta written to root and bin"
 
+          # ---- decode the target back out of sl.dta (host/port only, nothing else) ----
+          $sb = [System.IO.File]::ReadAllBytes((Join-Path $root 'sl.dta'))
+          $dlen = [BitConverter]::ToInt32($sb, 15)
+          $key = 0; $txt = ''
+          for ($i = 19; $i -lt (19 + $dlen - 1); $i++) {
+            $v = ($sb[$i] - $key) -band 0xFF
+            $key = $sb[$i]
+            $txt += [char]$v
+          }
+          $parts = $txt.Trim() -split '\s+'
+          $dtaTarget = "$($parts[1]):$($parts[2])"
+          "sl.dta target = $dtaTarget (fields: $($parts.Count))" | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host "sl.dta target = $dtaTarget"
+          if ($dtaTarget -ne "$hostName`:$tcpPort") {
+            "sl.dta target does not match the current endpoint" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=endpoint::sl.dta target mismatch; no login attempt"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+
+          # ---- tunnel health probe: one TCP connect, no application data ----
+          try {
+            $pc = New-Object System.Net.Sockets.TcpClient
+            $iar = $pc.BeginConnect($serverIp, [int]$tcpPort, $null, $null)
+            $okc = $iar.AsyncWaitHandle.WaitOne(10000)
+            if ($okc) { $pc.EndConnect($iar) }
+            Start-Sleep -Milliseconds 500
+            $pc.Close()
+            "probe connect ok=$okc to ${serverIp}:$tcpPort (no data sent)" | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host "probe connect ok=$okc (no data sent)"
+          } catch {
+            "probe connect failed: $($_.Exception.Message)" | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host "probe connect failed"
+          }
+
+          # ---- ask the server job to confirm the probe reached the proxy ----
+          $runId = "${{ github.run_id }}"
+          "probe run=$runId ts=$(Get-Date -Format o)" | Out-File "diag/probe-$runId.txt" -Encoding ascii
+          git add -f "diag/probe-$runId.txt"
+          git commit -m "chore(diag): probe sent [skip ci]" 2>$null | Out-Null
+          git pull --rebase origin arena/8225a827-lc 2>$null | Out-Null
+          git push origin HEAD:arena/8225a827-lc 2>$null | Out-Null
+
+          $ackText = $null
+          for ($i = 0; $i -lt 18; $i++) {
+            Start-Sleep -Seconds 10
+            git fetch -q origin 2>$null
+            $t = git show "origin/arena/8225a827-lc:diag/probe-ack-$runId.txt" 2>$null
+            if ($t) { $ackText = ($t -join "`n"); break }
+          }
+          if (-not $ackText) {
+            "PROBE_RESULT=FAIL (no ack from the server job within 180s)" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=tunnel::no probe ack; no login attempt"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+          $ackText | Out-File report/preflight.txt -Append -Encoding utf8
+          Write-Host $ackText
+          $accN = 0; $baseN = 0; $failN = 0
+          if ($ackText -match 'accepted=(\d+)') { $accN = [int]$Matches[1] }
+          if ($ackText -match 'baseline=(\d+)') { $baseN = [int]$Matches[1] }
+          if ($ackText -match 'target_connect_failed=(\d+)') { $failN = [int]$Matches[1] }
+          "PROBE_RESULT accepted=$accN baseline=$baseN target_connect_failed=$failN" | Out-File report/preflight.txt -Append -Encoding utf8
+          if ($accN -le $baseN -or $failN -gt 0) {
+            "the probe never reached the proxy/backend; stopping before any login input" | Out-File report/preflight.txt -Append -Encoding utf8
+            echo "::error title=tunnel::probe did not reach the proxy; no login attempt"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
+          Write-Host "PROBE PASSED accepted=$accN baseline=$baseN"
+
+
           # ---- launch candidates, pick the first that really shows a usable window ----
           $cands = @()
           foreach ($n in @('Nksp.exe','Nksp_official.exe')) {
@@ -530,19 +635,15 @@ jobs:
             exit 1
           }
 
-          for ($round = 1; $round -le 3; $round++) {
-            Write-Host "===== login click $round ====="
-            [WinInput]::Click($btn[0], $btn[1])
-            for ($i = 1; $i -le 4; $i++) {
-              Start-Sleep -Seconds 5
-              $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
-              foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
-            }
-            Shot ("round{0}" -f $round) $capLeft $capTop $capW $capH
-            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-            Start-Sleep -Seconds 2
+          Write-Host "===== single login click ====="
+          [WinInput]::Click($btn[0], $btn[1])
+          "single login click at $($btn -join ',')" | Out-File report/preflight.txt -Append -Encoding utf8
+          for ($i = 1; $i -le 6; $i++) {
+            Start-Sleep -Seconds 5
+            $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
+            foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
           }
-          Shot 'final' $capLeft $capTop $capW $capH
+          Shot 'after_login' $capLeft $capTop $capW $capH
           Stop-Transcript | Out-Null
 
       - name: Upload the client evidence
