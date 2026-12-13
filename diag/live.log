@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213021656
+Start time: 20261213023641
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\1ccc184e-1bbd-4f44-a300-1b33d0cc2652.ps1'
-Process ID: 4684
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\ef5f39b2-433c-4c57-9c0a-4cdcbe191f7c.ps1'
+Process ID: 2424
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,30 +17,13 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel wfpqz-172-212-206-134.run.pinggy-free.link:33339 -> 45.79.165.35:33339
-server reachable: True (45.79.165.35:33339)
-raw probe failed: Exception calling "Read" with "3" argument(s): "Unable to read data from the transport connection: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.."
-title='' pid=776
-rect=0,0,0,0 id=0,0 btn=0,0
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
-===== click login round 1 =====
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
-===== click login round 2 =====
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
-===== click login round 3 =====
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
-===== click login round 4 =====
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
-PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
-shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
+tunnel wycyk-128-85-154-196.run.pinggy-free.link:45235 -> 45.58.52.205:45235
+=== trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
+  picked hwnd=262454 pid=5732 class=Nksp rect=1044x788
+first attempt did not take the foreground; retrying once
+foreground does not match the client window
+::error title=preflight::cannot bring the client to the foreground; input was NOT sent
 **********************
 PowerShell transcript end
-End time: 20261213022049
+End time: 20261213023657
 **********************
