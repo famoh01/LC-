@@ -496,14 +496,14 @@ for ($att = 1; $att -le 2; $att++) {
   [WinInput]::Click(($acc[0] - 20), $acc[1])
   Start-Sleep -Milliseconds 800
   $fgNow = [WinEnum]::GetForegroundWindow().ToInt64()
-  Note "ui: attempt $att clicked id field foreground=$fgNow"
+  Note "ui: attempt $($att) clicked id field foreground=$fgNow"
   if ($fgNow -ne $pick.H) { Gate-Fail 'focus moved away from the client right after clicking the ID field' }
   [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep -Milliseconds 250
   [System.Windows.Forms.SendKeys]::SendWait('test'); Start-Sleep -Milliseconds 700
   $accDiff = DiffCount $accEmpty (CaptureBand $accX $accY 90 28)
-  Note "ui: attempt $att id_field_changed_pixels=$accDiff"
+  Note "ui: attempt $($att) id_field_changed_pixels=$accDiff"
   if ($accDiff -lt 25) {
-    "typing attempt $att: the ID field did not change (diff=$accDiff)" | Out-File report/preflight.txt -Append -Encoding utf8
+    "typing attempt $($att): the ID field did not change (diff=$accDiff)" | Out-File report/preflight.txt -Append -Encoding utf8
     Start-Sleep -Milliseconds 600
     continue
   }
@@ -511,7 +511,7 @@ for ($att = 1; $att -le 2; $att++) {
   [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep -Milliseconds 250
   [System.Windows.Forms.SendKeys]::SendWait('1234'); Start-Sleep -Milliseconds 700
   $pwDiff = DiffCount $pwEmpty (CaptureBand $pwX $pwY 90 28)
-  Note "ui: attempt $att password_field_changed_pixels=$pwDiff"
+  Note "ui: attempt $($att) password_field_changed_pixels=$pwDiff"
   if ($accDiff -ge 25 -and $pwDiff -ge 25) { $typedOk = $true; break }
   Start-Sleep -Milliseconds 500
 }
