@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213073154
+Start time: 20261213080126
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\d0273f06-9ae4-4b51-9801-d83ce4456726.ps1'
-Process ID: 4432
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\ef1715fb-6e54-4264-be43-48885385d779.ps1'
+Process ID: 4660
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,52 +17,43 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel szkhj-3-41-210-71.run.pinggy-free.link:38467 -> 104.128.228.141:38467
-sl.dta target = 104.128.228.141:38467
+tunnel tcrba-48-217-29-32.run.pinggy-free.link:36639 -> 172.234.247.70:36639
+sl.dta target = 172.234.247.70:36639
 probe connect ok=True (no data sent)
 
-Author identity unknown
 
-*** Please tell me who you are.
-
-Run
-
-  git config --global user.email "you@example.com"
-  git config --global user.name "Your Name"
-
-to set your account's default identity.
-Omit --global to set the identity only in this repository.
-
-fatal: unable to auto-detect email address (got 'runneradmin@runnervm7itno.(none)')
-error: cannot pull with rebase: Your index contains uncommitted changes.
-error: Please commit or stash them.
-To https://github.com/famoh01/LC-
- ! [rejected]        HEAD -> arena/8225a827-lc (non-fast-forward)
-error: failed to push some refs to 'https://github.com/famoh01/LC-'
-hint: Updates were rejected because the tip of your current branch is behind
-hint: its remote counterpart. If you want to integrate the remote changes,
-hint: use 'git pull' before pushing again.
-hint: See the 'Note about fast-forwards' in 'git push --help' for details.
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-fatal: path 'diag/probe-ack-49081656533.txt' does not exist in 'origin/arena/8225a827-lc'
-::error title=tunnel::no probe ack; no login attempt
+probe marker pushed (exit=0)
+fatal: path 'diag/probe-ack-49084182834.txt' does not exist in 'origin/arena/8225a827-lc'
+run=49084182834
+endpoint=tcrba-48-217-29-32.run.pinggy-free.link:36639
+baseline=1
+accepted=2
+target_connect_failed=0
+0
+== proxy lines
+[07:59:43] listening 4000 -> 4001 raw_dir=/tmp/raw
+[07:59:52] conn=1 accepted from 127.0.0.1:58206
+[07:59:53] conn=1 C->S EOF recv_total=0 sent_total=0
+[07:59:53] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
+[07:59:53] conn=1 S->C EOF recv_total=0 sent_total=0
+[07:59:53] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
+[08:01:38] conn=2 accepted from 127.0.0.1:47138
+[08:01:39] conn=2 C->S EOF recv_total=0 sent_total=0
+[08:01:39] conn=2 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-C2S.bin
+[08:01:39] conn=2 S->C EOF recv_total=0 sent_total=0
+[08:01:39] conn=2 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-S2C.bin
+PROBE PASSED accepted=2 baseline=1
+=== trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
+  picked hwnd=196882 pid=4392 class=Nksp rect=806x629
+initial foreground: 196882|pid=4392|class=Nksp|title='gamigo AG'|806x629
+client already owns the foreground - no forcing needed
+window rect=109,69,806x629 screen=1024x768
+account_box=512,481 login_button=439,610 all_on_screen=True
+shot ready saved 806x629
+shot type_pw_tab saved 806x629
+===== single login click =====
+shot after_login saved 806x629
 **********************
 PowerShell transcript end
-End time: 20261213073506
+End time: 20261213080247
 **********************
