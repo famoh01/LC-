@@ -201,7 +201,8 @@ jobs:
           cat /tmp/pinggy.log
           ADDR=$(grep -o 'tcp://[^ ]*' /tmp/pinggy.log | head -1 | sed 's|tcp://||')
           echo "ADDR=$ADDR"
-          BASELINE=$(grep -ac "accepted from" /tmp/proxy.log 2>/dev/null || echo 0)
+          BASELINE=$(grep -ac "accepted from" /tmp/proxy.log 2>/dev/null | head -1)
+          [ -z "$BASELINE" ] && BASELINE=0
           echo "BASELINE=$BASELINE"
           echo "$ADDR run=$GITHUB_RUN_ID baseline=$BASELINE" > diag/tunnel.txt
           git config user.email 'ci@users.noreply.github.com'
@@ -306,14 +307,20 @@ jobs:
       - name: Wait for the tunnel address
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
+          try { $PSNativeCommandUseErrorActionPreference = $false } catch { }
           $addr = ''
-          for ($i = 0; $i -lt 90; $i++) {
-            git fetch -q origin arena/8225a827-lc 2>$null
-            $txt = git show origin/arena/8225a827-lc:diag/tunnel.txt 2>$null
-            if ($txt -match '([^ ]+):(\d+) run=(\d+)' -and $Matches[3] -eq "${{ github.run_id }}") { $addr = $Matches[1] + ':' + $Matches[2]; break }
+          $seen = ''
+          for ($i = 0; $i -lt 240; $i++) {
+            try { git fetch -q origin arena/8225a827-lc 2>&1 | Out-Null } catch { }
+            $txt = ''
+            try { $txt = (git show origin/arena/8225a827-lc:diag/tunnel.txt 2>&1 | Out-String) } catch { }
+            $line = ($txt -split "`n") | Where-Object { $_ -match ("run=" + "${{ github.run_id }}" + "(\s|$)") } | Select-Object -First 1
+            if ($line -and ($line -match '([^ ]+):(\d+) run=(\d+)')) { $addr = $Matches[1] + ':' + $Matches[2]; break }
+            if ($txt -ne $seen) { $seen = $txt; Write-Host ("poll {0}: tunnel.txt now = {1}" -f $i, ($txt.Trim() -replace "`n", ' | ')) }
             Start-Sleep -Seconds 10
           }
-          if (-not $addr) { Write-Host 'no tunnel address'; exit 1 }
+          if (-not $addr) { Write-Host 'no tunnel address for this run'; exit 1 }
           Write-Host "tunnel=$addr"
           "$addr" | Out-File report/tunnel.txt -Encoding ascii
       - name: Preflight the client window, then one guarded login attempt
@@ -321,6 +328,7 @@ jobs:
         timeout-minutes: 40
         run: |
           $ErrorActionPreference = 'Stop'
+          try { $PSNativeCommandUseErrorActionPreference = $false } catch { }
           Start-Transcript -Path report/live.log -Force | Out-Null
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Add-Type -TypeDefinition (Get-Content tools/win_input.cs -Raw)
