@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261212195208
+Start time: 20261213021656
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
-Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\2ae354b5-2bcf-41a6-8553-497dd8160465.ps1'
-Process ID: 5356
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\1ccc184e-1bbd-4f44-a300-1b33d0cc2652.ps1'
+Process ID: 4684
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -17,10 +17,10 @@ PSRemotingProtocolVersion: 2.4
 SerializationVersion: 1.1.0.1
 WSManStackVersion: 3.0
 **********************
-tunnel twbko-35-174-28-24.run.pinggy-free.link:36005 -> 97.107.129.82:36005
-server reachable: True (97.107.129.82:36005)
-raw probe reply 0B: 00
-title='' pid=2004
+tunnel wfpqz-172-212-206-134.run.pinggy-free.link:33339 -> 45.79.165.35:33339
+server reachable: True (45.79.165.35:33339)
+raw probe failed: Exception calling "Read" with "3" argument(s): "Unable to read data from the transport connection: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.."
+title='' pid=776
 rect=0,0,0,0 id=0,0 btn=0,0
 PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s): "Parameter is not valid.""
 shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
@@ -42,5 +42,5 @@ PS>TerminatingError(New-Object): "Exception calling ".ctor" with "2" argument(s)
 shot failed: Exception calling ".ctor" with "2" argument(s): "Parameter is not valid."
 **********************
 PowerShell transcript end
-End time: 20261212195552
+End time: 20261213022049
 **********************
