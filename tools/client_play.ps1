@@ -111,19 +111,22 @@ function Try-Step([string]$name, [string]$body, [int]$secs) {
 function Flat([string]$x) { if ($null -eq $x) { return '' }; return ($x -replace "(`r)?`n", ' ').Trim() }
 
 function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
-  $o = 'C:\exe.out'; $e2 = 'C:\exe.err'; $si = 'C:\nul_in.txt'
-  if (-not (Test-Path $si)) { Set-Content -Path $si -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii }
+  # run through a generated .cmd with -WindowStyle Hidden: the child inherits none of this
+  # process's pipes, so a child that never returns cannot hold the step open
+  $o = 'C:\exe.out'; $e2 = 'C:\exe.err'; $bat = 'C:\exe_run.cmd'
   try {
     foreach ($f in @($o, $e2)) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
-    $p = Start-Process -FilePath $exe -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput $o -RedirectStandardError $e2
+    $body = "@echo off`r`n" + $exe + ' ' + $cmdline + ' > ' + $o + ' 2> ' + $e2 + " < NUL`r`nexit /b %errorlevel%`r`n"
+    Set-Content -Path $bat -Value $body -Encoding ascii
+    $p = Start-Process -FilePath $bat -WindowStyle Hidden -PassThru
     $deadline = (Get-Date).AddSeconds($secs)
     while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
     if (-not $p.HasExited) {
-      try { $p.Kill() } catch { }
       try { & taskkill.exe /f /t /pid $p.Id 2>&1 | Out-Null } catch { }
-      return 'TIMEOUT (process killed)'
+      $res = 'TIMEOUT'
+    } else {
+      $res = 'exit=' + $p.ExitCode
     }
-    $res = 'exit=' + $p.ExitCode
     if (Test-Path $o) { $res += "`n" + (Get-Content $o -Raw) }
     if (Test-Path $e2) { $res += "`n" + (Get-Content $e2 -Raw) }
     return $res
