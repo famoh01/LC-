@@ -1,2 +1,3 @@
 12:50:01 alias: bound=10.1.90.5 tunnel=45.33.110.60:34597
 12:50:03 alias: nic=Ethernet 3
+12:50:06 alias netsh add: exit=1  Invalid address parameter (3). It should be a valid IPv4 address.
