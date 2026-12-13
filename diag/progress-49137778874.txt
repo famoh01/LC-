@@ -1,3 +1,4 @@
 17:10:14 gateB: tunnel=tzehp-20-83-205-99.run.pinggy-free.link:41981 resolved=173.255.198.74:41981
 17:10:17 gateA: db alignment proven
 17:10:19 gateB: nic=Ethernet 3 bind=Loopback Pseudo-Interface 1 alias=10.1.90.5 target=10.1.90.5:41981
+17:10:23 gateB: loopback before -> exit=0  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75
