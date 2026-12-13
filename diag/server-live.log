@@ -1,133 +1,133 @@
 == connections
-ESTAB 0      0      [::ffff:10.1.0.159]:41880 [::ffff:20.85.130.105]:443   users:(("Runner.Worker",pid=2068,fd=159))  
-ESTAB 0      0      [::ffff:10.1.0.159]:34480 [::ffff:140.82.114.21]:443   users:(("Runner.Worker",pid=2068,fd=135))  
+ESTAB 0      0      [::ffff:10.1.0.147]:49926 [::ffff:20.85.130.105]:443   users:(("Runner.Listener",pid=2050,fd=129))
+ESTAB 0      0      [::ffff:10.1.0.147]:49934 [::ffff:20.85.130.105]:443   users:(("Runner.Listener",pid=2050,fd=137))
+ESTAB 0      0      [::ffff:10.1.0.147]:49942 [::ffff:20.85.130.105]:443   users:(("Runner.Worker",pid=2068,fd=162))  
 LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*                                     
-LISTEN 0      16         127.0.0.1:4000       0.0.0.0:*    users:(("python3",pid=3950,fd=3))
-Sun Dec 13 04:23:44 UTC 2026
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60790                                            
-ESTAB 0      0                127.0.0.1:4006               127.0.0.1:52542                                            
-ESTAB 0      0                127.0.0.1:3000               127.0.0.1:40780                                            
-ESTAB 0      0                127.0.0.1:4112               127.0.0.1:47550                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60818                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60904                                            
-ESTAB 0      0               10.1.0.159:40410          140.82.112.24:443                                              
-ESTAB 0      0               10.1.0.159:42528          140.82.112.24:443   users:(("hosted-compute-",pid=1969,fd=8))  
-ESTAB 0      0                127.0.0.1:52542              127.0.0.1:4006                                             
-ESTAB 0      0                127.0.0.1:52556              127.0.0.1:4006                                             
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60894                                            
-ESTAB 0      0                127.0.0.1:4112               127.0.0.1:47542                                            
-ESTAB 0      0                127.0.0.1:4112               127.0.0.1:47548                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:47104                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60906                                            
-ESTAB 0      0                127.0.0.1:4006               127.0.0.1:52556                                            
-ESTAB 0      0               10.1.0.159:40568           45.79.165.35:443   users:(("ssh",pid=3952,fd=3))              
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60934                                            
-ESTAB 0      0                127.0.0.1:45702              127.0.0.1:50401                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60850                                            
-ESTAB 0      0                127.0.0.1:47104              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60822                                            
-ESTAB 0      0                127.0.0.1:40780              127.0.0.1:3000                                             
-ESTAB 0      0                127.0.0.1:60790              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60794              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60818              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60822              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60828              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60850              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60866              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60870              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60884              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60894              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60904              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60906              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60918              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60920              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:60934              127.0.0.1:3306                                             
-ESTAB 0      0                127.0.0.1:47542              127.0.0.1:4112                                             
-ESTAB 0      0                127.0.0.1:47548              127.0.0.1:4112                                             
-ESTAB 0      0                127.0.0.1:47550              127.0.0.1:4112                                             
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60866                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60794                                            
-ESTAB 0      0                127.0.0.1:50401              127.0.0.1:45702                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60918                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60870                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60828                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60884                                            
-ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60920                                            
-ESTAB 0      0      [::ffff:10.1.0.159]:41858 [::ffff:20.85.130.105]:443   users:(("Runner.Listener",pid=2048,fd=129))
-ESTAB 0      0      [::ffff:10.1.0.159]:41878 [::ffff:20.85.130.105]:443   users:(("Runner.Listener",pid=2048,fd=137))
-ESTAB 0      0      [::ffff:10.1.0.159]:41880 [::ffff:20.85.130.105]:443   users:(("Runner.Worker",pid=2068,fd=159))  
-ESTAB 0      0      [::ffff:10.1.0.159]:34480 [::ffff:140.82.114.21]:443   users:(("Runner.Worker",pid=2068,fd=135))  
+LISTEN 0      16         127.0.0.1:4000       0.0.0.0:*    users:(("python3",pid=3952,fd=3))
+Sun Dec 13 07:35:38 UTC 2026
+ESTAB 0      0                127.0.0.1:58934              127.0.0.1:4112                                             
+ESTAB 0      0                127.0.0.1:41498              127.0.0.1:3000                                             
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41104                                            
+ESTAB 0      0                127.0.0.1:4006               127.0.0.1:37864                                            
+ESTAB 0      0                127.0.0.1:50401              127.0.0.1:49938                                            
+ESTAB 0      0                127.0.0.1:4112               127.0.0.1:46074                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60474                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41058                                            
+ESTAB 0      0               10.1.0.147:60634          20.75.202.224:443   users:(("hosted-compute-",pid=1966,fd=8))  
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41132                                            
+ESTAB 0      0                127.0.0.1:3000               127.0.0.1:41498                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41086                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60452                                            
+ESTAB 0      0                127.0.0.1:4112               127.0.0.1:58934                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41042                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41118                                            
+ESTAB 0      0                127.0.0.1:4006               127.0.0.1:37854                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60442                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41072                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60460                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41112                                            
+ESTAB 0      0                127.0.0.1:49938              127.0.0.1:50401                                            
+ESTAB 0      0                127.0.0.1:37854              127.0.0.1:4006                                             
+ESTAB 0      0                127.0.0.1:37864              127.0.0.1:4006                                             
+ESTAB 0      0                127.0.0.1:4112               127.0.0.1:46078                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41100                                            
+ESTAB 0      0               10.1.0.147:38094            45.33.62.68:443   users:(("ssh",pid=3955,fd=3))              
+ESTAB 0      0                127.0.0.1:41042              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41058              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41066              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41072              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41076              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41086              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41100              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41104              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41112              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41118              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:41132              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:60426              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:60442              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:60452              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:60460              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:60474              127.0.0.1:3306                                             
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41076                                            
+ESTAB 0      0                127.0.0.1:46074              127.0.0.1:4112                                             
+ESTAB 0      0                127.0.0.1:46078              127.0.0.1:4112                                             
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:41066                                            
+ESTAB 0      0                127.0.0.1:3306               127.0.0.1:60426                                            
+ESTAB 0      0      [::ffff:10.1.0.147]:50708 [::ffff:140.82.112.22]:443   users:(("Runner.Worker",pid=2068,fd=135))  
+ESTAB 0      0      [::ffff:10.1.0.147]:49926 [::ffff:20.85.130.105]:443   users:(("Runner.Listener",pid=2050,fd=129))
+ESTAB 0      0      [::ffff:10.1.0.147]:49934 [::ffff:20.85.130.105]:443   users:(("Runner.Listener",pid=2050,fd=137))
+ESTAB 0      0      [::ffff:10.1.0.147]:49942 [::ffff:20.85.130.105]:443   users:(("Runner.Worker",pid=2068,fd=162))  
 LISTEN 0      4096       127.0.0.1:4001       0.0.0.0:*                                     
-LISTEN 0      16         127.0.0.1:4000       0.0.0.0:*    users:(("python3",pid=3950,fd=3))
+LISTEN 0      16         127.0.0.1:4000       0.0.0.0:*    users:(("python3",pid=3952,fd=3))
 == pinggy
 Pseudo-terminal will not be allocated because stdin is not a terminal.
 Warning: Permanently added '[a.pinggy.io]:443' (RSA) to the list of known hosts.
-Allocated port 1 for remote forward to localhost:4000
+Allocated port 6 for remote forward to localhost:4000
 You are not authenticated.
 Your tunnel will expire in 60 minutes. Upgrade to Pinggy Pro to get unrestricted tunnels. https://dashboard.pinggy.io
-tcp://doxgg-172-174-198-163.run.pinggy-free.link:43549
+tcp://xuyys-134-33-100-23.run.pinggy-free.link:45711
 == proxy accounting (no payload bytes are printed)
-[04:18:16] listening 4000 -> 4001 raw_dir=/tmp/raw
+[07:05:17] listening 4000 -> 4001 raw_dir=/tmp/raw
 == raw capture files (temp, same run only)
 == loginserver (redacted)
-2026-12-13 04:14:10,278 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:14:20,278 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:14:30,279 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:14:40,279 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:14:50,280 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:15:00,287 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:15:10,281 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:15:20,281 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:15:30,282 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:15:40,282 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:15:50,283 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:16:00,321 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:16:10,285 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:16:20,285 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:16:30,287 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:16:40,287 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:16:50,291 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:17:00,292 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:17:10,294 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:17:20,298 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:17:30,302 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:17:40,303 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:17:50,309 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:18:00,311 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:18:10,314 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:18:20,317 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:18:30,317 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:18:40,318 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:18:50,318 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:19:00,319 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:19:10,319 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:19:20,320 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:19:30,321 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:19:40,321 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:19:50,322 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:20:00,356 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:20:10,323 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:20:20,324 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:20:30,325 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:20:40,326 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:20:50,326 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:21:00,327 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:21:10,327 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:21:20,328 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:21:30,329 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:21:40,329 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:21:50,330 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:22:00,352 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:22:10,331 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:22:20,332 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:22:30,333 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:22:40,333 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:22:50,334 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:23:00,335 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:23:10,335 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:23:20,336 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:23:30,337 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:23:40,337 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:23:50,338 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
-2026-12-13 04:24:00,365 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:26:03,586 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:26:13,587 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:26:23,587 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:26:33,588 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:26:43,588 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:26:53,589 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:27:03,589 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:27:13,590 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:27:23,591 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:27:33,591 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:27:43,592 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:27:53,592 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:28:03,593 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:28:13,593 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:28:23,594 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:28:33,595 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:28:43,595 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:28:53,596 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:29:03,596 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:29:13,597 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:29:23,597 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:29:33,598 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:29:43,598 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:29:53,598 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:30:03,599 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:30:13,599 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:30:23,600 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:30:33,600 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:30:43,601 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:30:53,601 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:31:03,602 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:31:13,602 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:31:23,603 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:31:33,603 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:31:43,604 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:31:53,604 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:32:03,605 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:32:13,605 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:32:23,606 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:32:33,606 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:32:43,607 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:32:53,607 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:33:03,608 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:33:13,609 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:33:23,609 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:33:33,610 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:33:43,610 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:33:53,611 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:34:03,611 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:34:13,612 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:34:23,612 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:34:33,613 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:34:43,613 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:34:53,614 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:35:03,614 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:35:13,615 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:35:23,615 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:35:33,616 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:35:43,616 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
+2026-12-13 07:35:53,617 TRACE [/home/runner/work/LC-/LC-/src/LoginServer/Server.cpp :   558] - receivce player info : subNo[1] / player[0] / ip[127.0.0.1] / port[4101]
 == gameserver
