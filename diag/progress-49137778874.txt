@@ -16,3 +16,4 @@
 17:10:50 gateB: mapping ok 10.1.90.5:41981 -> 173.255.198.74:41981
 17:10:52 gateB: dta verified 6/6 -> 10.1.90.5:41981
 17:10:54 gateB: probe to 10.1.90.5:41981 ok=True
+17:11:17 ui: empty-field light pixels id=0 pw=0 (id_c=555,475) (pw_c=555,517)
