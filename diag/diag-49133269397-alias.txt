@@ -1,0 +1,6 @@
+start 16:19:28
+16:19:28 nic=Ethernet 3
+16:19:28 stdin-lines=20
+16:19:29 show1: exit=0
+16:19:29 show1 out: Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.107     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       1     InterfaceMetric:                      5
+16:19:29 fatal: Method invocation failed because [System.Object[]] does not contain a method named 'Trim'.
