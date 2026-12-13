@@ -1,12 +1,12 @@
 **********************
 PowerShell transcript start
-Start time: 20261213173019
+Start time: 20261213174536
 Username: runnervm7itno\runneradmin
 RunAs User: runnervm7itno\runneradmin
 Configuration Name: 
 Machine: runnervm7itno (Microsoft Windows NT 10.0.20348.0)
 Host Application: C:\Program Files\PowerShell\7\pwsh.dll -NoProfile -File tools/client_play.ps1
-Process ID: 3744
+Process ID: 1488
 PSVersion: 7.6.10
 PSEdition: Core
 GitCommitId: 7.6.10
@@ -19,102 +19,104 @@ WSManStackVersion: 3.0
 **********************
 
 
-tunnel bhsin-13-71-233-242.run.pinggy-free.link:33909 -> 172.235.51.109:33909
-NOTE 17:30:23 gateB: tunnel=bhsin-13-71-233-242.run.pinggy-free.link:33909 resolved=172.235.51.109:33909
-run=49139999903
-login_pid=3861 db_session_port=40252 method=port-join
+tunnel fgwrh-52-159-247-54.run.pinggy-free.link:38479 -> 45.33.62.68:38479
+NOTE 17:45:39 gateB: tunnel=fgwrh-52-159-247-54.run.pinggy-free.link:38479 resolved=45.33.62.68:38479
+run=49141624340
+login_pid=3800 db_session_port=37082 method=port-join
 schema_from_live_session=lc_auth
 schemas_present=lc_data,lc_auth,lc_db
 bg_user_columns_present=6/6
 test_account_rows=1 (count only, no credentials)
 aligned=yes
 == mysql client sockets
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40308 users:(("mariadbd",pid=3568,fd=373)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40252 users:(("mariadbd",pid=3568,fd=346)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40270 users:(("mariadbd",pid=3568,fd=348)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40306 users:(("mariadbd",pid=3568,fd=350)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40330 users:(("mariadbd",pid=3568,fd=376)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40312 users:(("mariadbd",pid=3568,fd=374)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40316 users:(("mariadbd",pid=3568,fd=375)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:47272 users:(("mariadbd",pid=3568,fd=330)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40240 users:(("mariadbd",pid=3568,fd=338)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40242 users:(("mariadbd",pid=3568,fd=339)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:40276 users:(("mariadbd",pid=3568,fd=347)) 
-ESTAB 0 0 127.0.0.1:3306 127.0.0.1:47262 users:(("mariadbd",pid=3568,fd=49)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:43728 users:(("mariadbd",pid=3510,fd=378)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:37042 users:(("mariadbd",pid=3510,fd=331)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:51910 users:(("mariadbd",pid=3510,fd=49)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:37060 users:(("mariadbd",pid=3510,fd=338)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:43708 users:(("mariadbd",pid=3510,fd=375)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:37082 users:(("mariadbd",pid=3510,fd=346)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:37028 users:(("mariadbd",pid=3510,fd=330)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:37126 users:(("mariadbd",pid=3510,fd=349)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:43706 users:(("mariadbd",pid=3510,fd=374)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:43720 users:(("mariadbd",pid=3510,fd=376)) 
+ESTAB 0 0 127.0.0.1:37028 127.0.0.1:3306 users:(("SubHelper",pid=3775,fd=3)) 
+ESTAB 0 0 127.0.0.1:37042 127.0.0.1:3306 users:(("SubHelper",pid=3775,fd=5)) 
 == processlist (user/db/command only)
 59	localhost	-	root	Query
-53	localhost:40350	lc_data	lc	Sleep
-52	localhost:40334	lc_data	lc	Sleep
-51	localhost:40330	lc_db	lc	Sleep
-50	localhost:40316	lc_data	lc	Sleep
-49	localhost:40312	lc_data	lc	Sleep
-48	localhost:40308	lc_db	lc	Sleep
-47	localhost:40306	lc_data	lc	Sleep
-46	localhost:40290	lc_data	lc	Sleep
-45	localhost:40276	lc_db	lc	Sleep
-44	localhost:40270	lc_auth	lc	Sleep
-42	localhost:40252	lc_auth	lc	Sleep
-41	localhost:40242	lc_auth	lc	Sleep
-40	localhost:40240	lc_auth	lc	Sleep
-38	localhost:47280	lc_data	lc	Sleep
-37	localhost:47272	lc_db	lc	Sleep
-36	localhost:47262	lc_db	lc	Sleep
-NOTE 17:30:25 gateA: db alignment proven
-NOTE 17:30:26 gateB: nic=Ethernet 3 bind=Loopback Pseudo-Interface 1 alias=10.1.90.5 target=10.1.90.5:33909
-NOTE 17:30:28 gateB: loopback before -> exit=0  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75
-NOTE 17:30:30 gateB: nic before -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.124     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      5
-NOTE 17:30:32 gateB: default route before -> 0.0.0.0 0.0.0.0 10.1.0.1 10.1.0.124 5
-NOTE 17:30:33 gateB: alias add -> exit=0
-NOTE 17:30:35 gateB: alias visible=True after 1 checks
-NOTE 17:30:36 gateB: addrs after -> exit=0  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           10.1.90.5     Subnet Prefix:                        10.1.90.5/32 (mask 255.255.255.255)     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75
-NOTE 17:30:38 gateB: default route after -> 0.0.0.0 0.0.0.0 10.1.0.1 10.1.0.124 5
-NOTE 17:30:40 gateB: nic after -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.124     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      5
-NOTE 17:30:41 gateB: iphlpsvc -> exit=1056 [SC] StartService FAILED 1056:  An instance of the service is already running.
-NOTE 17:30:43 gateB: portproxy delete -> exit=1 The system cannot find the file specified.
-NOTE 17:30:45 gateB: portproxy add -> exit=0
-NOTE 17:30:46 gateB: portproxy show -> exit=0  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       33909       172.235.51.109  33909
-NOTE 17:30:48 gateB: mapping ok 10.1.90.5:33909 -> 172.235.51.109:33909
-NOTE 17:30:49 gateB: dta verified 6/6 -> 10.1.90.5:33909
-probe connect ok=True to 10.1.90.5:33909
-NOTE 17:30:51 gateB: probe to 10.1.90.5:33909 ok=True
+53	localhost:43728	lc_data	lc	Sleep
+52	localhost:43726	lc_data	lc	Sleep
+51	localhost:43720	lc_db	lc	Sleep
+50	localhost:43708	lc_data	lc	Sleep
+49	localhost:43706	lc_data	lc	Sleep
+48	localhost:43694	lc_db	lc	Sleep
+47	localhost:37142	lc_data	lc	Sleep
+46	localhost:37126	lc_data	lc	Sleep
+45	localhost:37110	lc_db	lc	Sleep
+44	localhost:37096	lc_auth	lc	Sleep
+42	localhost:37082	lc_auth	lc	Sleep
+41	localhost:37072	lc_auth	lc	Sleep
+40	localhost:37060	lc_auth	lc	Sleep
+38	localhost:37042	lc_data	lc	Sleep
+37	localhost:37028	lc_db	lc	Sleep
+36	localhost:51910	lc_db	lc	Sleep
+NOTE 17:45:43 gateA: db alignment proven
+NOTE 17:45:44 gateB: nic=Ethernet 3 bind=Loopback Pseudo-Interface 1 alias=10.1.90.5 target=10.1.90.5:38479
+NOTE 17:45:47 gateB: loopback before -> exit=0  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75
+NOTE 17:45:50 gateB: nic before -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.4     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      10
+NOTE 17:45:52 gateB: default route before -> 0.0.0.0 0.0.0.0 10.1.0.1 10.1.0.4 10
+NOTE 17:45:54 gateB: alias add -> exit=0
+NOTE 17:45:56 gateB: alias visible=True after 1 checks
+NOTE 17:45:58 gateB: addrs after -> exit=0  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           10.1.90.5     Subnet Prefix:                        10.1.90.5/32 (mask 255.255.255.255)     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75
+NOTE 17:46:00 gateB: default route after -> 0.0.0.0 0.0.0.0 10.1.0.1 10.1.0.4 10
+NOTE 17:46:02 gateB: nic after -> exit=0  Configuration for interface "Ethernet 3"     DHCP enabled:                         Yes     IP Address:                           10.1.0.4     Subnet Prefix:                        10.1.0.0/20 (mask 255.255.240.0)     Default Gateway:                      10.1.0.1     Gateway Metric:                       0     InterfaceMetric:                      10
+NOTE 17:46:04 gateB: iphlpsvc -> exit=1056 [SC] StartService FAILED 1056:  An instance of the service is already running.
+NOTE 17:46:06 gateB: portproxy delete -> exit=1 The system cannot find the file specified.
+NOTE 17:46:09 gateB: portproxy add -> exit=0
+NOTE 17:46:11 gateB: portproxy show -> exit=0  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       38479       45.33.62.68     38479
+NOTE 17:46:13 gateB: mapping ok 10.1.90.5:38479 -> 45.33.62.68:38479
+NOTE 17:46:15 gateB: dta verified 6/6 -> 10.1.90.5:38479
+probe connect ok=True to 10.1.90.5:38479
+NOTE 17:46:17 gateB: probe to 10.1.90.5:38479 ok=True
 
 
 probe marker pushed (exit=0)
-fatal: path 'diag/probe-ack-49139999903.txt' does not exist in 'origin/arena/8225a827-lc'
-run=49139999903
-endpoint=bhsin-13-71-233-242.run.pinggy-free.link:33909
+fatal: path 'diag/probe-ack-49141624340.txt' does not exist in 'origin/arena/8225a827-lc'
+run=49141624340
+endpoint=fgwrh-52-159-247-54.run.pinggy-free.link:38479
 baseline=1
 accepted=2
 target_connect_failed=0
 0
 == proxy lines
-[17:28:50] listening 4000 -> 4001 raw_dir=/tmp/raw
-[17:28:59] conn=1 accepted from 127.0.0.1:51328
-[17:29:00] conn=1 C->S EOF recv_total=0 sent_total=0
-[17:29:00] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
-[17:29:00] conn=1 S->C EOF recv_total=0 sent_total=0
-[17:29:00] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
-[17:30:51] conn=2 accepted from 127.0.0.1:44402
-[17:30:52] conn=2 C->S EOF recv_total=0 sent_total=0
-[17:30:52] conn=2 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-C2S.bin
-[17:30:52] conn=2 S->C EOF recv_total=0 sent_total=0
-[17:30:52] conn=2 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-S2C.bin
+[17:44:00] listening 4000 -> 4001 raw_dir=/tmp/raw
+[17:44:09] conn=1 accepted from 127.0.0.1:53996
+[17:44:09] conn=1 C->S EOF recv_total=0 sent_total=0
+[17:44:09] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
+[17:44:09] conn=1 S->C EOF recv_total=0 sent_total=0
+[17:44:09] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
+[17:46:17] conn=2 accepted from 127.0.0.1:37090
+[17:46:17] conn=2 C->S EOF recv_total=0 sent_total=0
+[17:46:17] conn=2 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-C2S.bin
+[17:46:17] conn=2 S->C EOF recv_total=0 sent_total=0
+[17:46:17] conn=2 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-S2C.bin
 == loginserver since start (redacted, heartbeats hidden)
 PROBE PASSED accepted=2 baseline=1
 === trying D:\a\LC-\LC-\game\app\Bin\Nksp.exe
-  picked hwnd=393374 pid=6200 class=Nksp rect=806x629
-initial foreground: 393374|pid=6200|class=Nksp|title='gamigo AG'|806x629
+  picked hwnd=917576 pid=7336 class=Nksp rect=806x629
+initial foreground: 917576|pid=7336|class=Nksp|title='Asiasoft (Window 800x600)'|806x629
 client already owns the foreground - no forcing needed
 window rect=109,69,806x629 screen=1024x768
 account_box=512,481 login_button=439,610 all_on_screen=True
 shot ready saved 806x629
-NOTE 17:31:23 ui: foreground before typing=393374 client=393374 id_c=555,475 pw_c=555,517
-NOTE 17:31:26 ui: id band after focus, before typing=0
-NOTE 17:31:34 ui: id band after typing=7 (focused empty was 0)
+NOTE 17:46:55 ui: foreground before typing=917576 client=917576 id_c=555,475 pw_c=555,517
+NOTE 17:47:01 ui: id band after focus, before typing=0
+NOTE 17:47:09 ui: id band after typing=7 (focused empty was 0)
+NOTE 17:47:16 ui: pw band after focus, before typing=0
+NOTE 17:47:23 ui: pw band after typing=0 (focused empty was 0)
 shot type_pw_tab saved 806x629
-NOTE 17:31:39 gate failed: the ID field stayed empty after typing (0 -> 7) - no login click
-::error title=gate::the ID field stayed empty after typing (0 -> 7) - no login click - no client start, no login click
+NOTE 17:47:31 gate failed: the password field stayed empty after typing (0 -> 0) - no login click
+::error title=gate::the password field stayed empty after typing (0 -> 0) - no login click - no client start, no login click
 **********************
 PowerShell transcript end
-End time: 20261213173144
+End time: 20261213174737
 **********************
