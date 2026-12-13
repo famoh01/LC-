@@ -20,3 +20,4 @@
 17:11:19 ui: foreground before typing=918012 client=918012
 17:11:28 ui: id field light pixels after typing=14 (was 0)
 17:11:35 ui: pw field light pixels after typing=96 (was 0)
+17:11:42 clicking login once at 458,623 (sl.dta -> 10.1.90.5:41981, relay 10.1.90.5 -> 173.255.198.74:41981)
