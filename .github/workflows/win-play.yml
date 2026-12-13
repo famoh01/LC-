@@ -168,6 +168,49 @@ jobs:
           sed -i -E "s/(pass(word)?|pwd|secret)[^ ]*=.*/\1=***/Ig" "$R/login-config.txt"
           cat "$R/login-config.txt"
 
+      - name: Prove LoginServer's schema from its live DB session and publish the gate
+        run: |
+          set +e
+          R="$GITHUB_WORKSPACE/report"
+          LPID=$(pgrep -x LoginServer | head -1)
+          [ -z "$LPID" ] && LPID=$(pgrep -f 'Login/LoginServer' | head -1)
+          PORT=$(sudo ss -tnp 2>/dev/null | awk '/:3306/ {print}' | grep -E "pid=$LPID[,)]" | awk '{print $4}' | sed 's/.*://' | head -1)
+          METHOD="port-join"
+          DB=""
+          if [ -n "$PORT" ]; then
+            DB=$(sudo mysql -N -e "select coalesce(db,'') from information_schema.processlist where host like '%:$PORT'" 2>/dev/null | head -1)
+          else
+            METHOD="unique-session"
+            DB=$(sudo mysql -N -e "select coalesce(db,'') from information_schema.processlist where db='lc_auth'" 2>/dev/null | head -1)
+          fi
+          COLS=$(sudo mysql -N -e "select count(*) from information_schema.columns where table_schema='lc_auth' and table_name='bg_user' and column_name in ('a_index','a_idname','a_passwd','a_gametype','a_specialsw','a_special')" 2>/dev/null)
+          ROWS=$(sudo mysql -N -e "select count(*) from lc_auth.bg_user where a_idname='test' and a_passwd='1234' and a_gametype='LC'" 2>/dev/null)
+          SCHEMAS=$(sudo mysql -N -e "select group_concat(schema_name) from information_schema.schemata where schema_name like 'lc%'" 2>/dev/null)
+          ALIGNED=no
+          [ "$DB" = "lc_auth" ] && [ "$COLS" = "6" ] && [ "${ROWS:-0}" -ge 1 ] && ALIGNED=yes
+          {
+            echo "run=$GITHUB_RUN_ID"
+            echo "login_pid=$LPID db_session_port=$PORT method=$METHOD"
+            echo "schema_from_live_session=$DB"
+            echo "schemas_present=$SCHEMAS"
+            echo "bg_user_columns_present=$COLS/6"
+            echo "test_account_rows=${ROWS:-0} (count only, no credentials)"
+            echo "aligned=$ALIGNED"
+            echo "== mysql client sockets"
+            sudo ss -tnp 2>/dev/null | grep ':3306' | sed -E 's/ +/ /g' | head -12
+            echo "== processlist (user/db/command only)"
+            sudo mysql -N -e "select id, host, coalesce(db,'-'), user, command from information_schema.processlist" 2>/dev/null | head -20
+          } > "$R/db-gate.txt" 2>&1
+          sed -i -E "s/(a_passwd=')[^']*'/\1***'/g" "$R/db-gate.txt"
+          cat "$R/db-gate.txt"
+          cp "$R/db-gate.txt" "diag/db-gate-$GITHUB_RUN_ID.txt"
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f "diag/db-gate-$GITHUB_RUN_ID.txt"
+          git commit -q -m "chore(diag): db gate [skip ci]" || true
+          for i in 1 2 3; do git pull --rebase -q origin arena/8225a827-lc >/dev/null 2>&1; git push -q origin HEAD:arena/8225a827-lc && break || sleep 5; done
+          [ "$ALIGNED" = "yes" ] || echo "::error title=gate-a::LoginServer live session schema is '${DB:-unknown}', not lc_auth - the client gate will stop before any input"
+
       - name: Extract the real client on Linux and upload it for the Windows job
         run: |
           set +e
@@ -236,6 +279,7 @@ jobs:
           git commit -m "chore(diag): pinggy tunnel [skip ci]" || true
           for i in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
           ACKED=0
+          POSTED=0
           for i in $(seq 1 90); do
             { date; ss -tnp | grep -E ':4000|:4001|ESTAB'; ss -lntp | grep -E '4000|4001'; } >> /tmp/conn.log 2>&1
             if [ "$ACKED" = "0" ]; then
@@ -251,12 +295,44 @@ jobs:
                   echo "target_connect_failed=$FAILN"
                   echo "== proxy lines"
                   grep -aE "listening|accepted from|recv=|EOF|close recv_total|target_connect_failed" /tmp/proxy.log | tail -12
+                  echo "== loginserver since start (redacted, heartbeats hidden)"
+                  tail -400 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null | grep -av 'receivce player info' | tail -20 | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g"
                 } > /tmp/ack.txt
                 cp /tmp/ack.txt "diag/probe-ack-$GITHUB_RUN_ID.txt"
                 git add -f "diag/probe-ack-$GITHUB_RUN_ID.txt"
                 git commit -m "chore(diag): probe ack [skip ci]" || true
                 for j in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
                 ACKED=1
+              fi
+            fi
+            if [ "$POSTED" = "0" ]; then
+              git fetch -q origin 2>/dev/null
+              if git cat-file -e "origin/arena/8225a827-lc:diag/post-$GITHUB_RUN_ID.txt" 2>/dev/null; then
+                ACC2=$(grep -ac "accepted from" /tmp/proxy.log 2>/dev/null | head -1)
+                FAIL2=$(grep -ac "target_connect_failed" /tmp/proxy.log 2>/dev/null | head -1)
+                [ -z "$ACC2" ] && ACC2=0
+                [ -z "$FAIL2" ] && FAIL2=0
+                {
+                  echo "run=$GITHUB_RUN_ID"
+                  echo "endpoint=$ADDR"
+                  echo "baseline=$BASELINE"
+                  echo "accepted_now=$ACC2"
+                  echo "target_connect_failed_now=$FAIL2"
+                  echo "captured_at=$(date -u +%H:%M:%S)"
+                  echo "== every proxy line for this run (payload never printed)"
+                  grep -aE "listening|accepted from|recv=|EOF|close recv_total|target_connect_failed" /tmp/proxy.log | tail -40
+                  echo "== sockets 4000/4001 right now"
+                  ss -tnp 2>/dev/null | grep -E ':4000|:4001' | head -10
+                  echo "== loginserver (redacted, heartbeats hidden)"
+                  tail -600 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null | grep -av 'receivce player info' | tail -40 | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g"
+                  echo "== loginserver last raw timestamps"
+                  tail -3 "$P/ServerRelease/Login/LogFiles/LoginServer.log" 2>/dev/null | cut -c1-23
+                } > /tmp/post.txt
+                cp /tmp/post.txt "diag/post-ack-$GITHUB_RUN_ID.txt"
+                git add -f "diag/post-ack-$GITHUB_RUN_ID.txt"
+                git commit -m "chore(diag): post-click capture [skip ci]" || true
+                for j in 1 2 3; do git pull --rebase origin arena/8225a827-lc >/dev/null 2>&1; git push origin HEAD:arena/8225a827-lc && break || sleep 5; done
+                POSTED=1
               fi
             fi
             sleep 20

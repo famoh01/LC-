@@ -108,8 +108,23 @@ function Try-Step([string]$name, [string]$body, [int]$secs) {
   return $out
 }
 
-function Run-Netsh([string]$cmdline, [int]$secs) {
-  $j = Start-Job -ScriptBlock { param($c) (cmd /c ($c + " < nul 2>&1") | Out-String).Trim() } -ArgumentList $cmdline
+function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
+  $si = 'C:\nul_in.txt'
+  if (-not (Test-Path $si)) { Set-Content -Path $si -Value 'Y' -Encoding ascii }
+  $body = @'
+param($e,$c,$si)
+$o = ""
+try {
+  foreach ($f in @("C:\exe.out","C:\exe.err")) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
+  $p = Start-Process -FilePath $e -ArgumentList $c -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput "C:\exe.out" -RedirectStandardError "C:\exe.err"
+  if (-not $p.WaitForExit(40000)) { try { $p.Kill() } catch { }; $o = "KILLED " }
+  try { $o += "exit=" + $p.ExitCode } catch { $o += "exit=?" }
+  if (Test-Path "C:\exe.out") { $o += " " + ((Get-Content "C:\exe.out" -Raw) -replace "(`r)?`n", " ") }
+  if (Test-Path "C:\exe.err") { $o += " " + ((Get-Content "C:\exe.err" -Raw) -replace "(`r)?`n", " ") }
+} catch { $o = "error: " + $_.Exception.Message }
+$o
+'@
+  $j = Start-Job -ScriptBlock ([scriptblock]::Create($body)) -ArgumentList $exe, $cmdline, $si
   $deadline = (Get-Date).AddSeconds($secs)
   while ((Get-Date) -lt $deadline -and $j.State -eq 'Running') { Start-Sleep -Milliseconds 400 }
   $res = 'TIMEOUT'
@@ -117,7 +132,7 @@ function Run-Netsh([string]$cmdline, [int]$secs) {
     try { $res = ((Receive-Job $j -ErrorAction SilentlyContinue | Out-String).Trim()) } catch { $res = 'recv-error' }
   }
   Remove-Job $j -Force -ErrorAction SilentlyContinue
-  if ($res.Length -gt 400) { $res = $res.Substring(0, 400) }
+  if ($res.Length -gt 500) { $res = $res.Substring(0, 500) }
   return $res
 }
 
@@ -127,120 +142,131 @@ $hostName, $tcpPort = $addr -split ':'
 $serverIp = [System.Net.Dns]::GetHostAddresses($hostName)[0].IPAddressToString
 $pre += "tunnel $addr -> ${serverIp}:$tcpPort"
 Write-Host $pre[-1]
+$runId = "$env:GITHUB_RUN_ID"
+Note "gateB: tunnel=$addr resolved=${serverIp}:$tcpPort"
 
-# ---- sl.dta (unchanged encoding, same as before) ----
+function Gate-Fail([string]$why) {
+  "GATE_FAILED: $why" | Out-File report/preflight.txt -Append -Encoding utf8
+  Note "gate failed: $why"
+  Write-Host "::error title=gate::$why - no client start, no login click"
+  Stop-Transcript | Out-Null
+  exit 1
+}
+
+# ---- Gate A: the server job must prove LoginServer's own DB session is lc_auth ----
+$dbGate = $null
+for ($i = 0; $i -lt 60; $i++) {
+  git fetch -q origin 2>$null
+  $t = git show "origin/arena/8225a827-lc:diag/db-gate-$runId.txt" 2>$null
+  if ($t) { $dbGate = ($t -join "`n"); break }
+  Start-Sleep -Seconds 10
+}
+if (-not $dbGate) { Gate-Fail "no db-gate file for run $runId" }
+$dbGate | Out-File report/preflight.txt -Append -Encoding utf8
+Write-Host $dbGate
+if ($dbGate -notmatch 'aligned=yes') { Gate-Fail "LoginServer's live DB session is not lc_auth" }
+Note "gateA: db alignment proven"
+
+# ---- Gate B: allowlisted alias + port mapping for this run only; all-or-nothing ----
 $game0 = Get-ChildItem -Path . -Recurse -Filter 'Nksp.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $game0) { throw 'Nksp.exe not found in the downloaded client' }
+if (-not $game0) { Gate-Fail 'Nksp.exe not found in the downloaded client' }
 $bin = $game0.Directory.FullName
 $root = Split-Path $bin -Parent
-# ---- the client refuses any login-server IP outside a hard-coded filter (10.1.90.x is always allowed),
-# ---- so the runner takes 10.1.90.5 and relays it to the real tunnel endpoint (no protocol change)
 $aliasIp = '10.1.90.5'
-Note "alias: bound=$($aliasIp) tunnel=${serverIp}:$tcpPort"
+$aliasTarget = "${aliasIp}:$tcpPort"
 $nicName = 'Ethernet'
 try {
   $ni = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | Select-Object -First 1
   if ($ni) { $nicName = $ni.Name }
 } catch { }
-Note "alias: nic=$nicName"
-$nicQuoted = '"' + $nicName + '"'
-$aliasRes = Run-Netsh ("interface ipv4 add address " + $nicQuoted + " " + $aliasIp + " 255.255.255.255") 40
-Note "alias netsh add: $aliasRes"
-$aliasOk = $aliasRes -match 'Ok\.' -or $aliasOk
-if (-not $aliasOk) {
-  $aliasRes2 = Run-Netsh ("interface ipv4 add address `"Loopback Pseudo-Interface 1`" " + $aliasIp + " 255.255.255.255") 40
-  Note "alias netsh add loopback fallback: $aliasRes2"
-  $aliasOk = ($aliasRes2 -match 'Ok\.')
-}
-if ($aliasOk -and -not ($aliasRes -match '^exit=0')) { }
-if ($aliasOk) {
-  $ipc = Run-Netsh 'ipconfig' 25
-  if ($ipc -notmatch [regex]::Escape($aliasIp)) { Note "alias not visible in ipconfig"; $aliasOk = $false } else { Note "alias visible in ipconfig" }
-}
-Note "alias result ok=$aliasOk"
-$svc = 'skipped'
-try {
-  $sp = Start-Process -FilePath 'sc.exe' -ArgumentList 'start','iphlpsvc' -NoNewWindow -PassThru -RedirectStandardOutput C:\sc.out -RedirectStandardError C:\sc.err
-  if (-not $sp.WaitForExit(30000)) { try { $sp.Kill() } catch { }; $svc = 'TIMEOUT' } else { $svc = 'exit=' + $sp.ExitCode }
-} catch { $svc = 'error: ' + $_.Exception.Message }
-Note "iphlpsvc: $svc"
-$ppd = Run-Netsh ("interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort") 30
-Note "portproxy delete: $ppd"
-$ppa = Run-Netsh ("interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort") 30
-Note "portproxy add: $ppa"
-$pp = (Run-Netsh ("interface portproxy show v4tov4") 30)
-Note "portproxy show: $pp"
-"ip alias $aliasIp ok=$aliasOk ; portproxy:" | Out-File report/preflight.txt -Append -Encoding utf8
+Note "gateB: nic=$nicName alias=$aliasIp target=$aliasTarget"
+
+$addrsBefore = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
+$addrsBefore | Out-File report/preflight.txt -Append -Encoding utf8
+Note "gateB: addrs before -> $addrsBefore"
+if ($addrsBefore -match [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp is already assigned on this runner" }
+
+$routeBefore = Run-Exe 'route.exe' 'print -4' 60
+$defBefore = ((($routeBefore -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0' } | ForEach-Object { $_.Trim() }) -join ' ; ')
+"default route before: $defBefore" | Out-File report/preflight.txt -Append -Encoding utf8
+Note "gateB: default route before -> $defBefore"
+
+$aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 90
+"alias add: $aliasRes" | Out-File report/preflight.txt -Append -Encoding utf8
+Note "gateB: alias add -> $aliasRes"
+if ($aliasRes -notmatch 'exit=0') { Gate-Fail "could not add $aliasIp/32 to $nicName" }
+
+$addrsAfter = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
+$addrsAfter | Out-File report/preflight.txt -Append -Encoding utf8
+Note "gateB: addrs after -> $addrsAfter"
+if ($addrsAfter -notmatch [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp not visible after add" }
+
+$routeAfter = Run-Exe 'route.exe' 'print -4' 60
+$defAfter = ((($routeAfter -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0' } | ForEach-Object { $_.Trim() }) -join ' ; ')
+"default route after: $defAfter" | Out-File report/preflight.txt -Append -Encoding utf8
+Note "gateB: default route after -> $defAfter"
+if ($defAfter -ne $defBefore) { Gate-Fail 'the default route changed while adding the alias' }
+
+$svc = Run-Exe 'sc.exe' 'start iphlpsvc' 60
+Note "gateB: iphlpsvc -> $svc"
+$ppd = Run-Exe 'netsh.exe' ("interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort") 45
+Note "gateB: portproxy delete -> $ppd"
+$ppa = Run-Exe 'netsh.exe' ("interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort") 45
+Note "gateB: portproxy add -> $ppa"
+$pp = Run-Exe 'netsh.exe' 'interface portproxy show v4tov4' 45
+Note "gateB: portproxy show -> $pp"
 $pp | Out-File report/preflight.txt -Append -Encoding utf8
-Write-Host "ip alias $aliasIp ok=$aliasOk"
-Write-Host $pp
-$dtaHost = $serverIp
-if ($aliasOk) { $dtaHost = $aliasIp }
-$line = [System.Text.Encoding]::ASCII.GetBytes("test $dtaHost $tcpPort 1000 0")
+if ($pp -notmatch [regex]::Escape($aliasIp)) { Gate-Fail "no portproxy listener on $aliasIp" }
+if ($pp -notmatch [regex]::Escape($serverIp)) { Gate-Fail 'portproxy does not point at the current tunnel IP' }
+if ((($pp -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0\s' })) { Gate-Fail 'a wildcard portproxy listener exists' }
+Note "gateB: mapping ok ${aliasIp}:$tcpPort -> ${serverIp}:$tcpPort"
+
+# ---- every server-list file the client can read must point at the alias, this run's port ----
+$line = [System.Text.Encoding]::ASCII.GetBytes("test $aliasIp $tcpPort 1000 0")
 $dta = New-Object System.Collections.Generic.List[byte]
 foreach ($i in 1..6) { $dta.Add(0) }
 $dta.AddRange([BitConverter]::GetBytes([int]0)); $dta.Add(0)
 $dta.AddRange([BitConverter]::GetBytes([int]1)); $dta.AddRange([BitConverter]::GetBytes([int]($line.Length + 1)))
 $key = 0
 foreach ($b in $line) { $v = ($b + $key) -band 0xFF; $dta.Add([byte]$v); $key = $v }
-# the client picks its server file by brand/region: sl.dta, sl_Euro.dta (gamigo) or sl2.dta (region 1),
-# and sl_d.dta selects the region, so every one of them gets the same content here
-$preInv = @(Get-ChildItem $root -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
-$preInv2 = @(Get-ChildItem $bin -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
-$pre += "dta before (root): " + ($preInv -join ' ')
-$pre += "dta before (bin ): " + ($preInv2 -join ' ')
-Write-Host ("dta before (root): " + ($preInv -join ' '))
-Write-Host ("dta before (bin ): " + ($preInv2 -join ' '))
 $names = @('sl.dta', 'sl_Euro.dta', 'sl2.dta')
 foreach ($t in @($root, $bin)) {
   foreach ($n in $names) { [System.IO.File]::WriteAllBytes((Join-Path $t $n), $dta.ToArray()) }
   [System.IO.File]::WriteAllText((Join-Path $t 'sl_d.dta'), "0")
 }
-$pre += "client root = $root"
-$pre += "sl.dta + sl_Euro.dta + sl2.dta written to root and bin, sl_d.dta pinned to region 0"
-$inv = @(Get-ChildItem $root -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
-$inv2 = @(Get-ChildItem $bin -File -Filter '*.dta' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + '=' + $_.Length + 'B' })
-$pre += "dta in root: " + ($inv -join ' ')
-$pre += "dta in bin : " + ($inv2 -join ' ')
-Write-Host ("dta in root: " + ($inv -join ' '))
-Write-Host ("dta in bin : " + ($inv2 -join ' '))
-
-# ---- decode the target back out of sl.dta (host/port only, nothing else) ----
-$sb = [System.IO.File]::ReadAllBytes((Join-Path $root 'sl.dta'))
-$dlen = [BitConverter]::ToInt32($sb, 15)
-$key = 0; $txt = ''
-for ($i = 19; $i -lt (19 + $dlen - 1); $i++) {
-  $v = ($sb[$i] - $key) -band 0xFF
-  $key = $sb[$i]
-  $txt += [char]$v
+$dtaOk = 0; $dtaBad = @()
+foreach ($t in @($root, $bin)) {
+  foreach ($n in $names) {
+    $p2 = Join-Path $t $n
+    if (-not (Test-Path $p2)) { $dtaBad += "$t `$n missing"; continue }
+    $sb = [System.IO.File]::ReadAllBytes($p2)
+    $dlen = [BitConverter]::ToInt32($sb, 15)
+    $k2 = 0; $txt = ''
+    for ($i = 19; $i -lt (19 + $dlen - 1); $i++) { $v = ($sb[$i] - $k2) -band 0xFF; $k2 = $sb[$i]; $txt += [char]$v }
+    $parts = $txt.Trim() -split '\s+'
+    $tg = "$($parts[1]):$($parts[2])"
+    "dta $t\$n -> $tg" | Out-File report/preflight.txt -Append -Encoding utf8
+    if ($tg -eq $aliasTarget) { $dtaOk++ } else { $dtaBad += "$t $n=$tg" }
+  }
 }
-$parts = $txt.Trim() -split '\s+'
-$dtaTarget = "$($parts[1]):$($parts[2])"
-$dtaExpect = "$dtaHost`:$tcpPort"
-"sl.dta target = $dtaTarget (fields: $($parts.Count))" | Out-File report/preflight.txt -Append -Encoding utf8
-Write-Host "sl.dta target = $dtaTarget"
-"endpoint $hostName`:$tcpPort resolves to $serverIp`:$tcpPort ; sl.dta points at $dtaExpect (client IP filter)" | Out-File report/preflight.txt -Append -Encoding utf8
-if ($dtaTarget -ne $dtaExpect) {
-  "sl.dta target does not match the current endpoint" | Out-File report/preflight.txt -Append -Encoding utf8
-  echo "::error title=endpoint::sl.dta target mismatch; no login attempt"
-  Stop-Transcript | Out-Null
-  exit 1
-}
+Note "gateB: dta verified $dtaOk/6 -> $aliasTarget"
+if ($dtaOk -ne 6) { Gate-Fail ("server list files do not all point at " + $aliasTarget + " (" + ($dtaBad -join '; ') + ")") }
+$dtaExpect = $aliasTarget
 
-# ---- tunnel health probe: one TCP connect, no application data ----
+# ---- health probe: one TCP connect to the allowlisted alias, zero application bytes ----
+$probeOk = $false
 try {
   $pc = New-Object System.Net.Sockets.TcpClient
-  $iar = $pc.BeginConnect($serverIp, [int]$tcpPort, $null, $null)
+  $iar = $pc.BeginConnect($aliasIp, [int]$tcpPort, $null, $null)
   $okc = $iar.AsyncWaitHandle.WaitOne(10000)
-  if ($okc) { $pc.EndConnect($iar) }
+  if ($okc) { $pc.EndConnect($iar); $probeOk = $true }
   Start-Sleep -Milliseconds 500
   $pc.Close()
-  "probe connect ok=$okc to ${serverIp}:$tcpPort (no data sent)" | Out-File report/preflight.txt -Append -Encoding utf8
-  Write-Host "probe connect ok=$okc (no data sent)"
-} catch {
-  "probe connect failed: $($_.Exception.Message)" | Out-File report/preflight.txt -Append -Encoding utf8
-  Write-Host "probe connect failed"
-}
+} catch { $probeOk = $false }
+"probe connect ok=$probeOk to $aliasTarget (0 application bytes sent)" | Out-File report/preflight.txt -Append -Encoding utf8
+Write-Host "probe connect ok=$probeOk to $aliasTarget"
+Note "gateB: probe to $aliasTarget ok=$probeOk"
+if (-not $probeOk) { Gate-Fail "probe to $aliasTarget did not connect" }
 
 # ---- ask the server job to confirm the probe reached the proxy ----
 $runId = "$env:GITHUB_RUN_ID"
@@ -431,37 +457,76 @@ function BrightCount([int]$bx, [int]$by, [int]$bw, [int]$bh) {
   return $n
 }
 
-# ---- input (same verified sequence), and prove the text landed before clicking login ----
+# ---- capture the empty fields, then type once and prove both fields changed ----
+function CaptureBand([int]$bx, [int]$by, [int]$bw, [int]$bh) {
+  $vals = New-Object System.Collections.Generic.List[string]
+  try {
+    $bb = New-Object System.Drawing.Bitmap($bw, $bh)
+    $bg = [System.Drawing.Graphics]::FromImage($bb)
+    $bg.CopyFromScreen($bx, $by, 0, 0, $bb.Size)
+    for ($yy = 0; $yy -lt $bh; $yy += 2) {
+      for ($xx = 0; $xx -lt $bw; $xx += 2) {
+        $pp = $bb.GetPixel($xx, $yy)
+        [void]$vals.Add("$($pp.R),$($pp.G),$($pp.B)")
+      }
+    }
+    $bb.Dispose(); $bg.Dispose()
+  } catch { }
+  return $vals.ToArray()
+}
+function DiffCount($a, $b) {
+  $n = 0
+  $m = [Math]::Min($a.Count, $b.Count)
+  for ($i = 0; $i -lt $m; $i++) { if ($a[$i] -ne $b[$i]) { $n++ } }
+  return $n
+}
+
 Shot 'ready' $capLeft $capTop $capW $capH
-$typed = $false
-$accBandN = 0; $pwBandN = 0
-for ($att = 1; $att -le 3; $att++) {
-  [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 700
-  [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
+$accX = $acc[0] - 45; $accY = $acc[1] - 14
+$pwX = $acc[0] - 45; $pwY = $acc[1] + 34
+$accEmpty = CaptureBand $accX $accY 90 28
+$pwEmpty = CaptureBand $pwX $pwY 90 28
+$fg0 = [WinEnum]::GetForegroundWindow().ToInt64()
+Note "ui: baseline captured bands=($($accEmpty.Count)/$($pwEmpty.Count)) foreground=$fg0 client=$($pick.H)"
+if ($fg0 -ne $pick.H) { Gate-Fail 'the client window did not hold the foreground before typing' }
+
+$typedOk = $false
+$accDiff = 0; $pwDiff = 0
+for ($att = 1; $att -le 2; $att++) {
+  [WinInput]::Click(($acc[0] - 20), $acc[1])
+  Start-Sleep -Milliseconds 800
+  $fgNow = [WinEnum]::GetForegroundWindow().ToInt64()
+  Note "ui: attempt $att clicked id field foreground=$fgNow"
+  if ($fgNow -ne $pick.H) { Gate-Fail 'focus moved away from the client right after clicking the ID field' }
+  [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep -Milliseconds 250
+  [System.Windows.Forms.SendKeys]::SendWait('test'); Start-Sleep -Milliseconds 700
+  $accDiff = DiffCount $accEmpty (CaptureBand $accX $accY 90 28)
+  Note "ui: attempt $att id_field_changed_pixels=$accDiff"
+  if ($accDiff -lt 25) {
+    "typing attempt $att: the ID field did not change (diff=$accDiff)" | Out-File report/preflight.txt -Append -Encoding utf8
+    Start-Sleep -Milliseconds 600
+    continue
+  }
+  [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 500
+  [System.Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep -Milliseconds 250
+  [System.Windows.Forms.SendKeys]::SendWait('1234'); Start-Sleep -Milliseconds 700
+  $pwDiff = DiffCount $pwEmpty (CaptureBand $pwX $pwY 90 28)
+  Note "ui: attempt $att password_field_changed_pixels=$pwDiff"
+  if ($accDiff -ge 25 -and $pwDiff -ge 25) { $typedOk = $true; break }
   Start-Sleep -Milliseconds 500
-  [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 300
-  [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('1234')
-  Start-Sleep -Milliseconds 700
-  $accBandN = BrightCount ($acc[0] - 70) ($acc[1] - 12) 140 26
-  $pwBandN = BrightCount ($acc[0] - 70) ($acc[1] + 36) 140 26
-  Write-Host "typing attempt $att : account_bright=$accBandN password_bright=$pwBandN"
-  if ($accBandN -ge 5 -and $pwBandN -ge 5) { $typed = $true; break }
-  Start-Sleep -Milliseconds 400
 }
-"typing attempt result: typed=$typed account_bright=$accBandN password_bright=$pwBandN" | Out-File report/preflight.txt -Append -Encoding utf8
-if (-not $typed) {
-  "the login fields are still empty - refusing to click login" | Out-File report/preflight.txt -Append -Encoding utf8
+"typing verification: id_changed_pixels=$accDiff password_changed_pixels=$pwDiff typed=$typedOk" | Out-File report/preflight.txt -Append -Encoding utf8
+Note "ui: typed=$typedOk id_changed=$accDiff pw_changed=$pwDiff"
+if (-not $typedOk) {
   Shot 'type_pw_tab' $capLeft $capTop $capW $capH
-  echo "::error title=preflight::login fields empty; no login click"
-  Stop-Transcript | Out-Null
-  exit 1
+  Gate-Fail 'the ID or password field stayed empty - UI automation failure, no login click'
 }
+$fgTyped = [WinEnum]::GetForegroundWindow().ToInt64()
+"after typing: foreground=$fgTyped client=$($pick.H)" | Out-File report/preflight.txt -Append -Encoding utf8
+if ($fgTyped -ne $pick.H) { Gate-Fail 'the client lost focus after typing' }
 Shot 'type_pw_tab' $capLeft $capTop $capW $capH
 if (-not (Test-Path (Join-Path (Get-Location) 'report/type_pw_tab.jpg'))) {
-  "screenshot before login FAILED - not clicking login" | Out-File report/preflight.txt -Append -Encoding utf8
-  echo "::error title=preflight::no screenshot before login; input stopped"
-  Stop-Transcript | Out-Null
-  exit 1
+  Gate-Fail 'the pre-click screenshot is missing, refusing to click login'
 }
 
 # ---- click point measured from a real 806x629 login frame (button centre x=0.437 y=0.932) ----
@@ -482,20 +547,6 @@ foreach ($fp in @(@(0.437, 0.932), @(0.400, 0.925), @(0.470, 0.925))) {
 }
 "login click point=$($btn -join ',') pixel_samples=$($pxs -join ' ')" | Out-File report/preflight.txt -Append -Encoding utf8
 Write-Host "login click point=$($btn -join ',') pixel_samples=$($pxs -join ' ')"
-
-# ---- probe through the alias first: proves the local relay really reaches the real proxy ----
-$probeC = 'skip'
-if ($aliasOk) {
-  try {
-    $pcc = New-Object System.Net.Sockets.TcpClient
-    $icc = $pcc.BeginConnect($aliasIp, [int]$tcpPort, $null, $null)
-    if ($icc.AsyncWaitHandle.WaitOne(8000)) { $pcc.EndConnect($icc); $probeC = 'ok' }
-    Start-Sleep -Milliseconds 300
-    $pcc.Close()
-  } catch { $probeC = 'error' }
-}
-"probe C (alias ${aliasIp}:$tcpPort -> tunnel) = $probeC" | Out-File report/preflight.txt -Append -Encoding utf8
-Write-Host "probe C (alias) = $probeC"
 
 # ---- watch the client's sockets closely while the click lands ----
 if (Test-Path C:\sockwatch.txt) { Remove-Item C:\sockwatch.txt -Force }
@@ -562,4 +613,30 @@ try {
 } catch { $probeB = 'error' }
 "probe B (post-click) to ${serverIp}:$tcpPort = $probeB" | Out-File report/preflight.txt -Append -Encoding utf8
 Write-Host "probe B (post-click) = $probeB"
+
+# ---- ask the server job to snapshot proxy accounting + LoginServer log right now ----
+"post run=$runId ts=$(Get-Date -Format o)" | Out-File "diag/post-$runId.txt" -Encoding ascii
+try { git add -f "diag/post-$runId.txt" 2>&1 | Out-Null } catch { }
+try { git commit -q -m "chore(diag): post-click [skip ci]" 2>&1 | Out-Null } catch { }
+for ($pp2 = 1; $pp2 -le 3; $pp2++) {
+  try { git pull --rebase -q origin arena/8225a827-lc 2>&1 | Out-Null } catch { }
+  git push -q origin HEAD:arena/8225a827-lc 2>&1 | Out-Null
+  if ($LASTEXITCODE -eq 0) { break }
+  Start-Sleep -Seconds 3
+}
+Note "post marker pushed (exit=$LASTEXITCODE)"
+$postAck = $null
+for ($i = 0; $i -lt 18; $i++) {
+  Start-Sleep -Seconds 10
+  git fetch -q origin 2>$null
+  $t2 = git show "origin/arena/8225a827-lc:diag/post-ack-$runId.txt" 2>$null
+  if ($t2) { $postAck = ($t2 -join "`n"); break }
+}
+if ($postAck) {
+  $postAck | Out-File report/preflight.txt -Append -Encoding utf8
+  Write-Host $postAck
+} else {
+  "POST_CAPTURE=missing (no post-ack from the server job within 180s)" | Out-File report/preflight.txt -Append -Encoding utf8
+  Write-Host "post capture missing"
+}
 Stop-Transcript | Out-Null
