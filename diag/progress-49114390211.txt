@@ -6,3 +6,5 @@ operable program or batch file.
 operable program or batch file.
 13:25:28 alias result ok=False
 13:25:30 iphlpsvc: exit=1056
+13:25:32 portproxy delete: 'interface' is not recognized as an internal or external command,
+operable program or batch file.
