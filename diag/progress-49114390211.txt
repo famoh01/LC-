@@ -5,3 +5,4 @@ operable program or batch file.
 13:25:27 alias netsh add loopback fallback: 'interface' is not recognized as an internal or external command,
 operable program or batch file.
 13:25:28 alias result ok=False
+13:25:30 iphlpsvc: exit=1056
