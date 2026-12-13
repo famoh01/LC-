@@ -7,3 +7,4 @@
 16:53:13 gateB: alias add -> exit=0
 16:53:15 gateB: alias visible=True after 1 checks
 16:53:17 gateB: addrs after -> exit=0  Configuration for interface "Loopback Pseudo-Interface 1"     DHCP enabled:                         Yes     IP Address:                           10.1.90.5     Subnet Prefix:                        10.1.90.5/32 (mask 255.255.255.255)     IP Address:                           127.0.0.1     Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)     InterfaceMetric:                      75
+16:53:19 gateB: default route after -> 0.0.0.0 0.0.0.0 10.1.0.1 10.1.0.58 5
