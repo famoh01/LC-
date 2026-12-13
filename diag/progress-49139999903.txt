@@ -17,3 +17,4 @@
 17:30:49 gateB: dta verified 6/6 -> 10.1.90.5:33909
 17:30:51 gateB: probe to 10.1.90.5:33909 ok=True
 17:31:23 ui: foreground before typing=393374 client=393374 id_c=555,475 pw_c=555,517
+17:31:26 ui: id band after focus, before typing=0
