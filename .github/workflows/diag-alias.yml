@@ -1,0 +1,72 @@
+name: diag-alias
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/8225a827-lc
+      - name: v1 Start-Process with redirects and a deadline
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $log = "report-v1.txt"
+          "start $(Get-Date -Format o)" | Out-File $log -Encoding utf8
+          Set-Content -Path C:\nul_in.txt -Value "Y`nY`nY" -Encoding ascii
+          $t0 = Get-Date
+          try {
+            $p = Start-Process -FilePath 'netsh.exe' -ArgumentList 'interface ipv4 show interfaces' -NoNewWindow -PassThru -RedirectStandardInput C:\nul_in.txt -RedirectStandardOutput C:\v1.out -RedirectStandardError C:\v1.err
+            "launched after $([int]((Get-Date)-$t0).TotalMilliseconds) ms pid=$($p.Id)" | Out-File $log -Append -Encoding utf8
+            $deadline = (Get-Date).AddSeconds(20)
+            while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+            "hasExited=$($p.HasExited) after $([int]((Get-Date)-$t0).TotalSeconds) s" | Out-File $log -Append -Encoding utf8
+            if (-not $p.HasExited) { try { $p.Kill() } catch { } }
+            if (Test-Path C:\v1.out) { "out: " + ((Get-Content C:\v1.out -Raw) -replace "(`r)?`n",' ').Substring(0, [Math]::Min(200, (Get-Content C:\v1.out -Raw).Length)) | Out-File $log -Append -Encoding utf8 }
+          } catch { "error: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8 }
+      - name: v2 direct call netsh add address
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $log = "report-v2.txt"
+          "start $(Get-Date -Format o)" | Out-File $log -Encoding utf8
+          $t0 = Get-Date
+          try {
+            $out = (netsh.exe interface ipv4 add address "Ethernet" 10.1.90.5 255.255.255.255 2>&1 | Out-String)
+            "returned in $([int]((Get-Date)-$t0).TotalSeconds) s : $($out.Trim())" | Out-File $log -Append -Encoding utf8
+          } catch { "error: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8 }
+          (netsh.exe interface ipv4 show addresses "Ethernet" 2>&1 | Out-String) | Out-File $log -Append -Encoding utf8
+      - name: v3 cmd start /wait variant
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $log = "report-v3.txt"
+          "start $(Get-Date -Format o)" | Out-File $log -Encoding utf8
+          $t0 = Get-Date
+          try {
+            $p = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c netsh interface ipv4 show addresses "Ethernet" < nul' -PassThru -WindowStyle Hidden -RedirectStandardOutput C:\v3.out
+            $deadline = (Get-Date).AddSeconds(20)
+            while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+            "exit=$($p.HasExited) in $([int]((Get-Date)-$t0).TotalSeconds) s" | Out-File $log -Append -Encoding utf8
+            if (-not $p.HasExited) { try { $p.Kill() } catch { } }
+            if (Test-Path C:\v3.out) { "out: " + ((Get-Content C:\v3.out -Raw) -replace "(`r)?`n",' ') | Out-File $log -Append -Encoding utf8 }
+          } catch { "error: $($_.Exception.Message)" | Out-File $log -Append -Encoding utf8 }
+      - name: publish the three reports
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          New-Item -ItemType Directory -Force diag | Out-Null
+          foreach ($f in @('report-v1.txt','report-v2.txt','report-v3.txt')) { if (Test-Path $f) { Copy-Item $f "diag/diag-$($env:GITHUB_RUN_ID)-$f" -Force } }
+          Get-ChildItem diag -Filter "diag-$($env:GITHUB_RUN_ID)-*" | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_.FullName | Write-Host }
+          git add -f diag
+          git commit -q -m "chore(diag): alias probe [skip ci]"
+          for ($i = 0; $i -lt 3; $i++) { git pull --rebase -q origin arena/8225a827-lc 2>$null; git push -q origin HEAD:arena/8225a827-lc; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 5 }
