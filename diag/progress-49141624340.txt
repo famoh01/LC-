@@ -21,3 +21,4 @@
 17:47:09 ui: id band after typing=7 (focused empty was 0)
 17:47:16 ui: pw band after focus, before typing=0
 17:47:23 ui: pw band after typing=0 (focused empty was 0)
+17:47:31 gate failed: the password field stayed empty after typing (0 -> 0) - no login click
