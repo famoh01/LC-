@@ -7,55 +7,50 @@ permissions:
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           ref: arena/8225a827-lc
-      - name: bounded alias test
+      - name: fire and forget alias probes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
           $log = "diag/diag-$($env:GITHUB_RUN_ID)-alias.txt"
           New-Item -ItemType Directory -Force diag | Out-Null
-          Set-Content -Path $log -Value "start $([datetime]::UtcNow.ToString('HH:mm:ss'))" -Encoding utf8
-          function Stage([string]$m) {
-            $line = "$([datetime]::UtcNow.ToString('HH:mm:ss')) $m"
-            Write-Host $line
-            Add-Content -Path $log -Value $line -Encoding utf8
+          function Stage([string]$m) { $l = "$([datetime]::UtcNow.ToString('HH:mm:ss')) $m"; Write-Host $l; Add-Content -Path $log -Value $l -Encoding utf8 }
+          Stage "start"
+          $nic = 'Ethernet'
+          $ni = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | Select-Object -First 1
+          if ($ni) { $nic = $ni.Name }
+          Stage "nic=$nic"
+          Set-Content -Path C:\e_in.txt -Value '' -Encoding ascii
+          if (Test-Path C:\e.out) { Remove-Item C:\e.out -Force }
+          if (Test-Path C:\e.err) { Remove-Item C:\e.err -Force }
+          $p1 = Start-Process -FilePath 'netsh.exe' -ArgumentList ("interface ipv4 add address `"$nic`" 10.1.90.5 255.255.255.255") -NoNewWindow -PassThru -RedirectStandardInput C:\e_in.txt -RedirectStandardOutput C:\e.out -RedirectStandardError C:\e.err
+          Stage "netsh launched pid=$($p1.Id) with empty stdin"
+          Start-Sleep -Seconds 20
+          Stage "after 20s hasExited=$($p1.HasExited)"
+          if (Test-Path C:\e.out) { Stage ("out: " + ((Get-Content C:\e.out) -join ' | ')) }
+          if (Test-Path C:\e.err) { Stage ("err: " + ((Get-Content C:\e.err) -join ' | ')) }
+          $sa = netsh.exe interface ipv4 show addresses $nic 2>&1 | Out-String
+          Stage ("show: " + (($sa -split "(`r)?`n") -join ' | '))
+          Stage ("visible=" + ($sa -match '10\.1\.90\.5'))
+          if (-not ($sa -match '10\.1\.90\.5')) {
+            $cmd = "New-NetIPAddress -IPAddress 10.1.90.5 -PrefixLength 32 -InterfaceAlias `"$nic`" -ErrorAction Stop *> C:\cim.out"
+            $p2 = Start-Process -FilePath 'pwsh.exe' -ArgumentList "-NoProfile -Command $cmd" -NoNewWindow -PassThru
+            Stage "cim launched pid=$($p2.Id)"
+            Start-Sleep -Seconds 25
+            Stage "cim after 25s hasExited=$($p2.HasExited)"
+            if (Test-Path C:\cim.out) { Stage ("cim: " + ((Get-Content C:\cim.out) -join ' | ')) }
+            $sa2 = netsh.exe interface ipv4 show addresses $nic 2>&1 | Out-String
+            Stage ("show2: " + (($sa2 -split "(`r)?`n") -join ' | '))
+            Stage ("visible2=" + ($sa2 -match '10\.1\.90\.5'))
           }
-          try {
-            $nic = 'Ethernet'
-            $ni = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback' } | Select-Object -First 1
-            if ($ni) { $nic = $ni.Name }
-            Stage "nic=$nic"
-            $si = 'C:\b_in.txt'
-            Set-Content -Path $si -Value ((1..20 | ForEach-Object { 'Yes' }) -join "`r`n") -Encoding ascii
-            Stage ("stdin-lines=" + ((Get-Content $si).Count))
-            $cases = @(
-              @{ n='show1'; e='netsh.exe'; a=("interface ipv4 show addresses `"$nic`""); t=45 },
-              @{ n='add';   e='netsh.exe'; a=("interface ipv4 add address `"$nic`" 10.1.90.5 255.255.255.255"); t=75 },
-              @{ n='show2'; e='netsh.exe'; a=("interface ipv4 show addresses `"$nic`""); t=45 },
-              @{ n='route'; e='route.exe';  a='print -4'; t=45 }
-            )
-            foreach ($c in $cases) {
-              $o = "C:\o_$($c.n).out"; $e2 = "C:\o_$($c.n).err"
-              if (Test-Path $o) { Remove-Item $o -Force -ErrorAction SilentlyContinue }
-              if (Test-Path $e2) { Remove-Item $e2 -Force -ErrorAction SilentlyContinue }
-              $p = $null
-              try { $p = Start-Process -FilePath $c.e -ArgumentList $c.a -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput $o -RedirectStandardError $e2 } catch { Stage "$($c.n): launch-error $($_.Exception.Message)"; continue }
-              $deadline = (Get-Date).AddSeconds($c.t)
-              while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
-              if (-not $p.HasExited) { try { & taskkill.exe /f /t /pid $p.Id 2>&1 | Out-Null } catch { }; Stage "$($c.n): TIMEOUT after $($c.t)s pid=$($p.Id)" }
-              else { Stage "$($c.n): exit=$($p.ExitCode)" }
-              if (Test-Path $o) { $t = ((Get-Content $o) -join ' '); Stage ("$($c.n) out: " + $t) }
-              if (Test-Path $e2) { $t2 = ((Get-Content $e2) -join ' '); Stage ("$($c.n) err: " + $t2) }
-            }
-            Stage 'done'
-          } catch { Stage "fatal: $($_.Exception.Message)" }
+          Stage 'done'
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           git add -f diag
-          git commit -q -m "chore(diag): alias stage [skip ci]"
-          for ($i = 0; $i -lt 3; $i++) { git pull --rebase -q origin arena/8225a827-lc 2>$null; git push -q origin HEAD:arena/8225a827-lc 2>$null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 4 }
+          git commit -q -m "chore(diag): alias probe [skip ci]"
+          for ($i = 0; $i -lt 4; $i++) { git pull --rebase -q origin arena/8225a827-lc 2>$null; git push -q origin HEAD:arena/8225a827-lc 2>$null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds 4 }
           exit 0
