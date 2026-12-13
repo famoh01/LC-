@@ -1,0 +1,26 @@
+run=49136013128
+endpoint=qwpur-172-174-127-5.run.pinggy-free.link:33913
+baseline=1
+accepted_now=3
+target_connect_failed_now=0
+captured_at=16:56:25
+== every proxy line for this run (payload never printed)
+[16:51:07] listening 4000 -> 4001 raw_dir=/tmp/raw
+[16:51:16] conn=1 accepted from 127.0.0.1:60874
+[16:51:17] conn=1 C->S EOF recv_total=0 sent_total=0
+[16:51:17] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
+[16:51:17] conn=1 S->C EOF recv_total=0 sent_total=0
+[16:51:17] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
+[16:53:36] conn=2 accepted from 127.0.0.1:36610
+[16:53:36] conn=2 C->S EOF recv_total=0 sent_total=0
+[16:53:36] conn=2 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-C2S.bin
+[16:53:36] conn=2 S->C EOF recv_total=0 sent_total=0
+[16:53:36] conn=2 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-S2C.bin
+[16:56:07] conn=3 accepted from 127.0.0.1:38890
+[16:56:07] conn=3 C->S EOF recv_total=0 sent_total=0
+[16:56:07] conn=3 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn003-C2S.bin
+[16:56:07] conn=3 S->C EOF recv_total=0 sent_total=0
+[16:56:07] conn=3 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn003-S2C.bin
+== sockets 4000/4001 right now
+== loginserver (redacted, heartbeats hidden)
+== loginserver last raw timestamps
