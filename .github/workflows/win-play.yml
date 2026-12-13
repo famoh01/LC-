@@ -664,14 +664,49 @@ jobs:
           $capW = $capRight - $capLeft; $capH = $capBottom - $capTop
           "capture box=$capLeft,$capTop,${capW}x${capH}" | Out-File report/preflight.txt -Append -Encoding utf8
 
-          # ---- input (same verified sequence), screenshot must show masked password ----
+          # ---- count bright pixels in a screen band (used to prove the fields really hold text) ----
+          function BrightCount([int]$bx, [int]$by, [int]$bw, [int]$bh) {
+            $n = 0
+            try {
+              $bb = New-Object System.Drawing.Bitmap($bw, $bh)
+              $bg = [System.Drawing.Graphics]::FromImage($bb)
+              $bg.CopyFromScreen($bx, $by, 0, 0, $bb.Size)
+              for ($yy = 0; $yy -lt $bh; $yy += 2) {
+                for ($xx = 0; $xx -lt $bw; $xx += 2) {
+                  $pp = $bb.GetPixel($xx, $yy)
+                  if ($pp.R -gt 150 -and $pp.G -gt 150 -and $pp.B -gt 150) { $n++ }
+                }
+              }
+              $bb.Dispose(); $bg.Dispose()
+            } catch { $n = -1 }
+            return $n
+          }
+
+          # ---- input (same verified sequence), and prove the text landed before clicking login ----
           Shot 'ready' $capLeft $capTop $capW $capH
-          [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 600
-          [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
-          Start-Sleep -Milliseconds 500
-          [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 300
-          [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('1234')
-          Start-Sleep -Milliseconds 600
+          $typed = $false
+          $accBandN = 0; $pwBandN = 0
+          for ($att = 1; $att -le 3; $att++) {
+            [WinInput]::Click($acc[0], $acc[1]); Start-Sleep -Milliseconds 700
+            [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('test')
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait('{TAB}'); Start-Sleep -Milliseconds 300
+            [System.Windows.Forms.SendKeys]::SendWait('^a'); [System.Windows.Forms.SendKeys]::SendWait('1234')
+            Start-Sleep -Milliseconds 700
+            $accBandN = BrightCount ($acc[0] - 70) ($acc[1] - 12) 140 26
+            $pwBandN = BrightCount ($acc[0] - 70) ($acc[1] + 36) 140 26
+            Write-Host "typing attempt $att : account_bright=$accBandN password_bright=$pwBandN"
+            if ($accBandN -ge 5 -and $pwBandN -ge 5) { $typed = $true; break }
+            Start-Sleep -Milliseconds 400
+          }
+          "typing attempt result: typed=$typed account_bright=$accBandN password_bright=$pwBandN" | Out-File report/preflight.txt -Append -Encoding utf8
+          if (-not $typed) {
+            "the login fields are still empty - refusing to click login" | Out-File report/preflight.txt -Append -Encoding utf8
+            Shot 'type_pw_tab' $capLeft $capTop $capW $capH
+            echo "::error title=preflight::login fields empty; no login click"
+            Stop-Transcript | Out-Null
+            exit 1
+          }
           Shot 'type_pw_tab' $capLeft $capTop $capW $capH
           if (-not (Test-Path (Join-Path (Get-Location) 'report/type_pw_tab.jpg'))) {
             "screenshot before login FAILED - not clicking login" | Out-File report/preflight.txt -Append -Encoding utf8
@@ -707,6 +742,7 @@ jobs:
             $conns = @(Get-NetTCPConnection -OwningProcess $pickProc.Id -ErrorAction SilentlyContinue)
             Write-Host "  sample $($i): $($conns.Count) socket(s) for pid $($pickProc.Id)"
             foreach ($c in $conns) { Write-Host "  TCP $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) $($c.State)" }
+            if ($i -eq 3) { Shot 'after_login_15s' $capLeft $capTop $capW $capH }
           }
           Shot 'after_login' $capLeft $capTop $capW $capH
           Stop-Transcript | Out-Null
