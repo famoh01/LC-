@@ -20,3 +20,4 @@
 16:54:04 ui: attempt 1 clicked id field foreground=1310784
 16:54:14 ui: attempt 1 id_field_changed_pixels=597
 16:54:21 ui: attempt 1 password_field_changed_pixels=593
+16:54:28 ui: typed=True id_changed=597 pw_changed=593
