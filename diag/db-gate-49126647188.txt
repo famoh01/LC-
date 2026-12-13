@@ -1,0 +1,38 @@
+run=49126647188
+login_pid=3786 db_session_port=41982 method=port-join
+schema_from_live_session=lc_auth
+schemas_present=lc_data,lc_auth,lc_db
+bg_user_columns_present=6/6
+test_account_rows=1 (count only, no credentials)
+aligned=yes
+== mysql client sockets
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:34768 users:(("mariadbd",pid=3497,fd=378)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:41982 users:(("mariadbd",pid=3497,fd=346)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:34736 users:(("mariadbd",pid=3497,fd=374)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:34732 users:(("mariadbd",pid=3497,fd=373)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:42014 users:(("mariadbd",pid=3497,fd=347)) 
+ESTAB 0 0 127.0.0.1:3306 127.0.0.1:41952 users:(("mariadbd",pid=3497,fd=338)) 
+ESTAB 0 0 127.0.0.1:34732 127.0.0.1:3306 users:(("GameServer",pid=3800,fd=9)) 
+ESTAB 0 0 127.0.0.1:34736 127.0.0.1:3306 users:(("GameServer",pid=3800,fd=10)) 
+ESTAB 0 0 127.0.0.1:34738 127.0.0.1:3306 users:(("GameServer",pid=3800,fd=11)) 
+ESTAB 0 0 127.0.0.1:34752 127.0.0.1:3306 users:(("GameServer",pid=3800,fd=12)) 
+ESTAB 0 0 127.0.0.1:34760 127.0.0.1:3306 users:(("GameServer",pid=3800,fd=13)) 
+ESTAB 0 0 127.0.0.1:34768 127.0.0.1:3306 users:(("GameServer",pid=3800,fd=14)) 
+== processlist (user/db/command only)
+59	localhost	-	root	Query
+53	localhost:34768	lc_data	lc	Sleep
+52	localhost:34760	lc_data	lc	Sleep
+51	localhost:34752	lc_db	lc	Sleep
+50	localhost:34738	lc_data	lc	Sleep
+49	localhost:34736	lc_data	lc	Sleep
+48	localhost:34732	lc_db	lc	Sleep
+47	localhost:42026	lc_data	lc	Sleep
+46	localhost:42020	lc_data	lc	Sleep
+45	localhost:42014	lc_db	lc	Sleep
+44	localhost:41998	lc_auth	lc	Sleep
+42	localhost:41982	lc_auth	lc	Sleep
+41	localhost:41968	lc_auth	lc	Sleep
+40	localhost:41952	lc_auth	lc	Sleep
+38	localhost:41938	lc_data	lc	Sleep
+37	localhost:41922	lc_db	lc	Sleep
+36	localhost:41914	lc_db	lc	Sleep
