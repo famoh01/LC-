@@ -1,0 +1,18 @@
+run=49084182834
+endpoint=tcrba-48-217-29-32.run.pinggy-free.link:36639
+baseline=1
+accepted=2
+target_connect_failed=0
+0
+== proxy lines
+[07:59:43] listening 4000 -> 4001 raw_dir=/tmp/raw
+[07:59:52] conn=1 accepted from 127.0.0.1:58206
+[07:59:53] conn=1 C->S EOF recv_total=0 sent_total=0
+[07:59:53] conn=1 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-C2S.bin
+[07:59:53] conn=1 S->C EOF recv_total=0 sent_total=0
+[07:59:53] conn=1 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn001-S2C.bin
+[08:01:38] conn=2 accepted from 127.0.0.1:47138
+[08:01:39] conn=2 C->S EOF recv_total=0 sent_total=0
+[08:01:39] conn=2 C->S close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-C2S.bin
+[08:01:39] conn=2 S->C EOF recv_total=0 sent_total=0
+[08:01:39] conn=2 S->C close recv_total=0 sent_total=0 consistent=yes sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 file=conn002-S2C.bin
