@@ -445,7 +445,8 @@ jobs:
           $dtaTarget = "$($parts[1]):$($parts[2])"
           "sl.dta target = $dtaTarget (fields: $($parts.Count))" | Out-File report/preflight.txt -Append -Encoding utf8
           Write-Host "sl.dta target = $dtaTarget"
-          if ($dtaTarget -ne "$hostName`:$tcpPort") {
+          "endpoint $hostName`:$tcpPort resolves to $serverIp`:$tcpPort" | Out-File report/preflight.txt -Append -Encoding utf8
+          if ($dtaTarget -ne "$serverIp`:$tcpPort") {
             "sl.dta target does not match the current endpoint" | Out-File report/preflight.txt -Append -Encoding utf8
             echo "::error title=endpoint::sl.dta target mismatch; no login attempt"
             Stop-Transcript | Out-Null
