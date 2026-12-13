@@ -108,32 +108,25 @@ function Try-Step([string]$name, [string]$body, [int]$secs) {
   return $out
 }
 
+function Flat([string]$x) { if ($null -eq $x) { return '' }; return ($x -replace "(`r)?`n", ' ').Trim() }
+
 function Run-Exe([string]$exe, [string]$cmdline, [int]$secs) {
-  $si = 'C:\nul_in.txt'
-  if (-not (Test-Path $si)) { Set-Content -Path $si -Value 'Y' -Encoding ascii }
-  $body = @'
-param($e,$c,$si)
-$o = ""
-try {
-  foreach ($f in @("C:\exe.out","C:\exe.err")) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
-  $p = Start-Process -FilePath $e -ArgumentList $c -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput "C:\exe.out" -RedirectStandardError "C:\exe.err"
-  if (-not $p.WaitForExit(40000)) { try { $p.Kill() } catch { }; $o = "KILLED " }
-  try { $o += "exit=" + $p.ExitCode } catch { $o += "exit=?" }
-  if (Test-Path "C:\exe.out") { $o += " " + ((Get-Content "C:\exe.out" -Raw) -replace "(`r)?`n", " ") }
-  if (Test-Path "C:\exe.err") { $o += " " + ((Get-Content "C:\exe.err" -Raw) -replace "(`r)?`n", " ") }
-} catch { $o = "error: " + $_.Exception.Message }
-$o
-'@
-  $j = Start-Job -ScriptBlock ([scriptblock]::Create($body)) -ArgumentList $exe, $cmdline, $si
-  $deadline = (Get-Date).AddSeconds($secs)
-  while ((Get-Date) -lt $deadline -and $j.State -eq 'Running') { Start-Sleep -Milliseconds 400 }
-  $res = 'TIMEOUT'
-  if ($j.State -ne 'Running') {
-    try { $res = ((Receive-Job $j -ErrorAction SilentlyContinue | Out-String).Trim()) } catch { $res = 'recv-error' }
-  }
-  Remove-Job $j -Force -ErrorAction SilentlyContinue
-  if ($res.Length -gt 500) { $res = $res.Substring(0, 500) }
-  return $res
+  $o = 'C:\exe.out'; $e2 = 'C:\exe.err'; $si = 'C:\nul_in.txt'
+  if (-not (Test-Path $si)) { Set-Content -Path $si -Value "Y`nY`nY" -Encoding ascii }
+  try {
+    foreach ($f in @($o, $e2)) { if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue } }
+    $p = Start-Process -FilePath $exe -ArgumentList $cmdline -NoNewWindow -PassThru -RedirectStandardInput $si -RedirectStandardOutput $o -RedirectStandardError $e2
+    $deadline = (Get-Date).AddSeconds($secs)
+    while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    if (-not $p.HasExited) {
+      try { $p.Kill() } catch { }
+      return 'TIMEOUT (process killed)'
+    }
+    $res = 'exit=' + $p.ExitCode
+    if (Test-Path $o) { $res += "`n" + (Get-Content $o -Raw) }
+    if (Test-Path $e2) { $res += "`n" + (Get-Content $e2 -Raw) }
+    return $res
+  } catch { return ('error: ' + $_.Exception.Message) }
 }
 
 $pre = @()
@@ -183,38 +176,39 @@ Note "gateB: nic=$nicName alias=$aliasIp target=$aliasTarget"
 
 $addrsBefore = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
 $addrsBefore | Out-File report/preflight.txt -Append -Encoding utf8
-Note "gateB: addrs before -> $addrsBefore"
+Note ("gateB: addrs before -> " + (Flat $addrsBefore))
 if ($addrsBefore -match [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp is already assigned on this runner" }
 
 $routeBefore = Run-Exe 'route.exe' 'print -4' 60
-$defBefore = ((($routeBefore -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0' } | ForEach-Object { $_.Trim() }) -join ' ; ')
+$defBefore = ((($routeBefore -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0\s' } | ForEach-Object { ($_ -replace '\s+', ' ').Trim() }) -join ' ; ')
 "default route before: $defBefore" | Out-File report/preflight.txt -Append -Encoding utf8
 Note "gateB: default route before -> $defBefore"
+if (-not $defBefore) { Gate-Fail 'could not read the default route before adding the alias' }
 
 $aliasRes = Run-Exe 'netsh.exe' ("interface ipv4 add address `"$nicName`" $aliasIp 255.255.255.255") 90
 "alias add: $aliasRes" | Out-File report/preflight.txt -Append -Encoding utf8
-Note "gateB: alias add -> $aliasRes"
+Note ("gateB: alias add -> " + (Flat $aliasRes))
 if ($aliasRes -notmatch 'exit=0') { Gate-Fail "could not add $aliasIp/32 to $nicName" }
 
 $addrsAfter = Run-Exe 'netsh.exe' ("interface ipv4 show addresses `"$nicName`"") 60
 $addrsAfter | Out-File report/preflight.txt -Append -Encoding utf8
-Note "gateB: addrs after -> $addrsAfter"
+Note ("gateB: addrs after -> " + (Flat $addrsAfter))
 if ($addrsAfter -notmatch [regex]::Escape($aliasIp)) { Gate-Fail "$aliasIp not visible after add" }
 
 $routeAfter = Run-Exe 'route.exe' 'print -4' 60
-$defAfter = ((($routeAfter -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0' } | ForEach-Object { $_.Trim() }) -join ' ; ')
+$defAfter = ((($routeAfter -split "(`r)?`n") | Where-Object { $_ -match '^\s*0\.0\.0\.0\s' } | ForEach-Object { ($_ -replace '\s+', ' ').Trim() }) -join ' ; ')
 "default route after: $defAfter" | Out-File report/preflight.txt -Append -Encoding utf8
 Note "gateB: default route after -> $defAfter"
 if ($defAfter -ne $defBefore) { Gate-Fail 'the default route changed while adding the alias' }
 
 $svc = Run-Exe 'sc.exe' 'start iphlpsvc' 60
-Note "gateB: iphlpsvc -> $svc"
+Note ("gateB: iphlpsvc -> " + (Flat $svc))
 $ppd = Run-Exe 'netsh.exe' ("interface portproxy delete v4tov4 listenaddress=$aliasIp listenport=$tcpPort") 45
-Note "gateB: portproxy delete -> $ppd"
+Note ("gateB: portproxy delete -> " + (Flat $ppd))
 $ppa = Run-Exe 'netsh.exe' ("interface portproxy add v4tov4 listenaddress=$aliasIp listenport=$tcpPort connectaddress=$serverIp connectport=$tcpPort") 45
-Note "gateB: portproxy add -> $ppa"
+Note ("gateB: portproxy add -> " + (Flat $ppa))
 $pp = Run-Exe 'netsh.exe' 'interface portproxy show v4tov4' 45
-Note "gateB: portproxy show -> $pp"
+Note ("gateB: portproxy show -> " + (Flat $pp))
 $pp | Out-File report/preflight.txt -Append -Encoding utf8
 if ($pp -notmatch [regex]::Escape($aliasIp)) { Gate-Fail "no portproxy listener on $aliasIp" }
 if ($pp -notmatch [regex]::Escape($serverIp)) { Gate-Fail 'portproxy does not point at the current tunnel IP' }
