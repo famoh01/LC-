@@ -2,3 +2,4 @@
 12:50:03 alias: nic=Ethernet 3
 12:50:06 alias netsh add: exit=1  Invalid address parameter (3). It should be a valid IPv4 address.
 12:50:07 alias netsh add fallback: exit=1 The filename, directory name, or volume label syntax is incorrect.
+12:50:09 alias result ok=False
