@@ -15,3 +15,4 @@
 16:53:30 gateB: portproxy show -> exit=0  Listen on ipv4:             Connect to ipv4:  Address         Port        Address         Port --------------- ----------  --------------- ---------- 10.1.90.5       33913       172.235.48.89   33913
 16:53:32 gateB: mapping ok 10.1.90.5:33913 -> 172.235.48.89:33913
 16:53:34 gateB: dta verified 6/6 -> 10.1.90.5:33913
+16:53:36 gateB: probe to 10.1.90.5:33913 ok=True
