@@ -487,12 +487,21 @@ jobs:
             exit 1
           }
 
-          # ---- put the window fully on the visible desktop (it started at negative coords) ----
-          $sw = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          [WinEnum]::SetWindowPos([IntPtr]$pick.H, [IntPtr]::Zero, 0, 0, $sw.Width, $sw.Height, 0x0040) | Out-Null
-          Start-Sleep -Seconds 3
-          "moved client window to 0,0 $($sw.Width)x$($sw.Height)" | Out-File report/preflight.txt -Append -Encoding utf8
-          Write-Host "moved client window to 0,0 $($sw.Width)x$($sw.Height)"
+          # ---- move the window into view WITHOUT resizing (a resize can recreate the D3D window) ----
+          [WinEnum]::SetWindowPos([IntPtr]$pick.H, [IntPtr]::Zero, 0, 0, 0, 0, 0x0041) | Out-Null
+          Start-Sleep -Seconds 2
+          $again = [WinEnum]::All() | ForEach-Object {
+            $p = $_ -split '\|'
+            [pscustomobject]@{ H=[int64]$p[0]; Pid=[int]$p[1]; Vis=[bool]::Parse($p[2]); W=[int]($p[3] -split 'x')[0]; Hh=[int]($p[3] -split 'x')[1]; Cls=$p[4]; Title=$p[5] }
+          } | Where-Object { $_.Pid -eq $pick.Pid -and $_.Vis -and $_.W -ge 640 -and $_.Hh -ge 480 } | Sort-Object W -Descending | Select-Object -First 1
+          if ($again) {
+            if ($again.H -ne $pick.H) { "window handle changed after the move: $($pick.H) -> $($again.H)" | Out-File report/preflight.txt -Append -Encoding utf8 }
+            $pick = $again
+            "re-acquired client window: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)" | Out-File report/preflight.txt -Append -Encoding utf8
+            Write-Host "re-acquired client window: hwnd=$($pick.H) rect=$($pick.W)x$($pick.Hh)"
+          } else {
+            "no client window after the move" | Out-File report/preflight.txt -Append -Encoding utf8
+          }
 
           # ---- geometry from the real window rect ----
           $r = [WinInput]::Rect([IntPtr]$pick.H).Split(',')
