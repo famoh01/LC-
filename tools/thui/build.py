@@ -4,6 +4,9 @@ from tr_client import KEEP, TR
 from tr_misc import OPT, set_th, SKD, SSK, AFF, ACT
 from tr_npc import NPC, npc_desc
 from tr_title import fix_desc
+from tr_skill import skill_th
+from tr_quest import quest_th
+from tr_skdesc import fix_skdesc
 
 OUT = '/home/user/client_overlay/patches/003_ตัวเลือก_NPC_หน้าต่าง_ไทย'
 LS = OUT + '/Local/th/String'
@@ -64,15 +67,33 @@ process('strNpcName', '/tmp/ls/th/strNpcName_th.lod', 2, f_npc)
 # ---------- skills (names stay English like official TH client; desc/tooltip -> Thai)
 TK = {int(r['a_index']): r for r in table('t_skill')}
 def f_skill(i, k, v):
-    if k == 0: return v
+    if k == 0: return skill_th(v) or v
     c = TK.get(i, {}).get('a_client_description_thai' if k == 1 else 'a_client_tooltip_thai', '')
     if ok(c): return c
     return SKD.get(v)
 process('strSkill', '/tmp/ls/th/strSkill_th.lod', 3, f_skill)
+# second pass: English words inside Thai skill descriptions
+_n, _r = read_str(f'{LS}/strSkill_th.lod', 3); _o = []; _c = 0
+for idx, ss in _r:
+    ss = list(ss)
+    for k in (1, 2):
+        v = ss[k].decode('cp874', 'replace'); w = fix_skdesc(v)
+        if w != v: ss[k] = enc(w); _c += 1
+    _o.append([idx, ss])
+write_str(f'{LS}/strSkill_th.lod', _n, _o); REP['strSkill_desc_words'] = _c
 process('strSSkill', '/tmp/ls/th/strSSkill_th.lod', 2, lambda i, k, v: SSK.get(i, (None, None))[k])
 TA = {int(r['a_index']): r['a_name_thai'] for r in table('t_action')}
 process('strAction', '/tmp/ls/th/strAction_th.lod', 2, lambda i, k, v: ACT.get(i) or (TA.get(i) if k == 0 and ok(TA.get(i, '')) else None))
 process('strAffinity', '/tmp/ls/th/strAffinity_th.lod', 1, lambda i, k, v: AFF.get(i))
+
+# ---------- quests (titles shown at NPC)
+TQ = {int(r['a_index']): r for r in table('t_quest')}
+def f_quest(i, k, v):
+    r = TQ.get(i, {})
+    c = r.get(['a_name_thai', 'a_desc_thai', 'a_desc2_thai', 'a_desc3_thai'][k], '')
+    if ok(c): return c.strip()
+    return quest_th(v) if k == 0 else None
+process('strQuest', '/tmp/ls/th/strQuest_th.lod', 4, f_quest)
 
 # ---------- strItem: title names back to ORIGINAL English, title desc -> Thai, jewel desc words
 recs = json.load(open('title_recs.json')); TIT = {it for _, it in recs if it > 0}

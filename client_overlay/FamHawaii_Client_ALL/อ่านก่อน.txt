@@ -14,7 +14,9 @@ FamHawaii - ไฟล์ทับไคลเอนต์ "รวมทุกอ
   Local\th\String\strOption_th.lod / strRareOption_th.lod  ออปชั่นอาวุธ-ชุด-มณี ภาษาไทย
   Local\th\String\strSetItem_th.lod  ชื่อเซ็ตชุด ภาษาไทย
   Local\th\String\strNpcName_th.lod  ชื่อ NPC/มอนสเตอร์ ภาษาไทย (1,589 ตัว)
-  Local\th\String\strSkill/strSSkill/strAction/strAffinity  คำอธิบายสกิล แอคชั่น ภาษาไทย
+  Local\th\String\strSkill_th.lod  ชื่อสกิล+คำอธิบายสกิล ทุกอาชีพ ภาษาไทย (NPC สอนสกิลเป็นไทย)
+  Local\th\String\strQuest_th.lod  ชื่อเควสที่ NPC ภาษาไทยครบ 925 เควส
+  Local\th\String\strSSkill/strAction/strAffinity  สกิลพิเศษ แอคชั่น ภาษาไทย
   ฉายา: ชื่อเป็นอังกฤษตามเดิม / คำอธิบายเป็นไทย
   lua51j.dll, lua5.1.dll           Launcher ภาษาไทย
   FamHawaii_SetIP.bat              ดับเบิลคลิกเพื่อใส่ IP เครื่องเช่า
