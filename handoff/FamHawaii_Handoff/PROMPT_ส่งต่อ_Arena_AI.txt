@@ -20,8 +20,8 @@ ID ของแต่ละไฟล์:
 - 0_install.sh ............................ 1OLqm4408FMMIxibI06qZGTxSfLpPeeSI  สคริปต์ติดตั้งคำสั่งเดียว
 - 5_FamHawaii_Update_Launcher_TH.zip ...... 14JfQRLd71IwynD3pgYm6S9MpAFQDvJsS  (ตัวเปิดเกมไทย)
 - 6_FamHawaii_TH2018_ClientFix.zip ........ 1iFGaEPIFtpgMM-yT8mZFc8FFbO0O_mCI  (แก้เกมเด้ง — สำหรับ exe ตัวเก่าเท่านั้น ห้ามใช้กับ PLAYABLE)
-- 7_FamHawaii_Handoff.zip ................. 1f0Sl-BxRt0R9tCagsv4RoJoCHsKAoMIo  (ไฟล์แก้ล่าสุด + SQL)
-- 8_FamHawaii_Client_ALL.zip .............. 1txa9w4e-jrIgyPCikLxqNTpTSc0GuXTD  (ไฟล์ทับไคลเอนต์รวมชุดเดียว ใช้กับ PLAYABLE / install.sh ส่งให้ผู้เล่นผ่าน Launcher เอง)
+- 7_FamHawaii_Handoff.zip ................. 1hzsqVwoIIQ5io5xIztQG5na6RP06iVH4  (ไฟล์แก้ล่าสุด + SQL)
+- 8_FamHawaii_Client_ALL.zip .............. 1tXhNYdrG6Uc2tA5iAy3sJFfblP-YMCAv  (ไฟล์ทับไคลเอนต์รวมชุดเดียว ใช้กับ PLAYABLE / install.sh ส่งให้ผู้เล่นผ่าน Launcher เอง)
 
 คำสั่งดาวน์โหลดไฟล์:
 curl -L -o ชื่อไฟล์.zip "https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t"
@@ -51,3 +51,6 @@ GitHub: repo famoh01/LC- (ตั้งเป็น private แล้ว) งา�
 - ไฟล์ที่เกมใช้จริง: Local\th\String\strItem_th.lod (+ Data\strItem_th.lod) — ไม่มีชื่ออังกฤษเหลือ
 - อยู่ใน client_overlay/patches/002_ชื่อไอเทมไทยครบ/ (install.sh ส่งให้ผู้เล่นผ่าน Launcher อัตโนมัติ) และใน 8_Client_ALL
 - เครื่องมือแปล: GitHub tools/thitem/ (build_names.py)
+
+[อัปเดตรอบ 164] แพตช์ 003_ตัวเลือก_NPC_หน้าต่าง_ไทย: strClient(C/I/K/ปาร์ตี้/ล็อตโต้บอล) strOption strRareOption strSetItem strNpcName strSkill(คำอธิบาย) strSSkill strAction strAffinity เป็นไทย
+ฉายา: ชื่อคงอังกฤษ คำอธิบายไทย (strItem) | ชื่อสกิลคงอังกฤษตามไคลเอนต์ไทยทางการ | เครื่องมือ tools/thui/build.py (แหล่ง: t_string/t_option/t_rareoption/t_npc/t_skill/t_action thai + แปลเพิ่ม)
