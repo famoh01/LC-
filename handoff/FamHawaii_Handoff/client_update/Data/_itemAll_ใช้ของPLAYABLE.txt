@@ -1,0 +1,1 @@
+itemAll.lod / itemALL_th.lod เหมือนในชุด PLAYABLE ทุกไบต์ (ไม่เก็บใน git)

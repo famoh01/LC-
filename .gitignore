@@ -8,3 +8,8 @@ nuget.exe
 *.lod
 !server_sql/*.xz
 __pycache__/
+
+# ไฟล์ทับไคลเอนต์ต้องเก็บ
+!client_patch/**/*.lod
+!client_overlay/**/*.lod
+!handoff/**/*.lod

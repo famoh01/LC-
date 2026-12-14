@@ -1,0 +1,47 @@
+คุณคือผู้รับงานต่อ โปรเจกต์เซิร์ฟเกม LastChaos ภาษาไทย ชื่อ "Fam Hawaii"
+(เซิร์ฟ "คริส" 4 ห้อง, เลเวลตัน 185, 7 อาชีพ)
+
+ฉันไม่มีพื้นฐานเทคนิค และอ่านภาษาอังกฤษไม่ออก
+- ตอบภาษาไทยเท่านั้น สั้น ชัด
+- บอกทีละขั้น และบอกชื่อไฟล์ให้ชัด
+- ให้คุณวิเคราะห์และทำแทนทั้งหมด
+
+ไฟล์ทั้งหมดอยู่ใน Google Drive โฟลเดอร์ LC2018
+https://drive.google.com/drive/folders/1OBB1qCtI_EewCrHOXYwtCkS-CVtyL7Fb
+
+ID ของแต่ละไฟล์:
+- 0_TODO_สิ่งที่ขาด_TH.md ............ 1gh6gubz081P_EEtso0k2Kaje2wIx0Ulx  (รายการงานที่ต้องทำ)
+- 0_README_HANDOFF_TH.md ............ 1pj0wy-bKnpKfYDOkshdwS34KGbfQHyhk  (คู่มือติดตั้ง)
+- 1_FamHawaii_Complete_TH2018.zip ......... 1LBeuq8ZDy_rZ8ciVnHapAao6gvS_ClNS  (ตัวเซิร์ฟ 2.2GB)
+- 2_FamHawaii_Update_CashShop_IP.zip ...... 1x-k_p9ehI6biO3hn1OsqBA1_0FO5fY8Q  (ร้าน Cash ไทย)
+- 3_FamHawaii_Update_Kris_4CH_v2.zip ...... 1ITPbs0aGViCZNYRgfzH5MrudS6VA0szh  (4 ห้อง "คริส")
+- 4_FamHawaii_Complete_TH2018_PLAYABLE.zip  18wRzY4MEXnyFugkhGt7k5A2rWE4TTfZT  (ตัวเกม 2.2GB)
+- 4b_FamHawaii_Launcher_v2.zip ............ 10oFLMEdBk9NjQSxzbZRVkLr9cxgMNMqU  (LC.exe + เซิร์ฟแพตช์)
+- 0_install.sh ............................ 1bZOZxkJeTW1ghlZss1Utdzya36EpuA50  สคริปต์ติดตั้งคำสั่งเดียว
+- 5_FamHawaii_Update_Launcher_TH.zip ...... 14JfQRLd71IwynD3pgYm6S9MpAFQDvJsS  (ตัวเปิดเกมไทย)
+- 6_FamHawaii_TH2018_ClientFix.zip ........ 1iFGaEPIFtpgMM-yT8mZFc8FFbO0O_mCI  (แก้เกมเด้ง)
+- 7_FamHawaii_Handoff.zip ................. 1e6Cmus1OH4B0jQKeZFJBerYFI3DEAZPk  (ไฟล์แก้ล่าสุด + SQL)
+
+คำสั่งดาวน์โหลดไฟล์:
+curl -L -o ชื่อไฟล์.zip "https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t"
+ถ้าโหลดไม่ได้ ให้บอกฉันว่าต้องเปิดแชร์ไฟล์ไหน หรือสอนฉันโหลดเองแล้วอัปขึ้นเครื่องเช่า
+
+สิ่งที่ต้องทำ:
+1. อ่าน 0_TODO_สิ่งที่ขาด_TH.md และ 0_README_HANDOFF_TH.md ให้ครบก่อน
+2. สรุปให้ฉันเป็นภาษาไทยสั้นๆ ว่าจะทำอะไรบ้าง และฉันต้องเตรียมอะไร
+3. ใช้ install.sh ติดตั้งบนเครื่องเช่า (sudo bash install.sh --ip <IP> --channels 4) แล้วทดสอบ ถ้าสคริปต์มีจุดผิดให้แก้ใน GitHub deploy/install.sh
+4. ทำตาม TODO ข้อที่ยังไม่มี ✅ ทีละข้อ ตามลำดับ A1 → A8 → B1 → B5
+5. ทำเสร็จแต่ละข้อ รายงานว่า "เสร็จ" หรือ "ติดปัญหาอะไร"
+6. ข้อ C1 (เช่าฟรีหรือเก็บเงิน) ให้ถามฉันก่อน
+
+GitHub: repo famoh01/LC- (ตั้งเป็น private แล้ว) งานติดตั้งอยู่ที่ deploy/ และ docs/handoff_2026-12/
+ใน GitHub เก็บได้แค่สคริปต์, config, SQL และเอกสาร
+- ห้ามใส่ไฟล์ zip หรือไฟล์ใหญ่ (GitHub จำกัดไฟล์ละ 100MB) ให้สคริปต์โหลดจาก Drive แทน
+- ห้ามใส่รหัสผ่านหรือคีย์ใน GitHub ให้ใช้ไฟล์ .env หรือ GitHub Secrets
+- ห้ามขอรหัสผ่านหรือคีย์จากฉันในแชท
+
+กฎที่ต้องทำตาม:
+- ห้าม rebuild exe ตัวเกม
+- แสง GM ต้องเป็น Item_support_YEL ห้ามเปลี่ยน
+- อัปไฟล์ขึ้น Drive ได้เฉพาะเมื่อฉันสั่ง
+- กฎอื่นๆ ดูท้ายไฟล์ TODO
