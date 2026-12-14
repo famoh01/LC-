@@ -58,7 +58,7 @@ FILES=(
   "3_FamHawaii_Update_Kris_4CH_v2.zip|1ITPbs0aGViCZNYRgfzH5MrudS6VA0szh"
   "4b_FamHawaii_Launcher_v2.zip|10oFLMEdBk9NjQSxzbZRVkLr9cxgMNMqU"
   "5_FamHawaii_Update_Launcher_TH.zip|14JfQRLd71IwynD3pgYm6S9MpAFQDvJsS"
-  "7_FamHawaii_Handoff.zip|1e6Cmus1OH4B0jQKeZFJBerYFI3DEAZPk"
+  "7_FamHawaii_Handoff.zip|10hHIumsewOhAjQYN5PIGtfsNtmT6L1tH"
 )
 # สำรอง: ไฟล์ PLAYABLE (เปิดสาธารณะ) มี server_ready อยู่ข้างในด้วย ใช้แทนไฟล์ 1 ได้
 PLAYABLE="4_FamHawaii_Complete_TH2018_PLAYABLE.zip|1O-8f9nxsFSYHYNf97Su6H9x0w5-c5zfB"

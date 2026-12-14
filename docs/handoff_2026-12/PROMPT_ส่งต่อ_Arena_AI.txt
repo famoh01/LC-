@@ -11,16 +11,17 @@ https://drive.google.com/drive/folders/1OBB1qCtI_EewCrHOXYwtCkS-CVtyL7Fb
 
 ID ของแต่ละไฟล์:
 - 0_TODO_สิ่งที่ขาด_TH.md ............ 1gh6gubz081P_EEtso0k2Kaje2wIx0Ulx  (รายการงานที่ต้องทำ)
-- 0_README_HANDOFF_TH.md ............ 1pj0wy-bKnpKfYDOkshdwS34KGbfQHyhk  (คู่มือติดตั้ง)
+- 0_README_HANDOFF_TH.md ............ 1CiEPks65wbDw6zAR0GVXG7B8NkRUjufS  (คู่มือติดตั้ง)
 - 1_FamHawaii_Complete_TH2018.zip ......... 1LBeuq8ZDy_rZ8ciVnHapAao6gvS_ClNS  (ตัวเซิร์ฟ 2.2GB)
 - 2_FamHawaii_Update_CashShop_IP.zip ...... 1x-k_p9ehI6biO3hn1OsqBA1_0FO5fY8Q  (ร้าน Cash ไทย)
 - 3_FamHawaii_Update_Kris_4CH_v2.zip ...... 1ITPbs0aGViCZNYRgfzH5MrudS6VA0szh  (4 ห้อง "คริส")
 - 4_FamHawaii_Complete_TH2018_PLAYABLE.zip  18wRzY4MEXnyFugkhGt7k5A2rWE4TTfZT  (ตัวเกม 2.2GB)
 - 4b_FamHawaii_Launcher_v2.zip ............ 10oFLMEdBk9NjQSxzbZRVkLr9cxgMNMqU  (LC.exe + เซิร์ฟแพตช์)
-- 0_install.sh ............................ 1bZOZxkJeTW1ghlZss1Utdzya36EpuA50  สคริปต์ติดตั้งคำสั่งเดียว
+- 0_install.sh ............................ 1OLqm4408FMMIxibI06qZGTxSfLpPeeSI  สคริปต์ติดตั้งคำสั่งเดียว
 - 5_FamHawaii_Update_Launcher_TH.zip ...... 14JfQRLd71IwynD3pgYm6S9MpAFQDvJsS  (ตัวเปิดเกมไทย)
-- 6_FamHawaii_TH2018_ClientFix.zip ........ 1iFGaEPIFtpgMM-yT8mZFc8FFbO0O_mCI  (แก้เกมเด้ง)
-- 7_FamHawaii_Handoff.zip ................. 1e6Cmus1OH4B0jQKeZFJBerYFI3DEAZPk  (ไฟล์แก้ล่าสุด + SQL)
+- 6_FamHawaii_TH2018_ClientFix.zip ........ 1iFGaEPIFtpgMM-yT8mZFc8FFbO0O_mCI  (แก้เกมเด้ง — สำหรับ exe ตัวเก่าเท่านั้น ห้ามใช้กับ PLAYABLE)
+- 7_FamHawaii_Handoff.zip ................. 10hHIumsewOhAjQYN5PIGtfsNtmT6L1tH  (ไฟล์แก้ล่าสุด + SQL)
+- 8_FamHawaii_Client_ALL.zip .............. 1zS_k8KLkGKa_jNlCMOnRWlZowSbKB75I  (ไฟล์ทับไคลเอนต์รวมชุดเดียว ใช้กับ PLAYABLE / install.sh ส่งให้ผู้เล่นผ่าน Launcher เอง)
 
 คำสั่งดาวน์โหลดไฟล์:
 curl -L -o ชื่อไฟล์.zip "https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t"
