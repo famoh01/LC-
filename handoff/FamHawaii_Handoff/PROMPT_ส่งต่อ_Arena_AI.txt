@@ -20,8 +20,8 @@ ID ของแต่ละไฟล์:
 - 0_install.sh ............................ 1OLqm4408FMMIxibI06qZGTxSfLpPeeSI  สคริปต์ติดตั้งคำสั่งเดียว
 - 5_FamHawaii_Update_Launcher_TH.zip ...... 14JfQRLd71IwynD3pgYm6S9MpAFQDvJsS  (ตัวเปิดเกมไทย)
 - 6_FamHawaii_TH2018_ClientFix.zip ........ 1iFGaEPIFtpgMM-yT8mZFc8FFbO0O_mCI  (แก้เกมเด้ง — สำหรับ exe ตัวเก่าเท่านั้น ห้ามใช้กับ PLAYABLE)
-- 7_FamHawaii_Handoff.zip ................. 10hHIumsewOhAjQYN5PIGtfsNtmT6L1tH  (ไฟล์แก้ล่าสุด + SQL)
-- 8_FamHawaii_Client_ALL.zip .............. 1zS_k8KLkGKa_jNlCMOnRWlZowSbKB75I  (ไฟล์ทับไคลเอนต์รวมชุดเดียว ใช้กับ PLAYABLE / install.sh ส่งให้ผู้เล่นผ่าน Launcher เอง)
+- 7_FamHawaii_Handoff.zip ................. 1f0Sl-BxRt0R9tCagsv4RoJoCHsKAoMIo  (ไฟล์แก้ล่าสุด + SQL)
+- 8_FamHawaii_Client_ALL.zip .............. 1txa9w4e-jrIgyPCikLxqNTpTSc0GuXTD  (ไฟล์ทับไคลเอนต์รวมชุดเดียว ใช้กับ PLAYABLE / install.sh ส่งให้ผู้เล่นผ่าน Launcher เอง)
 
 คำสั่งดาวน์โหลดไฟล์:
 curl -L -o ชื่อไฟล์.zip "https://drive.usercontent.google.com/download?id=<ID>&export=download&confirm=t"
@@ -46,3 +46,8 @@ GitHub: repo famoh01/LC- (ตั้งเป็น private แล้ว) งา�
 - แสง GM ต้องเป็น Item_support_YEL ห้ามเปลี่ยน
 - อัปไฟล์ขึ้น Drive ได้เฉพาะเมื่อฉันสั่ง
 - กฎอื่นๆ ดูท้ายไฟล์ TODO
+
+[อัปเดตรอบ 163] ชื่อไอเทม/อาวุธ/ชุด ภาษาไทยครบแล้ว
+- ไฟล์ที่เกมใช้จริง: Local\th\String\strItem_th.lod (+ Data\strItem_th.lod) — ไม่มีชื่ออังกฤษเหลือ
+- อยู่ใน client_overlay/patches/002_ชื่อไอเทมไทยครบ/ (install.sh ส่งให้ผู้เล่นผ่าน Launcher อัตโนมัติ) และใน 8_Client_ALL
+- เครื่องมือแปล: GitHub tools/thitem/ (build_names.py)
