@@ -1,3 +1,12 @@
+# FamHawaii — LastChaos TH2018 "คริส"
+
+> **ติดตั้งเซิร์ฟบนเครื่องเช่า (Ubuntu 24.04) คำสั่งเดียว:** `sudo bash deploy/install.sh --ip <IP> --channels 4`
+> งานที่เหลือ + คู่มือ: [`docs/handoff_2026-12/TODO_สิ่งที่ขาด_TH.md`](docs/handoff_2026-12/TODO_สิ่งที่ขาด_TH.md),
+> [`docs/handoff_2026-12/README_HANDOFF_TH.md`](docs/handoff_2026-12/README_HANDOFF_TH.md)
+> ไฟล์ใหญ่ (ตัวเซิร์ฟ/ตัวเกม) อยู่ใน Google Drive โฟลเดอร์ LC2018 ไม่เก็บใน git
+
+---
+
 # FamHawaii — LastChaos TH2018 บน GitHub Actions (3 งานในรอบเดียว)
 
 repo นี้เก็บ **ชุดควบคุมการ build** (แพตช์ + สคริปต์ + workflow + เครื่องมือสร้าง ItemAll.lod)

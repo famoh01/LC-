@@ -7,3 +7,4 @@ nugetpkgs/
 nuget.exe
 *.lod
 !server_sql/*.xz
+__pycache__/
