@@ -177,10 +177,19 @@ jobs:
           P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
           echo "P=$P"
           sudo mysql lc_auth -e "DESCRIBE bg_user" | head -20
-          sudo mysql lc_auth -e "ALTER TABLE bg_user ADD COLUMN a_index INT NULL, ADD COLUMN a_idname VARCHAR(64) NULL, ADD COLUMN a_passwd VARCHAR(64) NULL, ADD COLUMN a_gametype VARCHAR(8) NULL, ADD COLUMN a_specialsw INT DEFAULT 0, ADD COLUMN a_special INT DEFAULT 0;"
+          # columns Connector/LoginServer query on bg_user (from the live query error log)
+          strings -n 3 "$P/ServerRelease/Connector/Connector" "$P/ServerRelease/Login/LoginServer" "$P/ServerRelease/Gameserver/GameServer" 2>/dev/null | grep -oE 'a_[a-z_]{2,24}' | sort -u > /tmp/cols.txt
+          echo "== a_* strings seen in binaries"; cat /tmp/cols.txt | tr '\n' ' '; echo
+          sudo mysql lc_auth -e "ALTER TABLE bg_user ADD COLUMN a_index INT NULL, ADD COLUMN a_idname VARCHAR(64) NULL, ADD COLUMN a_passwd VARCHAR(64) NULL, ADD COLUMN a_gametype VARCHAR(8) NULL, ADD COLUMN a_specialsw INT DEFAULT 0, ADD COLUMN a_special INT DEFAULT 0, ADD COLUMN a_stash_password VARCHAR(64) NULL, ADD COLUMN a_cid VARCHAR(13) NULL;"
           echo "alter rc=$?"
-          sudo mysql lc_auth -e "UPDATE bg_user SET a_idname=user_id, a_passwd=passwd, a_gametype='LC', a_index=user_code, a_specialsw=0, a_special=0 WHERE a_idname IS NULL OR a_idname='';"
-          sudo mysql lc_auth -e "UPDATE bg_user SET a_gametype='LC' WHERE a_idname='test';"
+          sudo mysql lc_auth -e "UPDATE bg_user SET a_idname=user_id, a_passwd=passwd, a_gametype='LC', a_index=user_code, a_specialsw=0, a_special=0, a_stash_password='0000000', a_cid='0000000' WHERE a_idname IS NULL OR a_idname='';"
+          sudo mysql lc_auth -e "UPDATE bg_user SET a_gametype='LC', a_stash_password='0000000', a_cid='0000000' WHERE a_idname='test';"
+          for c in a_index a_idname a_passwd a_gametype a_specialsw a_special a_stash_password a_cid; do
+            n=$(sudo mysql -N -e "select count(*) from information_schema.columns where table_schema='lc_auth' and table_name='bg_user' and column_name='$c'")
+            echo "col $c = $n"
+          done
+          sudo mysql lc_auth -e "select a_index,a_idname,a_gametype,a_specialsw,a_special from bg_user where a_idname='test'"
+          echo "query the Connector runs: $(sudo mysql -N -e "select count(*) from bg_user where a_gametype='LC' and a_idname='test' and a_passwd='1234'" lc_auth)"
           sudo mysql -N -e "select a_index,a_idname,a_passwd,a_gametype from bg_user where a_idname='test'" lc_auth
           strings -n 3 "$P/ServerRelease/Gameserver/GameServer" | grep -E '^t_[A-Za-z0-9_]+$' | sort -u > /tmp/want.txt
           echo "want=$(wc -l < /tmp/want.txt)"
@@ -370,7 +379,7 @@ jobs:
           convert /opt/az/cl/b2.png -resize 1100x -quality 85 diag/restore/ref_old_b2.jpg 2>/dev/null
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log sl.txt client_tail.txt server_login.txt server_gs.txt server_conn.txt ports9.txt errlog.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log sl.txt client_tail.txt server_login.txt server_gs.txt server_conn.txt ports9.txt errlog.txt cols.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
           cp /tmp/check.log diag/restore/check.log 2>/dev/null
           cp /tmp/import.log diag/restore/import.log 2>/dev/null
           cp /tmp/alias.err diag/restore/alias.err 2>/dev/null
