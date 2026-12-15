@@ -94,6 +94,7 @@ jobs:
           cd /tmp
           curl -fsSL --retry 3 -o P.zip "https://drive.usercontent.google.com/download?id=18wRzY4MEXnyFugkhGt7k5A2rWE4TTfZT&export=download&confirm=t"
           echo "P.zip=$(stat -c%s P.zip) md5=$(md5sum P.zip | cut -d' ' -f1)"
+          { echo '== unzip listing (scripts/sql)'; unzip -l P.zip 2>/dev/null | grep -iE 'import_db|\.sql|\.sh|ServerRelease/[A-Za-z]+/$' | head -60; } > /tmp/zip_srv.txt
           unzip -l P.zip | grep -E '02_SERVER' | head -5
           mkdir -p /opt/lc/srv/server /tmp/px
           unzip -q -o P.zip 'LastChaos_TH2018_FULL/02_SERVER*' -d /tmp/px
@@ -102,8 +103,6 @@ jobs:
           if [ -n "$D" ]; then cp -a "$D"/. /opt/lc/srv/server/; fi
           rm -rf /tmp/px /tmp/P.zip
           ls -la /opt/lc/srv/server | head -30
-          { echo '== unzip listing (scripts/sql)'; unzip -l /tmp/P.zip 2>/dev/null | grep -iE 'import_db|\.sql|\.sh|ServerRelease/[A-Za-z]+/$' | head -40; } > /tmp/zip_srv.txt
-          rm -f /tmp/P.zip /tmp/px -r
           { echo '== tree depth3'; find /opt/lc/srv/server -maxdepth 3 | head -80; } > /tmp/srv_tree.txt
           cat /tmp/srv_tree.txt
           cat /tmp/zip_srv.txt
