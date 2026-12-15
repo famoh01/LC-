@@ -24,6 +24,7 @@ jobs:
           df -h / | cat
           free -m
           nproc
+          mkdir -p /opt/lc
 
       - name: "1) Install packages"
         run: |
@@ -31,102 +32,92 @@ jobs:
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            mariadb-server xvfb xdotool imagemagick unzip zip \
+            mariadb-server xvfb xdotool imagemagick unzip zip xz-utils \
             wine wine32:i386 libgl1-mesa-dri:i386 libgl1:i386 mesa-utils > /tmp/apt1.log 2>&1
-          echo "apt1 rc=$?"; tail -5 /tmp/apt1.log
+          echo "apt1 rc=$?"; tail -3 /tmp/apt1.log
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             libboost-system1.83.0 libboost-filesystem1.83.0 libboost-thread1.83.0 \
             libboost-regex1.83.0 libboost-program-options1.83.0 libboost-date-time1.83.0 \
-            liblog4cxx15 libmariadb3 libjsoncpp25 libcurl4t64 > /tmp/apt2.log 2>&1
-          echo "apt2 rc=$?"; tail -5 /tmp/apt2.log
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libbotan-2-19 > /tmp/apt3.log 2>&1
-          echo "apt3 rc=$?"; tail -5 /tmp/apt3.log
+            liblog4cxx15 libmariadb3 libjsoncpp25 libcurl4t64 libbotan-2-19 > /tmp/apt2.log 2>&1
+          echo "apt2 rc=$?"; tail -3 /tmp/apt2.log
           wine --version
-          mariadb --version
+          which wine wine64 import xdotool Xvfb ffmpeg convert
 
-      - name: "2) Grab overlay + ClientFix from the Arena snapshot zip"
+      - name: "2) Arena snapshot zip: overlay + ClientFix (+ ref screenshots)"
         run: |
           set +e
+          mkdir -p /opt/az /opt/lc/ref
           cd /tmp
           curl -fsSL --retry 3 -o A.zip "https://drive.usercontent.google.com/download?id=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT&export=download&confirm=t"
           echo "A.zip=$(stat -c%s A.zip) md5=$(md5sum A.zip | cut -d' ' -f1)"
-          mkdir -p /opt/az
-          unzip -q -o A.zip 'LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip' 'cl/FamHawaii_TH2018_ClientFix.zip' -d /opt/az
-          find /opt/az -type f -exec ls -la {} \;
+          unzip -q -o A.zip 'LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip' 'cl/FamHawaii_TH2018_ClientFix.zip' 'cl/k1.png' 'cl/b2.png' 'cl/login.sh' 'cl/run.sh' -d /opt/az
+          echo "== overlay zip (first lines)"; unzip -l /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip | head -40
+          echo "== clientfix zip"; unzip -l /opt/az/cl/FamHawaii_TH2018_ClientFix.zip | tail -22
+          echo "== old sandbox login.sh"; cat /opt/az/cl/login.sh
+          { echo '== old sandbox ref screenshot sizes'; ls -la /opt/az/cl/*.png;
+            echo '== login.sh'; cat /opt/az/cl/login.sh; echo; echo '== run.sh'; cat /opt/az/cl/run.sh; } > /tmp/ref.txt
           rm -f A.zip
-          { echo '== overlay zip listing (head 60)'; unzip -l /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip | head -60;
-            echo '== clientfix zip listing'; unzip -l /opt/az/cl/FamHawaii_TH2018_ClientFix.zip; } > /tmp/setup_diag.txt
-          head -60 /tmp/setup_diag.txt
 
       - name: "3) Client: Complete zip + PLAYABLE overlay + ClientFix"
         run: |
           set +e
+          mkdir -p /opt/lc/cl /opt/lc/shots
           cd /tmp
           curl -fsSL --retry 3 -o C.zip "https://drive.usercontent.google.com/download?id=1LBeuq8ZDy_rZ8ciVnHapAao6gvS_ClNS&export=download&confirm=t"
-          echo "C.zip=$(stat -c%s C.zip) md5=$(md5sum C.zip | cut -d' ' -f1)" | tee -a /tmp/setup_diag.txt
-          mkdir -p /opt/lc/cl
-          cd /opt/lc/cl && unzip -q -o /tmp/C.zip
-          rm -f /tmp/C.zip
-          { echo '== /opt/lc/cl top'; ls -la /opt/lc/cl | head -20;
-            echo '== dirs depth 3'; find /opt/lc/cl -maxdepth 3 -type d | head -40; } >> /tmp/setup_diag.txt
+          echo "C.zip=$(stat -c%s C.zip) md5=$(md5sum C.zip | cut -d' ' -f1)"
+          cd /opt/lc/cl && unzip -q -o /tmp/C.zip && rm -f /tmp/C.zip
+          echo "== top"; ls /opt/lc/cl
           cd /opt/lc/cl
           unzip -q -o /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip
-          { echo '== after overlay: dirs depth 3'; find /opt/lc/cl -maxdepth 3 -type d | head -40; } >> /tmp/setup_diag.txt
-          for cand in /opt/lc/cl/client_game /opt/lc/cl; do
-            for sub in Bin Data Local; do
-              if [ -d "$cand/$sub" ]; then
-                tgt=$(dirname "$cand")
-                echo "cand=$cand/$sub" >> /tmp/setup_diag.txt
-              fi
-            done
-          done
-          # Locate the game folder that now contains Bin/Nksp.exe or Bin
           CG=$(dirname "$(find /opt/lc/cl -name Nksp.exe -printf '%h\n' 2>/dev/null | head -1)")
-          if [ -z "$CG" ] || [ "$CG" = "." ]; then
-            CG=$(dirname "$(find /opt/lc/cl -type d -name Bin -printf '%h\n' 2>/dev/null | head -1)")
-          fi
+          if [ -z "$CG" ] || [ "$CG" = "." ]; then CG=$(dirname "$(find /opt/lc/cl -type d -name Bin -printf '%h\n' 2>/dev/null | head -1)"); fi
           if [ -z "$CG" ] || [ "$CG" = "." ]; then CG=/opt/lc/cl/FamHawaii_Complete_TH2018/client_game; fi
-          echo "client game root (CG) = $CG" | tee -a /tmp/setup_diag.txt
-          echo "CG=$CG" >> "$GITHUB_ENV"
+          echo "$CG" > /opt/lc/cg.txt
+          echo "CG=$CG"
           for cand in /opt/lc/cl/client_game /opt/lc/cl; do
             if [ -d "$cand/Bin" ]; then mkdir -p "$CG/Bin"; cp -a "$cand/Bin/." "$CG/Bin/"; fi
             if [ -d "$cand/Data" ]; then mkdir -p "$CG/Data"; cp -a "$cand/Data/." "$CG/Data/"; fi
             if [ -d "$cand/Local" ]; then mkdir -p "$CG/Local"; cp -a "$cand/Local/." "$CG/Local/"; fi
             if [ -f "$cand/sl.dta" ]; then cp -a "$cand/sl.dta" "$CG/sl.dta"; fi
           done
-          ls "$CG/Bin" | head -30
           cd "$CG"
           unzip -q -o /opt/az/cl/FamHawaii_TH2018_ClientFix.zip
-          cd "$CG/Data"
-          if [ -d etc ]; then mv -f etc/GfxAPI.txt Etc/ 2>/dev/null; rmdir etc 2>/dev/null; fi
+          if [ -d "$CG/Data/etc" ]; then mv -f "$CG/Data/etc/GfxAPI.txt" "$CG/Data/Etc/" 2>/dev/null; rmdir "$CG/Data/etc" 2>/dev/null; fi
           rm -f "$CG/Data/option_th.lod" "$CG/Data/rareoption_th.lod"
-          { echo '== CG/Bin'; ls -la "$CG/Bin" | head -40;
-            echo '== CG/Data (head)'; ls -la "$CG/Data" | head -30;
-            echo '== any Nksp.exe'; find /opt/lc/cl -name Nksp.exe -exec ls -la {} \;; } >> /tmp/setup_diag.txt
-          cat /tmp/setup_diag.txt
-          exit 0
+          echo "== Bin"; ls -la "$CG/Bin"
+          echo "== Data/Etc"; ls -la "$CG/Data/Etc" | head
+          echo "== run.sh? (old sandbox) "; cat /opt/az/cl/run.sh 2>/dev/null
 
-      - name: "4) Server: PLAYABLE zip server_ready -> /opt/lc/srv/server"
+      - name: "4) Server package: PLAYABLE zip server_ready -> /opt/lc/srv/server"
         run: |
           set +e
           cd /tmp
           curl -fsSL --retry 3 -o P.zip "https://drive.usercontent.google.com/download?id=18wRzY4MEXnyFugkhGt7k5A2rWE4TTfZT&export=download&confirm=t"
-          echo "P.zip=$(stat -c%s P.zip) md5=$(md5sum P.zip | cut -d' ' -f1)" | tee -a /tmp/setup_diag.txt
-          { echo '== P.zip top dirs'; unzip -l P.zip | awk '{print $4}' | grep -v '^$' | cut -d/ -f1-2 | sort | uniq -c | sort -rn | head -20;
-            echo '== P.zip scripts/sql'; unzip -l P.zip | grep -iE 'import_db|\.sql|\.sh$|/server_ready/[^/]*/?$' | head -60; } >> /tmp/setup_diag.txt
+          echo "P.zip=$(stat -c%s P.zip) md5=$(md5sum P.zip | cut -d' ' -f1)"
           mkdir -p /opt/lc/srv/server /tmp/px
           unzip -q -o P.zip '*/server_ready/*' -d /tmp/px
           SD=$(find /tmp/px -maxdepth 4 -type d -name server_ready | head -1)
-          echo "server_ready dir = $SD" | tee -a /tmp/setup_diag.txt
+          echo "server_ready = $SD"
           if [ -n "$SD" ]; then cp -a "$SD"/. /opt/lc/srv/server/; fi
           rm -rf /tmp/px /tmp/P.zip
-          { echo '== /opt/lc/srv/server tree depth 2'; find /opt/lc/srv/server -maxdepth 2 | head -60;
-            echo '== scripts'; ls -la /opt/lc/srv/server/scripts 2>/dev/null | head -30;
-            echo '== sql'; ls -la /opt/lc/srv/server/sql 2>/dev/null | head -20; } >> /tmp/setup_diag.txt
-          tail -80 /tmp/setup_diag.txt
-          exit 0
+          cd /opt/lc/srv/server
+          echo "== tree"; find . -maxdepth 2 | sort | head -60
+          echo "== config example"; cat config/famhawaii.env.example
+          echo "== scripts/setup_database.sh"; cat scripts/setup_database.sh
+          echo "== scripts/configure.sh"; cat scripts/configure.sh
+          echo "== scripts/configure.py"; head -80 scripts/configure.py
+          echo "== scripts/create_account.sh"; cat scripts/create_account.sh
+          echo "== scripts/famhawaii.sh (first 80)"; head -80 scripts/famhawaii.sh
+          echo "== conf/60-famhawaii.cnf"; cat conf/60-famhawaii.cnf
+          { echo '== config example'; cat config/famhawaii.env.example;
+            echo '== setup_database.sh'; cat scripts/setup_database.sh;
+            echo '== configure.sh'; cat scripts/configure.sh;
+            echo '== configure.py'; cat scripts/configure.py;
+            echo '== create_account.sh'; cat scripts/create_account.sh;
+            echo '== famhawaii.sh'; cat scripts/famhawaii.sh;
+            echo '== conf/60-famhawaii.cnf'; cat conf/60-famhawaii.cnf; } > /tmp/server_scripts.txt 2>&1
 
-      - name: "5) MariaDB (lower_case_table_names=1) + import_db.sh"
+      - name: "5) MariaDB init + conf + setup_database.sh"
         run: |
           set +e
           sudo systemctl stop mariadb 2>/dev/null
@@ -136,6 +127,7 @@ jobs:
           sudo mkdir -p /etc/apparmor.d/disable
           sudo ln -sf /etc/apparmor.d/usr.sbin.mariadbd /etc/apparmor.d/disable/ 2>/dev/null
           sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mariadbd 2>/dev/null
+          [ -f /opt/lc/srv/server/conf/60-famhawaii.cnf ] && sudo cp -f /opt/lc/srv/server/conf/60-famhawaii.cnf /etc/mysql/mariadb.conf.d/60-famhawaii.cnf
           printf '[mysqld]\nlower_case_table_names=1\nsql_mode=""\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc.cnf >/dev/null
           sudo find /var/lib/mysql -mindepth 1 -delete 2>/dev/null
           sudo mkdir -p /var/lib/mysql /run/mysqld
@@ -145,59 +137,55 @@ jobs:
           sudo service mariadb start 2>/dev/null
           sudo systemctl start mariadb 2>/dev/null
           for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
-          sudo mysqladmin ping | tee /tmp/mysqlping.txt
-          sudo mysql -e "select @@lower_case_table_names, @@sql_mode" | tee /tmp/mysqlrc.txt
-          IMP=$(find /opt/lc/srv/server -maxdepth 5 -name 'import_db.sh' | head -1)
-          echo "IMPORT_SCRIPT=$IMP" | tee /tmp/import_where.txt
-          if [ -n "$IMP" ]; then
-            D=$(dirname "$IMP")
-            echo "IMPORT_DIR=$D" >> /tmp/import_where.txt
-            ls -la "$D" >> /tmp/import_where.txt
-            cd "$D"
-            timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1
-            echo "import rc=$?" | tee -a /tmp/import_where.txt
-            tail -25 /tmp/import.log
-          else
-            echo "no import_db.sh found under /opt/lc/srv/server" | tee -a /tmp/import_where.txt
-          fi
-          sudo mysql -N -e "show databases" | tee /tmp/dbs.txt
-          sudo mysql -N -e "show tables" lc_auth 2>&1 | head -5 | tee -a /tmp/dbs.txt
-          exit 0
+          sudo mysqladmin ping
+          sudo mysql -e "select @@lower_case_table_names, @@sql_mode"
+          sudo mysql -e "CREATE USER IF NOT EXISTS 'root'@'127.0.0.1' IDENTIFIED BY ''; GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1' WITH GRANT OPTION; FLUSH PRIVILEGES;" 2>&1
+          cd /opt/lc/srv/server
+          [ -f config/famhawaii.env ] || cp config/famhawaii.env.example config/famhawaii.env
+          chmod +x scripts/*.sh 2>/dev/null
+          timeout 900 sudo bash scripts/setup_database.sh --yes > /tmp/setupdb.log 2>&1 < /dev/null
+          echo "setup_database rc=$?"
+          tail -30 /tmp/setupdb.log
+          sudo mysql -N -e "show databases"
+          sudo mysql -N -e "select count(*) from t_item" famhawaii_data 2>&1 || sudo mysql -N -e "select count(*) from t_item" lc_data 2>&1
 
-      - name: "6) Patch GameServer, fix log.xml, start all servers"
+      - name: "6) configure + account + patch GameServer + start"
         run: |
           set +e
-          python3 - <<'PY'
-          f='/opt/lc/srv/server/ServerRelease/Gameserver/GameServer'
-          try:
-              b=bytearray(open(f,'rb').read()); o=0x13322e
-              print('bytes@0x13322e =', b[o:o+5].hex())
-              if b[o:o+5]==bytes.fromhex('b946000000'):
-                  b[o:o+5]=bytes.fromhex('b900001000'); open(f,'wb').write(b); print('patched GameServer')
-              else:
-                  print('patch offset mismatch - skipped')
-          except Exception as e:
-              print('patch err', e)
-          PY
-          R=/opt/lc/srv/server/ServerRelease
-          ls "$R"
-          for b in Messenger/Messenger Helper/Helper SubHelper/SubHelper Connector/Connector Login/LoginServer Gameserver/GameServer; do
-            chmod +x "$R/$b" 2>/dev/null
-            echo "ldd $b:"; ldd "$R/$b" 2>/dev/null | grep 'not found'
-          done
-          cd "$R"
-          for d in */; do if [ -f "$d/log.xml" ]; then sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; fi; done
-          if [ -f Gameserver/log.xml ]; then cp -f Gameserver/log.xml ./log.xml; fi
           cd /opt/lc/srv/server
-          setsid nohup bash start_all.sh > /tmp/start.log 2>&1 < /dev/null &
-          sleep 45
-          bash check.sh > /tmp/check.log 2>&1
-          cat /tmp/check.log
-          echo "== GameServer stdout"
-          tail -15 "$R/Gameserver/LogFiles/GameServer.stdout.log" 2>/dev/null
-          echo "== Login log"
-          tail -10 "$R/Login/LogFiles/"*.log 2>/dev/null | tail -10
-          exit 0
+          sed -i "s|^FH_PUBLIC_IP=.*|FH_PUBLIC_IP=127.0.0.1|" config/famhawaii.env
+          sed -i "s|^FH_CHANNELS=.*|FH_CHANNELS=1|" config/famhawaii.env
+          grep -q '^FH_PUBLIC_IP=' config/famhawaii.env || echo 'FH_PUBLIC_IP=127.0.0.1' >> config/famhawaii.env
+          grep -q '^FH_CHANNELS=' config/famhawaii.env || echo 'FH_CHANNELS=1' >> config/famhawaii.env
+          echo "== env (redacted values of secrets)"; sed -E 's/(PASSWORD|SECRET)=.*/\1=***/I' config/famhawaii.env
+          bash scripts/configure.sh 2>&1 | tail -15
+          bash scripts/create_account.sh test 1234 2>&1 | tail -10
+          python3 - <<'PY'
+          import glob
+          for f in glob.glob('/opt/lc/srv/server/**/GameServer', recursive=True):
+              try:
+                  b=bytearray(open(f,'rb').read()); o=0x13322e
+                  if len(b) < o+5: print('short', f); continue
+                  print(f, 'bytes@0x13322e =', b[o:o+5].hex())
+                  if b[o:o+5]==bytes.fromhex('b946000000'):
+            b[o:o+5]=bytes.fromhex('b900001000'); open(f,'wb').write(b); print('  patched')
+              except Exception as e:
+                  print('err', f, e)
+          PY
+          for b in Login/LoginServer Messenger/Messenger Connector/Connector Helper/Helper SubHelper/SubHelper GameServer/GameServer; do
+            echo "ldd $b: $(ldd "$b" 2>/dev/null | grep -c 'not found') missing"; ldd "$b" 2>/dev/null | grep 'not found'
+            chmod +x "$b" 2>/dev/null
+          done
+          for d in */; do if [ -f "$d/log.xml" ]; then sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; fi; done
+          [ -f GameServer/log.xml ] && cp -f GameServer/log.xml ./log.xml
+          timeout 120 bash scripts/famhawaii.sh start > /tmp/start.log 2>&1 < /dev/null
+          echo "start rc=$?"; cat /tmp/start.log | tail -30
+          sleep 30
+          bash scripts/famhawaii.sh status > /tmp/status.log 2>&1 < /dev/null
+          cat /tmp/status.log
+          echo "== listening ports"; sudo ss -lntp 2>/dev/null | grep -E ':(4001|4006|4112|3000|50401|4101|4111)\b'
+          echo "== processes"; ps -eo pid,comm | grep -E 'LoginServer|Messenger|Connector|Helper|GameServer' | grep -v grep
+          echo "== logs"; for f in LogFiles/*.log */LogFiles/*.log; do [ -f "$f" ] && { echo "--- $f"; tail -5 "$f"; }; done 2>/dev/null | head -60
 
       - name: "7) sl.dta -> 127.0.0.1:4001"
         env:
@@ -209,10 +197,19 @@ jobs:
           unzip -q -o *.zip -d rel
           MK=$(find rel -name make_sl_dta.py | head -1)
           echo "MK=$MK"
-          CG=$(grep '^CG=' "$GITHUB_ENV" | cut -d= -f2)
+          CG=$(cat /opt/lc/cg.txt)
           echo "CG=$CG"
           python3 "$MK" 127.0.0.1 4001 "$CG" 2>&1
           python3 "$MK" 127.0.0.1 4001 "$CG/Bin" 2>&1
+          python3 - <<'PY'
+          import glob
+          for p in glob.glob('/opt/lc/cl/**/sl.dta', recursive=True):
+              d=open(p,'rb').read(); key=0; out=bytearray()
+              for b in d[18:]:
+                  out.append((b-key)&0xff); key=b
+              print(p, len(d), repr(bytes(out)))
+          PY
+          echo "== server detail"; cd /opt/lc/srv/server; ls LogFiles 2>/dev/null; tail -20 LogFiles/server.log 2>/dev/null | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g"
 
       - name: "8) Wine prefix + VC redist + Xvfb"
         run: |
@@ -225,52 +222,67 @@ jobs:
           ls -la /tmp/vc_redist.x86.exe
           timeout 300 wine /tmp/vc_redist.x86.exe /install /quiet /norestart > /tmp/vcredist.log 2>&1; echo "vcredist rc=$?"
           wineserver -k; sleep 2
-          glxinfo -B 2>/dev/null | head -4
+          echo "glxinfo:"; DISPLAY=:99 glxinfo -B 2>/dev/null | head -4
           echo READY
 
-      - name: "9) Launch client, log in test/1234, screenshots"
+      - name: "9) Launch client, capture screens, try login test/1234"
         run: |
           set +e
           export DISPLAY=:99 WINEARCH=win32 WINEPREFIX=$HOME/.wine32 WINEDEBUG=-all
-          CG=$(grep '^CG=' "$GITHUB_ENV" | cut -d= -f2)
+          CG=$(cat /opt/lc/cg.txt)
+          echo "CG=$CG"
           mkdir -p /opt/lc/shots
           shot() { import -window root "/opt/lc/shots/$1.png" >/dev/null 2>&1 || xwd -root -silent -display :99 | convert xwd:- "/opt/lc/shots/$1.png" 2>/dev/null; }
-          cd "$CG/Bin" || exit 0
+          ls "$CG/Bin" | head -20
+          cd "$CG/Bin"
+          echo "cwd=$(pwd)"
           setsid nohup wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
-          sleep 25
+          CPID=$!
+          echo "launched pid=$CPID"
+          sleep 30
           shot 01_launch
-          WID=""
-          for i in $(seq 1 12); do WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1); if [ -n "$WID" ]; then break; fi; sleep 5; done
-          echo "WID=$WID"
-          {
-            xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done
-            for w in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do echo "geo $w: $(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"; done
-          } > /tmp/windows.txt
-          cat /tmp/windows.txt
-          sleep 15
+          echo "== windows after 30s"
+          xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null) | $(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"; done | tee /tmp/windows.txt
+          WID=$(xdotool search --onlyvisible --class Nksp 2>/dev/null | head -1)
+          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --name 'Asiasoft' 2>/dev/null | head -1)
+          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --name 'gamigo' 2>/dev/null | head -1)
+          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --name 'LastChaos' 2>/dev/null | head -1)
+          echo "WID=$WID" | tee -a /tmp/windows.txt
+          sleep 20
           shot 02_login_screen
-          xdotool key Return; sleep 5
-          shot 03_after_enter
-          xdotool mousemove 680 607 click 1; sleep 1
-          xdotool type --delay 120 'test'; sleep 1
-          xdotool mousemove 680 654 click 1; sleep 1
-          xdotool type --delay 120 '1234'; sleep 1
-          shot 04_typed
-          xdotool key Return; sleep 12
-          xdotool mousemove 715 512 click 1; sleep 1
-          xdotool mousemove 585 694 click 1; sleep 14
-          xdotool mousemove 640 958 click 1
-          sleep 30; shot 05_after_login_30s
-          sleep 30; shot 06_after_login_60s
-          sleep 30; shot 07_after_login_90s
+          if [ -n "$WID" ]; then
+            xdotool windowmove "$WID" 0 0 2>/dev/null
+            sleep 2
+            eval $(xdotool getwindowgeometry --shell "$WID" 2>/dev/null)
+            echo "geom X=$X Y=$Y W=$WIDTH H=$HEIGHT" | tee -a /tmp/windows.txt
+            cx() { echo $(( X + WIDTH * $1 / 1000 )); }
+            cy() { echo $(( Y + HEIGHT * $2 / 1000 )); }
+            xdotool windowfocus "$WID" 2>/dev/null
+            sleep 1
+            xdotool mousemove $(cx 500) $(cy 655) click 1; sleep 1
+            xdotool type --delay 120 'test'; sleep 1
+            xdotool mousemove $(cx 500) $(cy 722) click 1; sleep 1
+            xdotool type --delay 120 '1234'; sleep 1
+            shot 03_typed
+            xdotool mousemove $(cx 410) $(cy 860) click 1
+            sleep 10
+            shot 04_after_login_10s
+            sleep 20
+            shot 05_after_login_30s
+            sleep 30
+            shot 06_after_login_60s
+            shot 07_after_login_60s_b
+            sleep 30
+            shot 08_after_login_90s
+          fi
           { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > /tmp/net.txt
           cat /tmp/net.txt
-          echo "== login log"
-          tail -25 /opt/lc/srv/server/ServerRelease/Login/LogFiles/*.log 2>/dev/null | tail -25
-          echo "== gameserver log"
-          tail -10 /opt/lc/srv/server/ServerRelease/Gameserver/LogFiles/*.log 2>/dev/null | tail -10
-          echo "== client errors"
-          grep -aiE 'Unhandled|err:module|err:seh' /tmp/client.log | head -10
+          echo "== windows final"
+          xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done
+          echo "== client log (filtered)"; grep -avE 'ALSA|fixme:' /tmp/client.log | tail -25
+          echo "== login log"; tail -20 /opt/lc/srv/server/LogFiles/*.log 2>/dev/null | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g" | tail -20
+          echo "== ErrorLog"; tail -20 "$CG/Bin/ErrorLog.txt" 2>/dev/null
+          exit 0
 
       - name: "10) Publish report and screenshots"
         if: always()
@@ -278,11 +290,14 @@ jobs:
           set +e
           mkdir -p diag/restore
           for f in /opt/lc/shots/*.png; do if [ -f "$f" ]; then convert "$f" -resize 1100x -quality 85 "diag/restore/$(basename "${f%.png}").jpg"; fi; done
+          convert /opt/az/cl/k1.png -resize 1100x -quality 85 diag/restore/ref_old_k1.jpg 2>/dev/null
+          convert /opt/az/cl/b2.png -resize 1100x -quality 85 diag/restore/ref_old_b2.jpg 2>/dev/null
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt check.log start.log import.log import2.log installdb.log wineboot.log vcredist.log xvfb.log srv_tree.txt zip_srv.txt import_where.txt dbs.txt mysqlping.txt mysqlrc.txt apt1.log apt2.log apt3.log setup_diag.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
-          tail -40 /opt/lc/srv/server/ServerRelease/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
-          tail -40 /opt/lc/srv/server/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
+          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          tail -60 /opt/lc/srv/server/LogFiles/*.log > diag/restore/server-logs-tail.txt 2>/dev/null
+          tail -30 /opt/lc/srv/server/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
+          tail -30 /opt/lc/srv/server/GameServer/LogFiles/*.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
           ls -la diag/restore
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
