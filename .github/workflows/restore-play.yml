@@ -120,7 +120,7 @@ jobs:
           done
           exit 0
 
-      - name: "5) MariaDB init + import_db.sh"
+      - name: "5) MariaDB init + import dumps (bg_user, t_* tables)"
         run: |
           set +e
           sudo systemctl stop mariadb 2>/dev/null
@@ -130,7 +130,6 @@ jobs:
           sudo mkdir -p /etc/apparmor.d/disable
           sudo ln -sf /etc/apparmor.d/usr.sbin.mariadbd /etc/apparmor.d/disable/ 2>/dev/null
           sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mariadbd 2>/dev/null
-          [ -f /opt/lc/srv/server/conf/60-famhawaii.cnf ] && sudo cp -f /opt/lc/srv/server/conf/60-famhawaii.cnf /etc/mysql/mariadb.conf.d/60-famhawaii.cnf
           printf '[mysqld]\nlower_case_table_names=1\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc.cnf >/dev/null
           sudo find /var/lib/mysql -mindepth 1 -delete 2>/dev/null
           sudo mkdir -p /var/lib/mysql /run/mysqld
@@ -142,80 +141,137 @@ jobs:
           for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
           sudo mysqladmin ping
           sudo mysql -e "select @@lower_case_table_names, @@sql_mode"
-          P=$(cat /opt/lc/srv/p.txt | sed 's/^P=//')
+          P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
           echo "P=$P"
-          cd "$P/db" && timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1 < /dev/null
-          echo "import rc=$?"; tail -15 /tmp/import.log
-          sudo mysql -N -e "show databases"
-          exit 0
+          cd "$P/db" && ls -la
+          sudo mysql <<'SQL'
+          DROP DATABASE IF EXISTS lc_auth; CREATE DATABASE lc_auth DEFAULT CHARACTER SET utf8;
+          DROP DATABASE IF EXISTS lc_data; CREATE DATABASE lc_data DEFAULT CHARACTER SET utf8;
+          DROP DATABASE IF EXISTS lc_db;   CREATE DATABASE lc_db   DEFAULT CHARACTER SET utf8;
+          CREATE USER IF NOT EXISTS 'lc'@'localhost' IDENTIFIED BY 'lc1234';
+          CREATE USER IF NOT EXISTS 'lc'@'127.0.0.1' IDENTIFIED BY 'lc1234';
+          GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'localhost';
+          GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'localhost';
+          GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'localhost';
+          GRANT ALL PRIVILEGES ON lc_auth.* TO 'lc'@'127.0.0.1';
+          GRANT ALL PRIVILEGES ON lc_data.* TO 'lc'@'127.0.0.1';
+          GRANT ALL PRIVILEGES ON lc_db.*   TO 'lc'@'127.0.0.1';
+          FLUSH PRIVILEGES;
+          SQL
+          echo "== import lc_auth"
+          sudo mysql --default-character-set=utf8mb4 lc_auth < newproject_db_auth.sql > /tmp/import.log 2>&1; echo "auth rc=$?"; tail -2 /tmp/import.log
+          echo "== import lc_db"
+          sudo mysql --default-character-set=utf8mb4 lc_db < newproject_db.sql >> /tmp/import.log 2>&1; echo "db rc=$?"
+          sudo mysql --default-character-set=utf8mb4 lc_db < newproject_db-t_lcball.sql >> /tmp/import.log 2>&1; echo "lcball rc=$?"
+          echo "== import lc_data"
+          [ -f 01_data.sql ] || xz -dk 01_data.sql.xz
+          sudo mysql --default-character-set=utf8mb4 lc_data < 01_data.sql >> /tmp/import.log 2>&1; echo "data rc=$?"
+          tail -6 /tmp/import.log
+          sudo mysql -e "INSERT INTO bg_user (user_id,passwd,active_time,create_date) VALUES ('test','1234',NOW(),NOW()) ON DUPLICATE KEY UPDATE passwd='1234';" lc_auth
+          echo "bg_user test rows: $(sudo mysql -N -e "select count(*) from bg_user where user_id='test' and passwd='1234'" lc_auth)"
+          for db in lc_auth lc_data lc_db; do echo "$db tables: $(sudo mysql -N -e 'show tables' $db | wc -l)"; done
 
       - name: "6) bg_user columns + case aliases + log.xml + start_all"
         run: |
           set +e
-          P=$(cat /opt/lc/srv/p.txt | sed 's/^P=//')
-          SCHEMA=$(sudo mysql -N -e "select table_schema from information_schema.tables where table_name='bg_user' limit 1")
-          echo "schema=$SCHEMA"
-          for col in "a_index INT NULL" "a_idname VARCHAR(64) NULL" "a_passwd VARCHAR(64) NULL" "a_gametype VARCHAR(8) NULL" "a_specialsw INT DEFAULT 0" "a_special INT DEFAULT 0"; do
-            sudo mysql "$SCHEMA" -e "ALTER TABLE bg_user ADD COLUMN IF NOT EXISTS $col;"
-            echo "ALTER ${col%% *} rc=$?"
-          done
-          sudo mysql "$SCHEMA" -e "UPDATE bg_user SET a_idname=user_id, a_passwd=passwd, a_gametype='LC', a_index=user_code, a_specialsw=0, a_special=0 WHERE a_idname IS NULL OR a_idname='';"
-          sudo mysql "$SCHEMA" -e "UPDATE bg_user SET a_gametype='LC' WHERE a_idname='test';"
-          sudo mysql -N -e "select count(*) from bg_user where a_idname='test' and a_passwd='1234' and a_gametype='LC'" "$SCHEMA"
+          P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
+          echo "P=$P"
+          sudo mysql lc_auth -e "DESCRIBE bg_user" | head -20
+          sudo mysql lc_auth -e "ALTER TABLE bg_user ADD COLUMN a_index INT NULL, ADD COLUMN a_idname VARCHAR(64) NULL, ADD COLUMN a_passwd VARCHAR(64) NULL, ADD COLUMN a_gametype VARCHAR(8) NULL, ADD COLUMN a_specialsw INT DEFAULT 0, ADD COLUMN a_special INT DEFAULT 0;"
+          echo "alter rc=$?"
+          sudo mysql lc_auth -e "UPDATE bg_user SET a_idname=user_id, a_passwd=passwd, a_gametype='LC', a_index=user_code, a_specialsw=0, a_special=0 WHERE a_idname IS NULL OR a_idname='';"
+          sudo mysql lc_auth -e "UPDATE bg_user SET a_gametype='LC' WHERE a_idname='test';"
+          sudo mysql -N -e "select a_index,a_idname,a_passwd,a_gametype from bg_user where a_idname='test'" lc_auth
           strings -n 3 "$P/ServerRelease/Gameserver/GameServer" | grep -E '^t_[A-Za-z0-9_]+$' | sort -u > /tmp/want.txt
-          wc -l < /tmp/want.txt
+          echo "want=$(wc -l < /tmp/want.txt)"
           sudo mysql -N -e "select table_schema, table_name from information_schema.tables where table_schema in ('lc_db','lc_data','lc_auth')" > /tmp/have.txt
           : > /tmp/alias.sql
           while read -r w; do
             lw=$(echo "$w" | tr 'A-Z' 'a-z')
             [ "$w" = "$lw" ] && continue
-            db=$(grep -iE "\t$lw$" /tmp/have.txt | head -1 | cut -f1)
+            db=$(awk -v t="$lw" -F'\t' '$2==t{print $1; exit}' /tmp/have.txt)
             [ -z "$db" ] && continue
-            grep -qE "\t$w$" /tmp/have.txt && continue
+            awk -v t="$w" -F'\t' '$2==t{f=1} END{exit !f}' /tmp/have.txt && continue
             echo "CREATE OR REPLACE VIEW \`$w\` AS SELECT * FROM \`$lw\`;" >> /tmp/alias.sql
           done < /tmp/want.txt
-          wc -l < /tmp/alias.sql
-          for db in lc_db lc_data lc_auth; do sudo mysql "$db" < /tmp/alias.sql; done
+          echo "alias=$(wc -l < /tmp/alias.sql)"
+          head -5 /tmp/alias.sql
+          for db in lc_db lc_data lc_auth; do sudo mysql "$db" < /tmp/alias.sql 2>> /tmp/alias.err; done
+          head -5 /tmp/alias.err
+          echo "missing tables not creatable as views:"
+          while read -r w; do lw=$(echo "$w" | tr 'A-Z' 'a-z'); [ "$w" = "$lw" ] && continue; db=$(awk -v t="$lw" -F'\t' '$2==t{print $1; exit}' /tmp/have.txt); [ -z "$db" ] && echo "  $w"; done < /tmp/want.txt | head -20
           cd "$P/ServerRelease"
           for d in */; do if [ -f "$d/log.xml" ]; then sudo sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; fi; done
           if [ -f Gameserver/log.xml ]; then sudo cp -f Gameserver/log.xml ./log.xml; fi
           cd "$P"
-          echo "== ldd before start"
-          for b in Login/LoginServer Gameserver/GameServer Connector/Connector Messenger/Messenger Helper/Helper SubHelper/SubHelper; do
-            echo "$b missing=$(ldd "ServerRelease/$b" 2>/dev/null | grep -c 'not found')"
-            ldd "ServerRelease/$b" 2>/dev/null | grep 'not found'
-          done
           timeout 200 sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
-          echo "start_all rc=$?"; tail -25 /tmp/start.log
-          sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null
+          echo "start_all rc=$?"; cat /tmp/start.log
+          timeout 60 sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null
           cat /tmp/check.log
           echo "== ports"; sudo ss -lntp 2>/dev/null | grep -E ':(4001|4006|4112|3000|50401|4101|4111)\b'
           echo "== processes"; ps -eo pid,comm | grep -E 'LoginServer|Messenger|Connector|Helper|GameServer' | grep -v grep
-          exit 0
+          echo "== wait for GameServer 4101 (up to 300s)"
+          for i in $(seq 1 30); do
+            if sudo ss -lntn 2>/dev/null | grep -q ':4101'; then echo "4101 up after $((i*10))s"; break; fi
+            sleep 10
+          done | tee -a /tmp/start.log
+          sudo ss -lntp 2>/dev/null | grep -E ':(4001|4101)\b' | tee -a /tmp/start.log
+          sudo tail -5 "$P"/ServerRelease/Gameserver/LogFiles/*.log >> /tmp/start.log 2>&1
+          echo "== start.log tail"; tail -25 /tmp/start.log
 
-      - name: "7) sl.dta -> 127.0.0.1:4001"
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: "7) sl.dta -> 127.0.0.1:4001 (write into client_game and Bin)"
         run: |
           set +e
-          mkdir -p /opt/lc/tool && cd /opt/lc/tool
-          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
-          unzip -q -o *.zip -d rel
-          MK=$(find rel -name make_sl_dta.py | head -1)
-          echo "MK=$MK"
           CG=$(cat /opt/lc/cg.txt)
-          echo "CG=$CG"
-          python3 "$MK" 127.0.0.1 4001 "$CG" 2>&1
-          python3 "$MK" 127.0.0.1 4001 "$CG/Bin" 2>&1
-          python3 - <<'PY'
-          import glob
+          echo "CG=$CG" | tee /tmp/sl.txt
+          cat > /opt/lc/make_sl.py <<'EOP'
+          import struct, sys
+          ip, port, out = sys.argv[1], sys.argv[2], sys.argv[3]
+          line = ("FamHawaii " + ip + " " + port + " 1000 0").encode("ascii")
+          o = bytearray()
+          o += b"\x00" * 6
+          o += struct.pack("<i", 0)
+          o += b"\x00"
+          o += struct.pack("<i", 1)
+          o += struct.pack("<i", len(line) + 1)
+          k = 0
+          for ch in line:
+              d = (ch + k) & 0xFF
+              o.append(d)
+              k = d
+          open(out, "wb").write(o)
+          print("wrote", out, len(o), "bytes ->", line.decode())
+          EOP
+          cat > /opt/lc/read_sl.py <<'EOP'
+          import sys
+          for p in sys.argv[1:]:
+              try:
+                  d = open(p, "rb").read()
+                  key = 0; out = bytearray()
+                  for b in d[18:]:
+                      out.append((b - key) & 0xFF); key = b
+                  print("BEFORE", p, len(d), repr(bytes(out)))
+              except Exception as e:
+                  print("BEFORE", p, "err", e)
+          EOP
+          python3 /opt/lc/read_sl.py "$CG/sl.dta" "$CG/Bin/sl.dta" >> /tmp/sl.txt 2>&1
+          for dst in "$CG/sl.dta" "$CG/Bin/sl.dta"; do
+            python3 /opt/lc/make_sl.py 127.0.0.1 4001 "$dst" >> /tmp/sl.txt 2>&1
+          done
+          ls -la "$CG"/sl.dta "$CG"/Bin/sl.dta >> /tmp/sl.txt 2>&1
+          cat > /opt/lc/verify_sl.py <<'EOP'
+          import sys, glob
           for p in glob.glob('/opt/lc/cl/**/sl.dta', recursive=True):
-              d=open(p,'rb').read(); key=0; out=bytearray()
+              d = open(p, "rb").read(); key = 0; out = bytearray()
               for b in d[18:]:
-                  out.append((b-key)&0xff); key=b
-              print(p, len(d), repr(bytes(out)))
-          PY
-          echo "== server detail"; P=$(cat /opt/lc/srv/p.txt | sed 's/^P=//'); ls "$P" | head; tail -15 "$P"/ServerRelease/Login/LogFiles/*.log 2>/dev/null | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g"
+                  out.append((b - key) & 0xFF); key = b
+              print("AFTER ", p, len(d), repr(bytes(out)))
+          EOP
+          python3 /opt/lc/verify_sl.py >> /tmp/sl.txt 2>&1
+          cat /tmp/sl.txt
+          P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
+          echo "== listening ports now" | tee -a /tmp/sl.txt
+          sudo ss -lntp 2>/dev/null | grep -E ':(4001|4101)\b' | tee -a /tmp/sl.txt
           exit 0
 
       - name: "8) Wine prefix + VC redist + Xvfb"
@@ -233,68 +289,68 @@ jobs:
           echo READY
           exit 0
 
-      - name: "9) Launch client, dismiss CWebPage dialog, try login test/1234"
+      - name: "9) Launch client, dismiss CWebPage dialog, login test/1234"
         run: |
           set +e
           export DISPLAY=:99 WINEARCH=win32 WINEPREFIX=$HOME/.wine32 WINEDEBUG=-all
           CG=$(cat /opt/lc/cg.txt)
           mkdir -p /opt/lc/shots
-          shot() { import -window root "/opt/lc/shots/$1.png" >/dev/null 2>&1 || xwd -root -silent -display :99 | convert xwd:- "/opt/lc/shots/$1.png" 2>/dev/null; }
+          shot() { import -window root "/opt/lc/shots/$1.png" >/dev/null 2>&1; }
           winlist() { xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null) | $(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"; done; }
+          echo "== ports before launch"; sudo ss -lntp 2>/dev/null | grep -E ':(4001|4101)\b'
           cd "$CG/Bin"
           setsid nohup wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
           sleep 30
           shot 01_launch
           echo "== windows at 30s"; winlist | tee /tmp/windows.txt
-          # dismiss the CWebPage.dll warning (OK button focused)
-          for i in 1 2 3; do
-            xdotool key Return; sleep 3
-          done
-          sleep 5
+          for i in 1 2 3; do xdotool key Return; sleep 3; done
+          sleep 3
           shot 02_after_dialog
           echo "== windows after dialog"; winlist | tee -a /tmp/windows.txt
-          WID=$(xdotool search --onlyvisible --class Nksp 2>/dev/null | head -1)
-          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --name 'Asiasoft' 2>/dev/null | head -1)
-          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --name 'gamigo' 2>/dev/null | head -1)
-          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --name 'LastChaos' 2>/dev/null | head -1)
-          if [ -z "$WID" ]; then
-            # biggest visible window
-            WID=$(winlist | awk -F'WIDTH=| HEIGHT=' '{print $2, $1}' | sort -rn | head -1 | awk '{print $2}')
-          fi
+          WID=$(xdotool search --onlyvisible --name 'Fam Hawaii' 2>/dev/null | head -1)
+          [ -z "$WID" ] && WID=$(xdotool search --onlyvisible --class Nksp 2>/dev/null | head -1)
           echo "WID=$WID" | tee -a /tmp/windows.txt
-          sleep 20
-          if [ -n "$WID" ]; then
-            xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 1
-            xdotool windowsize "$WID" 800 600 2>/dev/null; sleep 2
-            xdotool windowactivate "$WID" 2>/dev/null; xdotool windowfocus "$WID" 2>/dev/null; sleep 1
-            eval $(xdotool getwindowgeometry --shell "$WID" 2>/dev/null)
-            echo "geom X=$X Y=$Y W=$WIDTH H=$HEIGHT" | tee -a /tmp/windows.txt
-            shot 03_login_screen
-            xdotool key Return; sleep 3
-            click() { xdotool mousemove $(( X + WIDTH * $1 / 1000 )) $(( Y + HEIGHT * $2 / 1000 )) click 1; sleep 1; }
-            for round in 1 2 3; do
-              click 500 655; xdotool key ctrl+a; xdotool key BackSpace; xdotool type --delay 120 'test'; sleep 1
-              click 500 722; xdotool key ctrl+a; xdotool key BackSpace; xdotool type --delay 120 '1234'; sleep 1
-              shot "04_typed_round$round"
-              click 410 860
-              sleep 20
-              shot "05_after_login_round${round}_20s"
-              sleep 25
-              shot "06_after_login_round${round}_45s"
-              echo "== round $round sockets"; ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'
-              tail -3 /opt/lc/srv/release/$(cat /opt/lc/srv/p.txt | sed 's/^P=//') 2>/dev/null
-            done
-            shot 07_final
-            echo "== windows final"; winlist | tee -a /tmp/windows.txt
-          fi
-          { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > /tmp/net.txt
+          sleep 5
+          xdotool windowactivate "$WID" 2>/dev/null; xdotool windowfocus "$WID" 2>/dev/null; sleep 1
+          shot 03_login_screen
+          # fullscreen layout measured on 1280x1024 root:
+          # id (680,607) pw (680,654) login button (587,786) exit (697,786); old sandbox login.sh used 680,607 / 680,654
+          for round in 1 2 3; do
+            xdotool mousemove 680 607 click 1; sleep 1
+            xdotool key ctrl+a; xdotool key BackSpace; sleep 0.3
+            xdotool type --delay 130 'test'; sleep 1
+            xdotool mousemove 680 654 click 1; sleep 1
+            xdotool key ctrl+a; xdotool key BackSpace; sleep 0.3
+            xdotool type --delay 130 '1234'; sleep 1
+            shot "04_typed_round$round"
+            xdotool mousemove 587 786 click 1
+            sleep 1
+            xdotool key Return
+            sleep 14
+            shot "05_after_login_round${round}_15s"
+            echo "== round $round sockets after 15s"; ss -tnp 2>/dev/null | grep -E ':4001' | tee -a /tmp/net.txt || echo 'no 4001 sockets'
+            sleep 20
+            shot "06_after_login_round${round}_35s"
+            echo "== round $round sockets after 35s"; ss -tnp 2>/dev/null | grep -E ':4001' | tee -a /tmp/net.txt || echo 'no 4001 sockets'
+            # dismiss any popup before retry
+            xdotool key Return; sleep 1
+          done
+          shot 07_final
+          echo "== windows final"; winlist | tee -a /tmp/windows.txt
+          echo "== sockets total" | tee /tmp/net.txt
+          ss -tnp 2>/dev/null | grep -E ':4001' | tee -a /tmp/net.txt
+          [ -s /tmp/net.txt ] || echo 'no 4001 sockets' >> /tmp/net.txt
           cat /tmp/net.txt
-          echo "== client log (filtered)"; grep -avE 'ALSA|fixme:' /tmp/client.log | tail -25
-          P=$(cat /opt/lc/srv/p.txt | sed 's/^P=//')
-          echo "== login log"; tail -30 "$P"/ServerRelease/Login/LogFiles/*.log 2>/dev/null | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g" | tail -30
-          echo "== gs log"; tail -15 "$P"/ServerRelease/Gameserver/LogFiles/*.log 2>/dev/null | tail -15
-          echo "== ErrorLog"; tail -20 "$CG/Bin/ErrorLog.txt" 2>/dev/null
+          echo "== client log (filtered)"; grep -avE 'ALSA|fixme:' /tmp/client.log | tail -25 | tee /tmp/client_tail.txt
+          P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
+          sudo tail -40 "$P"/ServerRelease/Login/LogFiles/*.log 2>&1 | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g" | tail -40 > /tmp/server_login.txt
+          cat /tmp/server_login.txt
+          sudo tail -10 "$P"/ServerRelease/Gameserver/LogFiles/*.log > /tmp/server_gs.txt 2>&1
+          sudo ss -lntp 2>/dev/null | grep -E ':(4001|4101)\b' > /tmp/ports9.txt
+          cat /tmp/ports9.txt
+          tail -20 "$CG/Bin/ErrorLog.txt" > /tmp/errlog.txt 2>/dev/null
           exit 0
+
       - name: "10) Publish report and screenshots"
         if: always()
         run: |
@@ -305,11 +361,19 @@ jobs:
           convert /opt/az/cl/b2.png -resize 1100x -quality 85 diag/restore/ref_old_b2.jpg 2>/dev/null
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log sl.txt client_tail.txt server_login.txt server_gs.txt ports9.txt errlog.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          cp /tmp/check.log diag/restore/check.log 2>/dev/null
+          cp /tmp/import.log diag/restore/import.log 2>/dev/null
+          cp /tmp/alias.err diag/restore/alias.err 2>/dev/null
+          cp /tmp/alias.sql diag/restore/alias.sql 2>/dev/null
           P=$(cat /opt/lc/srv/p.txt 2>/dev/null | sed 's/^P=//')
-          tail -40 "$P"/ServerRelease/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
-          tail -40 "$P"/ServerRelease/Gameserver/LogFiles/*.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
-          tail -30 "$P"/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log > diag/restore/server-gs-stdout.txt 2>/dev/null
+          ls -la "$P"/ServerRelease/Login/LogFiles "$P"/ServerRelease/Gameserver/LogFiles 2>&1 | head -20
+          sudo cat "$P"/ServerRelease/Login/LogFiles/* > diag/restore/server-login-tail.txt 2>/dev/null
+          sudo tail -60 "$P"/ServerRelease/Gameserver/LogFiles/*.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
+          sudo tail -30 "$P"/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log > diag/restore/server-gs-stdout.txt 2>/dev/null
+          sudo tail -30 "$P"/ServerRelease/Login/LogFiles/LoginServer.stdout.log > diag/restore/server-login-stdout.txt 2>/dev/null
+          sudo tail -30 "$P"/ServerRelease/Connector/LogFiles/Connector.stdout.log > diag/restore/server-connector-stdout.txt 2>/dev/null
+          sudo find "$P"/ServerRelease -name '*.log' -newermt '-2 hours' -exec ls -la {} \; 2>/dev/null | head -20 > diag/restore/server-log-files.txt
           cp /tmp/alias.sql diag/restore/alias.sql 2>/dev/null
           echo "P=$P"; ls -la diag/restore | tail -20
           ls -la diag/restore
