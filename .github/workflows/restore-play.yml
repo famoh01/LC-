@@ -157,17 +157,17 @@ jobs:
         run: |
           set +e
           python3 - <<'PY'
-f='/opt/lc/srv/server/ServerRelease/Gameserver/GameServer'
-try:
-    b=bytearray(open(f,'rb').read()); o=0x13322e
-    print('bytes@0x13322e =', b[o:o+5].hex())
-    if b[o:o+5]==bytes.fromhex('b946000000'):
-        b[o:o+5]=bytes.fromhex('b900001000'); open(f,'wb').write(b); print('patched GameServer')
-    else:
-        print('patch offset mismatch - skipped')
-except Exception as e:
-    print('patch err', e)
-PY
+          f='/opt/lc/srv/server/ServerRelease/Gameserver/GameServer'
+          try:
+              b=bytearray(open(f,'rb').read()); o=0x13322e
+              print('bytes@0x13322e =', b[o:o+5].hex())
+              if b[o:o+5]==bytes.fromhex('b946000000'):
+                  b[o:o+5]=bytes.fromhex('b900001000'); open(f,'wb').write(b); print('patched GameServer')
+              else:
+                  print('patch offset mismatch - skipped')
+          except Exception as e:
+              print('patch err', e)
+          PY
           R=/opt/lc/srv/server/ServerRelease
           ls "$R"
           for b in Messenger/Messenger Helper/Helper SubHelper/SubHelper Connector/Connector Login/LoginServer Gameserver/GameServer; do
