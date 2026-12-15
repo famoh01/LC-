@@ -54,24 +54,40 @@ jobs:
           unzip -q -o A.zip 'LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip' 'cl/FamHawaii_TH2018_ClientFix.zip' -d /opt/az
           find /opt/az -type f -exec ls -la {} \;
           rm -f A.zip
+          { echo '== overlay zip listing (head 60)'; unzip -l /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip | head -60;
+            echo '== clientfix zip listing'; unzip -l /opt/az/cl/FamHawaii_TH2018_ClientFix.zip; } > /tmp/setup_diag.txt
+          head -60 /tmp/setup_diag.txt
 
       - name: "3) Client: Complete zip + PLAYABLE overlay + ClientFix"
         run: |
           set +e
           cd /tmp
           curl -fsSL --retry 3 -o C.zip "https://drive.usercontent.google.com/download?id=1LBeuq8ZDy_rZ8ciVnHapAao6gvS_ClNS&export=download&confirm=t"
-          echo "C.zip=$(stat -c%s C.zip) md5=$(md5sum C.zip | cut -d' ' -f1)"
+          echo "C.zip=$(stat -c%s C.zip) md5=$(md5sum C.zip | cut -d' ' -f1)" | tee -a /tmp/setup_diag.txt
           mkdir -p /opt/lc/cl
           cd /opt/lc/cl && unzip -q -o /tmp/C.zip
           rm -f /tmp/C.zip
-          ls -la /opt/lc/cl | head
-          CG=$(dirname "$(dirname "$(find /opt/lc/cl -name Nksp.exe | head -1)")")
-          if [ -z "$CG" ] || [ "$CG" = "." ]; then CG=/opt/lc/cl/FamHawaii_Complete_TH2018/client_game; fi
-          echo "CG=$CG" >> "$GITHUB_ENV"
-          echo "client game root = $CG"
+          { echo '== /opt/lc/cl top'; ls -la /opt/lc/cl | head -20;
+            echo '== dirs depth 3'; find /opt/lc/cl -maxdepth 3 -type d | head -40; } >> /tmp/setup_diag.txt
           cd /opt/lc/cl
           unzip -q -o /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip
-          unzip -l /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip | head -20
+          { echo '== after overlay: dirs depth 3'; find /opt/lc/cl -maxdepth 3 -type d | head -40; } >> /tmp/setup_diag.txt
+          for cand in /opt/lc/cl/client_game /opt/lc/cl; do
+            for sub in Bin Data Local; do
+              if [ -d "$cand/$sub" ]; then
+                tgt=$(dirname "$cand")
+                echo "cand=$cand/$sub" >> /tmp/setup_diag.txt
+              fi
+            done
+          done
+          # Locate the game folder that now contains Bin/Nksp.exe or Bin
+          CG=$(dirname "$(find /opt/lc/cl -name Nksp.exe -printf '%h\n' 2>/dev/null | head -1)")
+          if [ -z "$CG" ] || [ "$CG" = "." ]; then
+            CG=$(dirname "$(find /opt/lc/cl -type d -name Bin -printf '%h\n' 2>/dev/null | head -1)")
+          fi
+          if [ -z "$CG" ] || [ "$CG" = "." ]; then CG=/opt/lc/cl/FamHawaii_Complete_TH2018/client_game; fi
+          echo "client game root (CG) = $CG" | tee -a /tmp/setup_diag.txt
+          echo "CG=$CG" >> "$GITHUB_ENV"
           for cand in /opt/lc/cl/client_game /opt/lc/cl; do
             if [ -d "$cand/Bin" ]; then mkdir -p "$CG/Bin"; cp -a "$cand/Bin/." "$CG/Bin/"; fi
             if [ -d "$cand/Data" ]; then mkdir -p "$CG/Data"; cp -a "$cand/Data/." "$CG/Data/"; fi
@@ -80,49 +96,35 @@ jobs:
           done
           ls "$CG/Bin" | head -30
           cd "$CG"
-          unzip -l /opt/az/cl/FamHawaii_TH2018_ClientFix.zip | head -20
           unzip -q -o /opt/az/cl/FamHawaii_TH2018_ClientFix.zip
           cd "$CG/Data"
           if [ -d etc ]; then mv -f etc/GfxAPI.txt Etc/ 2>/dev/null; rmdir etc 2>/dev/null; fi
           rm -f "$CG/Data/option_th.lod" "$CG/Data/rareoption_th.lod"
-          ls -la "$CG/Bin" | head -30
-          ls -la "$CG/Data" | head -20
+          { echo '== CG/Bin'; ls -la "$CG/Bin" | head -40;
+            echo '== CG/Data (head)'; ls -la "$CG/Data" | head -30;
+            echo '== any Nksp.exe'; find /opt/lc/cl -name Nksp.exe -exec ls -la {} \;; } >> /tmp/setup_diag.txt
+          cat /tmp/setup_diag.txt
+          exit 0
 
-      - name: "4) Server: PLAYABLE zip 02_SERVER -> /opt/lc/srv/server"
+      - name: "4) Server: PLAYABLE zip server_ready -> /opt/lc/srv/server"
         run: |
           set +e
           cd /tmp
           curl -fsSL --retry 3 -o P.zip "https://drive.usercontent.google.com/download?id=18wRzY4MEXnyFugkhGt7k5A2rWE4TTfZT&export=download&confirm=t"
-          echo "P.zip=$(stat -c%s P.zip) md5=$(md5sum P.zip | cut -d' ' -f1)"
-          { echo '== unzip listing (scripts/sql)'; unzip -l P.zip 2>/dev/null | grep -iE 'import_db|\.sql|\.sh|ServerRelease/[A-Za-z]+/$' | head -60; } > /tmp/zip_srv.txt
-          unzip -l P.zip | grep -E '02_SERVER' | head -5
+          echo "P.zip=$(stat -c%s P.zip) md5=$(md5sum P.zip | cut -d' ' -f1)" | tee -a /tmp/setup_diag.txt
+          { echo '== P.zip top dirs'; unzip -l P.zip | awk '{print $4}' | grep -v '^$' | cut -d/ -f1-2 | sort | uniq -c | sort -rn | head -20;
+            echo '== P.zip scripts/sql'; unzip -l P.zip | grep -iE 'import_db|\.sql|\.sh$|/server_ready/[^/]*/?$' | head -60; } >> /tmp/setup_diag.txt
           mkdir -p /opt/lc/srv/server /tmp/px
-          unzip -q -o P.zip 'LastChaos_TH2018_FULL/02_SERVER*' -d /tmp/px
-          D=$(ls -d /tmp/px/LastChaos_TH2018_FULL/02_SERVER* 2>/dev/null | head -1)
-          echo "D=$D"
-          if [ -n "$D" ]; then cp -a "$D"/. /opt/lc/srv/server/; fi
+          unzip -q -o P.zip '*/server_ready/*' -d /tmp/px
+          SD=$(find /tmp/px -maxdepth 4 -type d -name server_ready | head -1)
+          echo "server_ready dir = $SD" | tee -a /tmp/setup_diag.txt
+          if [ -n "$SD" ]; then cp -a "$SD"/. /opt/lc/srv/server/; fi
           rm -rf /tmp/px /tmp/P.zip
-          ls -la /opt/lc/srv/server | head -30
-          { echo '== tree depth3'; find /opt/lc/srv/server -maxdepth 3 | head -80; } > /tmp/srv_tree.txt
-          cat /tmp/srv_tree.txt
-          cat /tmp/zip_srv.txt
-          if [ ! -f /opt/lc/srv/server/start_all.sh ]; then
-            printf '%s\n' \
-              '#!/bin/bash' \
-              'set -u' \
-              'ROOT="$(cd "$(dirname "$0")" && pwd)/ServerRelease"' \
-              'run() { d="$1"; b="$2"; mkdir -p "$ROOT/$d/LogFiles"; echo "start $d/$b"; (cd "$ROOT/$d" && nohup "./$b" >> "LogFiles/$b.stdout.log" 2>&1 &); sleep 2; }' \
-              'run Messenger  Messenger' \
-              'run Helper     Helper' \
-              'run SubHelper  SubHelper' \
-              'run Connector  Connector' \
-              'run Login      LoginServer' \
-              'run Gameserver GameServer' \
-              'echo "---- check ----"; "$(dirname "$0")/check.sh"' \
-              > /opt/lc/srv/server/start_all.sh
-            chmod +x /opt/lc/srv/server/start_all.sh
-            cat /opt/lc/srv/server/start_all.sh
-          fi
+          { echo '== /opt/lc/srv/server tree depth 2'; find /opt/lc/srv/server -maxdepth 2 | head -60;
+            echo '== scripts'; ls -la /opt/lc/srv/server/scripts 2>/dev/null | head -30;
+            echo '== sql'; ls -la /opt/lc/srv/server/sql 2>/dev/null | head -20; } >> /tmp/setup_diag.txt
+          tail -80 /tmp/setup_diag.txt
+          exit 0
 
       - name: "5) MariaDB (lower_case_table_names=1) + import_db.sh"
         run: |
@@ -278,7 +280,7 @@ jobs:
           for f in /opt/lc/shots/*.png; do if [ -f "$f" ]; then convert "$f" -resize 1100x -quality 85 "diag/restore/$(basename "${f%.png}").jpg"; fi; done
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt check.log start.log import.log import2.log installdb.log wineboot.log vcredist.log xvfb.log srv_tree.txt zip_srv.txt import_where.txt dbs.txt mysqlping.txt mysqlrc.txt apt1.log apt2.log apt3.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt check.log start.log import.log import2.log installdb.log wineboot.log vcredist.log xvfb.log srv_tree.txt zip_srv.txt import_where.txt dbs.txt mysqlping.txt mysqlrc.txt apt1.log apt2.log apt3.log setup_diag.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
           tail -40 /opt/lc/srv/server/ServerRelease/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
           tail -40 /opt/lc/srv/server/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
           ls -la diag/restore
