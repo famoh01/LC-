@@ -1,1 +1,3 @@
-bash: start_all.sh: No such file or directory
+  Messenger  pid 9611    port 4112   FAILED
+----- last lines of LogFiles/Messenger.console.log -----
+./Messenger: symbol lookup error: ./Messenger: undefined symbol: _ZN7log4cxx7helpers13MessageBuffer11extract_strB5cxx11ERNS0_17CharMessageBufferE

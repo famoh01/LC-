@@ -1,0 +1,313 @@
+== config example
+# Fam Hawaii server settings. Copy to config/famhawaii.env and edit, then run scripts/configure.sh
+# ---------------------------------------------------------------------------------------------
+# Address the PLAYERS' clients use to reach this machine.
+#   * same PC as the client ........ 127.0.0.1
+#   * LAN / home network ............ this machine's LAN IP, e.g. 192.168.1.50
+#   * rented server (public IP on NIC) the public IP
+# The Thai build has no separate "external IP" setting: GameServer binds to this address AND
+# announces it to clients, so it must be an address that exists on this machine's network card.
+FH_PUBLIC_IP=127.0.0.1
+
+# Ports (open FH_LOGIN_PORT and FH_GAME_PORT in the firewall; everything else stays on 127.0.0.1)
+FH_LOGIN_PORT=4001
+FH_GAME_PORT=4101
+FH_CONNECTOR_PORT=4006
+FH_MESSENGER_PORT=4112
+FH_HELPER_PORT=3000
+FH_SUBHELPER_PORT=50401
+FH_USERSERVER_PORT=4102
+
+# MariaDB/MySQL (127.0.0.1 strongly recommended). Leave FH_DB_PASSWORD empty and
+# scripts/setup_database.sh will generate a random one and write it back into this file.
+FH_DB_HOST=127.0.0.1
+FH_DB_USER=famhawaii
+FH_DB_PASSWORD=
+FH_DB_DATA=famhawaii_data
+FH_DB_CHAR=famhawaii_db
+FH_DB_AUTH=famhawaii_auth
+FH_DB_POST=famhawaii_post
+
+# Command that opens a MariaDB admin shell (used only by setup_database.sh)
+FH_DB_ADMIN="sudo mariadb"
+
+# Gameplay switches copied from the original working configuration
+FH_NON_PK=FALSE
+== setup_database.sh
+#!/usr/bin/env bash
+# Fam Hawaii - create the 4 databases from the existing November-2018 dumps, install the Thai
+# account table, create a dedicated DB user and write its password into config/famhawaii.env.
+# Safe to re-run ONLY on a fresh install: it DROPS and recreates the four databases.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV="$ROOT/config/famhawaii.env"
+[ -f "$ENV" ] || cp "$ROOT/config/famhawaii.env.example" "$ENV"
+# shellcheck disable=SC1090
+set -a; . "$ENV"; set +a
+ADMIN=${FH_DB_ADMIN:-"sudo mariadb"}
+
+if [ "${1:-}" != "--yes" ]; then
+  echo "This will DROP and recreate: $FH_DB_DATA $FH_DB_CHAR $FH_DB_AUTH $FH_DB_POST"
+  read -r -p "Type YES to continue: " ok; [ "$ok" = "YES" ] || exit 1
+fi
+
+# The source uses mixed-case table names (t_cashItemdate, t_magicLevel ...). The original dump
+# notes this; MariaDB must run with lower_case_table_names=1 (set before the data dir is created).
+lctn=$($ADMIN -N -e "SELECT @@lower_case_table_names")
+initc=$($ADMIN -N -e "SELECT @@init_connect")
+case "$initc" in *tis620*) ;; *) echo "WARNING: init_connect is not 'SET NAMES tis620' - Thai text from the database will be garbled. Install conf/60-famhawaii.cnf (see README_TH.md).";; esac
+if [ "$lctn" != "1" ]; then
+  echo "ERROR: MariaDB lower_case_table_names=$lctn, must be 1."
+  echo "See README_TH.md section 'MariaDB' (scripts/install_deps.sh does this on a fresh install)."
+  exit 1
+fi
+
+if [ -z "${FH_DB_PASSWORD:-}" ]; then
+  FH_DB_PASSWORD=$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
+  sed -i "s/^FH_DB_PASSWORD=.*/FH_DB_PASSWORD=$FH_DB_PASSWORD/" "$ENV"
+  chmod 600 "$ENV"
+  echo "Generated DB password and saved it in config/famhawaii.env"
+fi
+
+load() { # db file
+  echo "  importing $(basename "$2") -> $1"
+  # The dumps are UTF-8 with backslash escapes.
+  { echo "SET NAMES utf8mb4; SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION';"; xz -dc "$2"; } | $ADMIN --default-character-set=utf8mb4 "$1"
+}
+
+$ADMIN <<SQL
+DROP DATABASE IF EXISTS \`$FH_DB_DATA\`; CREATE DATABASE \`$FH_DB_DATA\` DEFAULT CHARACTER SET utf8mb3;
+DROP DATABASE IF EXISTS \`$FH_DB_CHAR\`; CREATE DATABASE \`$FH_DB_CHAR\` DEFAULT CHARACTER SET utf8mb3;
+DROP DATABASE IF EXISTS \`$FH_DB_AUTH\`; CREATE DATABASE \`$FH_DB_AUTH\` DEFAULT CHARACTER SET utf8mb3;
+DROP DATABASE IF EXISTS \`$FH_DB_POST\`; CREATE DATABASE \`$FH_DB_POST\` DEFAULT CHARACTER SET utf8mb3;
+SQL
+load "$FH_DB_DATA" "$ROOT/sql/01_data.sql.xz"
+load "$FH_DB_CHAR" "$ROOT/sql/02_db.sql.xz"
+load "$FH_DB_AUTH" "$ROOT/sql/03_db_auth.sql.xz"
+load "$FH_DB_POST" "$ROOT/sql/04_post.sql.xz"
+echo "  installing Thai account table"
+$ADMIN "$FH_DB_AUTH" < "$ROOT/sql/10_famhawaii_thai_auth.sql"
+
+$ADMIN <<SQL
+CREATE USER IF NOT EXISTS '$FH_DB_USER'@'127.0.0.1' IDENTIFIED BY '$FH_DB_PASSWORD';
+CREATE USER IF NOT EXISTS '$FH_DB_USER'@'localhost' IDENTIFIED BY '$FH_DB_PASSWORD';
+ALTER USER '$FH_DB_USER'@'127.0.0.1' IDENTIFIED BY '$FH_DB_PASSWORD';
+ALTER USER '$FH_DB_USER'@'localhost' IDENTIFIED BY '$FH_DB_PASSWORD';
+GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,DROP,INDEX,ALTER,CREATE TEMPORARY TABLES,LOCK TABLES,EXECUTE
+  ON \`$FH_DB_DATA\`.* TO '$FH_DB_USER'@'127.0.0.1', '$FH_DB_USER'@'localhost';
+GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,DROP,INDEX,ALTER,CREATE TEMPORARY TABLES,LOCK TABLES,EXECUTE
+  ON \`$FH_DB_CHAR\`.* TO '$FH_DB_USER'@'127.0.0.1', '$FH_DB_USER'@'localhost';
+GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,DROP,INDEX,ALTER,CREATE TEMPORARY TABLES,LOCK TABLES,EXECUTE
+  ON \`$FH_DB_AUTH\`.* TO '$FH_DB_USER'@'127.0.0.1', '$FH_DB_USER'@'localhost';
+GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,DROP,INDEX,ALTER,CREATE TEMPORARY TABLES,LOCK TABLES,EXECUTE
+  ON \`$FH_DB_POST\`.* TO '$FH_DB_USER'@'127.0.0.1', '$FH_DB_USER'@'localhost';
+FLUSH PRIVILEGES;
+SQL
+echo "Databases ready. Next: scripts/configure.sh, then scripts/create_account.sh <id> <password>"
+== configure.sh
+#!/usr/bin/env bash
+# Write every newStobm.bin from config/famhawaii.env
+exec python3 "$(cd "$(dirname "$0")" && pwd)/configure.py" "$@"
+== configure.py
+#!/usr/bin/env python3
+"""Render every newStobm.bin of Fam Hawaii from config/famhawaii.env.
+
+Layout and keys follow the original working November-2018 ServerRelease configuration
+(same section/key names, same 38-zone list the original operators actually ran), with
+secrets, foreign IP ranges and legacy account exceptions removed.
+"""
+import ipaddress, os, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Zones loaded by the original running GameServer (identical in all 6 original GameServer logs).
+# 13 (Dungeon3 PvP) and 16 (Egeha PK) are absent because their map files are missing/corrupt in
+# the existing release; 26-28 were also not run by the original operators.
+ZONES = [0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,17,18,19,20,21,22,23,24,25,
+         29,30,31,32,33,34,35,36,37,38,39,40,41,42]
+
+
+def load_env(path):
+    env = {}
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        k, v = line.split('=', 1)
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in '"\'':
+            v = v[1:-1]
+        env[k.strip()] = v
+    return env
+
+
+def db(section, env, name_key):
+    return (f"[{section}]\nIP={env['FH_DB_HOST']}\nDBName={env[name_key]}\n"
+            f"User={env['FH_DB_USER']}\nPassword={env['FH_DB_PASSWORD']}\n\n")
+
+
+def render(env):
+    loop = '127.0.0.1'
+    e = env
+    out = {}
+    out['Messenger/newStobm.bin'] = f"[Server]\nIP={loop}\nPort={e['FH_MESSENGER_PORT']}\n"
+    out['Helper/newStobm.bin'] = (f"[Server]\nNumber=1\nIP={loop}\nPort={e['FH_HELPER_PORT']}\n\n"
+                                  + db('Char DB', e, 'FH_DB_CHAR'))
+    out['SubHelper/newStobm.bin'] = (
+        f"[Server]\nNumber=1\nIP={loop}\nPort={e['FH_SUBHELPER_PORT']}\nUserPort={e['FH_USERSERVER_PORT']}\nMAXSIZE=1000\n\n"
+        f"[Messenger Server]\nIP={loop}\nPort={e['FH_MESSENGER_PORT']}\n\n"
+        + db('Data DB', e, 'FH_DB_DATA') + db('Char DB', e, 'FH_DB_CHAR') + db('Post DB', e, 'FH_DB_POST'))
+    out['Connector/newStobm.bin'] = (
+        f"[Server]\nNumber=1\nMaxSubServer=1\nIP={loop}\nPort={e['FH_CONNECTOR_PORT']}\n\n"
+        f"[GameServer]\nForceEx=1\nEX_IP_1={e['FH_PUBLIC_IP']}\nEX_PORT_1={e['FH_GAME_PORT']}\n\n"
+        + db('User DB', e, 'FH_DB_AUTH') + db('Auth DB', e, 'FH_DB_AUTH') + db('Event DB', e, 'FH_DB_AUTH')
+        # No billing server is shipped; the existing Thai Connector logs in players in FREE mode.
+        + "[Billing Server]\nIP=127.0.0.1\nPort=8888\n")
+    out['Login/newStobm.bin'] = (
+        f"[Server]\nNo=1\nIP=ALL\nPort={e['FH_LOGIN_PORT']}\nAllowExternalIP=TRUE\n\n"
+        + db('User DB', e, 'FH_DB_AUTH') + db('Data DB', e, 'FH_DB_DATA') + db('Auth DB', e, 'FH_DB_AUTH')
+        + f"[Messenger Server]\nIP={loop}\nPort={e['FH_MESSENGER_PORT']}\n\n"
+        + f"[Connector Server]\nCount=1\n\n[Connector_0]\nNumber=1\nMaxSubNumber=1\nIP={loop}\nPort={e['FH_CONNECTOR_PORT']}\n\n"
+        + "[Block IP]\nNumber=0\n\n[Block Band]\nNumber=0\n")
+    zones = ''.join(f"[Zone_{i}]\nNo={z}\nRemote=FALSE\n\n" for i, z in enumerate(ZONES))
+    out['GameServer/data/newStobm.bin'] = (
+        f"[Server]\nNumber=1\nSubNumber=1\nIP={e['FH_PUBLIC_IP']}\nPort={e['FH_GAME_PORT']}\nAllowExternalIP=TRUE\n"
+        f"HARDCORE=0\nSPEED_SERVER=0\nIntergrationServer=0\nNON_PK={e.get('FH_NON_PK','FALSE')}\nFREE_PK=FALSE\n\n"
+        + db('Char DB', e, 'FH_DB_CHAR') + db('Data DB', e, 'FH_DB_DATA') + db('Catalog DB', e, 'FH_DB_DATA')
+        + db('Auth DB', e, 'FH_DB_AUTH') + db('Post DB', e, 'FH_DB_POST')
+        + f"[Connector Server]\nIP={loop}\nPort={e['FH_CONNECTOR_PORT']}\n\n"
+        + f"[Messenger Server]\nIP={loop}\nPort={e['FH_MESSENGER_PORT']}\n\n"
+        + f"[Helper Server]\nIP={loop}\nPort={e['FH_HELPER_PORT']}\n\n"
+        + f"[SubHelper Server]\nIP={loop}\nPort={e['FH_SUBHELPER_PORT']}\n\n"
+        + f"[User Server]\nIP={loop}\nPort={e['FH_USERSERVER_PORT']}\n\n"
+        + "[Block IP]\nNumber=0\n\n[Block Band]\nNumber=0\n\n"
+        + f"[Zones]\nCount={len(ZONES)}\n\n" + zones)
+    return out
+
+
+def main():
+    envfile = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'config/famhawaii.env'
+    if not envfile.exists():
+        sys.exit(f'Missing {envfile}. Copy config/famhawaii.env.example first.')
+    env = load_env(envfile)
+    if not env.get('FH_DB_PASSWORD'):
+        sys.exit('FH_DB_PASSWORD is empty: run scripts/setup_database.sh first (it generates one).')
+    ipaddress.IPv4Address(env['FH_PUBLIC_IP'])  # the client and GameServer need a literal IPv4
+    for k in ['FH_DB_PASSWORD', 'FH_DB_USER']:
+        if any(c in env[k] for c in '\r\n[]='):
+            sys.exit(f'{k} contains an unsupported character')
+    for rel, text in render(env).items():
+        p = ROOT / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding='utf-8')
+        os.chmod(p, 0o600)
+        print('wrote', rel)
+    print(f"Players must connect to {env['FH_PUBLIC_IP']}:{env['FH_LOGIN_PORT']} (client sl.dta).")
+
+
+if __name__ == '__main__':
+    main()
+== create_account.sh
+#!/usr/bin/env bash
+# Create a Fam Hawaii player account:  scripts/create_account.sh <id> <password> [identity-code]
+#   id:        3-20 chars, letters/digits/underscore
+#   password:  4-32 chars, letters/digits and  _ - . ! @ # $ % ^ & * + =  (no quotes/backslash)
+#   identity:  optional 7-13 digit code (default 0000000). The Thai game asks for it when a
+#              character is deleted (CHARDEL_CHECKID) and its last 7 digits to reset a stash password.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+set -a; . "$ROOT/config/famhawaii.env"; set +a
+ADMIN=${FH_DB_ADMIN:-"sudo mariadb"}
+id=${1:-}; pw=${2:-}; cid=${3:-0000000}
+[[ "$id" =~ ^[A-Za-z0-9_]{3,20}$ ]] || { echo "invalid id"; exit 1; }
+[[ "$pw" =~ ^[A-Za-z0-9_.!@#$%^\&*+=-]{4,32}$ ]] || { echo "invalid password"; exit 1; }
+[[ "$cid" =~ ^[0-9]{7,13}$ ]] || { echo "identity code must be 7-13 digits"; exit 1; }
+$ADMIN "$FH_DB_AUTH" -e "INSERT INTO bg_user (a_idname,a_passwd,a_gametype,a_specialsw,a_special,a_stash_password,a_cid) VALUES ('$id','$pw','LC',0,0,'$cid','$cid')"
+echo "Account '$id' created."
+== famhawaii.sh
+#!/usr/bin/env bash
+# Fam Hawaii server control:  scripts/famhawaii.sh start|stop|restart|status|logs
+# Start order is the original StartServers.bat order (Messenger, Helper, SubHelper, Connector,
+# Login, GameServer). Each program runs in its own directory exactly like the Windows release.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+RUN="$ROOT/run"; mkdir -p "$RUN" "$ROOT/LogFiles"
+ORDER="Messenger:Messenger Helper:Helper SubHelper:SubHelper Connector:Connector Login:LoginServer GameServer:GameServer"
+
+pid_alive() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
+
+wait_port() { # name port seconds
+  local i
+  for ((i=0;i<$3;i++)); do
+    if ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$2\$"; then return 0; fi
+    pid_alive "$1" || return 1
+    sleep 1
+  done
+  return 1
+}
+
+port_of() {
+  local cfg="$ROOT/$1/newStobm.bin"; [ "$1" = GameServer ] && cfg="$ROOT/GameServer/data/newStobm.bin"
+  awk -F= '/^\[Server\]/{s=1;next} /^\[/{s=0} s&&$1=="Port"{print $2; exit}' "$cfg"
+}
+
+start() {
+  ulimit -n 65535 2>/dev/null || true
+  for item in $ORDER; do
+    dir=${item%%:*}; bin=${item##*:}
+    if pid_alive "$dir"; then echo "  $dir already running"; continue; fi
+    [ -f "$ROOT/$dir/newStobm.bin" ] || [ -f "$ROOT/$dir/data/newStobm.bin" ] || { echo "Missing config for $dir - run scripts/configure.sh"; exit 1; }
+    ( cd "$ROOT/$dir" && exec nohup "./$bin" > "$ROOT/LogFiles/${dir}.console.log" 2>&1 ) &
+    echo $! > "$RUN/$dir.pid"
+    port=$(port_of "$dir"); limit=20; [ "$dir" = GameServer ] && limit=600
+    printf "  %-10s pid %-7s port %-6s " "$dir" "$(cat "$RUN/$dir.pid")" "$port"
+    if wait_port "$dir" "$port" "$limit"; then echo "OK"; else
+      echo "FAILED"; echo "----- last lines of LogFiles/${dir}.console.log -----"; tail -n 25 "$ROOT/LogFiles/${dir}.console.log"; exit 1; fi
+  done
+  echo "Fam Hawaii is running."
+}
+
+stop() {
+  for item in $(echo $ORDER | tr ' ' '\n' | tac); do
+    dir=${item%%:*}
+    if pid_alive "$dir"; then
+      kill -TERM "$(cat "$RUN/$dir.pid")" 2>/dev/null
+      for _ in $(seq 1 30); do pid_alive "$dir" || break; sleep 1; done
+      pid_alive "$dir" && kill -KILL "$(cat "$RUN/$dir.pid")" 2>/dev/null
+      echo "  stopped $dir"
+    fi
+    rm -f "$RUN/$dir.pid"
+  done
+}
+
+status() {
+  for item in $ORDER; do dir=${item%%:*}
+    if pid_alive "$dir"; then s="running (pid $(cat "$RUN/$dir.pid"), port $(port_of "$dir"))"; else s="stopped"; fi
+    printf "  %-10s %s\n" "$dir" "$s"; done
+}
+
+case "${1:-}" in
+  start) start ;; stop) stop ;; restart) stop; start ;; status) status ;;
+  logs) tail -n 50 -f "$ROOT"/LogFiles/*.log ;;
+  *) echo "usage: $0 start|stop|restart|status|logs"; exit 2 ;;
+esac
+== conf/60-famhawaii.cnf
+# Fam Hawaii - MariaDB settings required by the existing November-2018 Thai server.
+# Install as /etc/mysql/mariadb.conf.d/60-famhawaii.cnf (Debian/Ubuntu).
+[mysqld]
+# DB only reachable from this machine
+bind-address            = 127.0.0.1
+# Source uses mixed-case table names (t_cashItemdate, t_magicLevel...). Must be set BEFORE the
+# data directory is created (scripts/install_deps.sh handles a fresh install).
+lower_case_table_names  = 1
+# Thai names are stored as TIS-620; the servers do not choose a connection charset, so the game
+# DB user gets TIS-620 results like the original Thai deployment. (Not applied to admin users.)
+init_connect            = 'SET NAMES tis620'
+character-set-server    = utf8mb3
+collation-server        = utf8mb3_general_ci
+# Default (backslash-escaping) mode is required: parts of the source escape with
+# mysql_escape_string(). Backslashes in names are rejected by source patch 0011 instead.
+sql_mode                = NO_ENGINE_SUBSTITUTION
+max_connections         = 300
+skip-name-resolve

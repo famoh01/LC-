@@ -1,0 +1,7 @@
+Generated DB password and saved it in config/famhawaii.env
+  importing 01_data.sql.xz -> famhawaii_data
+  importing 02_db.sql.xz -> famhawaii_db
+  importing 03_db_auth.sql.xz -> famhawaii_auth
+  importing 04_post.sql.xz -> famhawaii_post
+  installing Thai account table
+Databases ready. Next: scripts/configure.sh, then scripts/create_account.sh <id> <password>
