@@ -1,0 +1,15 @@
+404  transfr api mYDn3TcSqgr8
+400  r2 cloudflarestorage host
+206  gdrive usercontent
+206  vc_redist x86
+403  archive.ubuntu
+206  pypi
+206  github
+--- transfr json (head) ---
+{"error":"Transfer not found"}
+--- dns ---
+216.150.16.129  b0287b9767bd2fef.vercel-dns-017.com www.transfr.me
+216.150.1.129   b0287b9767bd2fef.vercel-dns-017.com www.transfr.me
+2606:4700:113::1 f52b6d30bf99b6f4a251b6cdbcefbb00.r2.cloudflarestorage.com
+2606:4700:2ff9::1 f52b6d30bf99b6f4a251b6cdbcefbb00.r2.cloudflarestorage.com
+2607:f8b0:400a:80c::2001 drive.usercontent.google.com
