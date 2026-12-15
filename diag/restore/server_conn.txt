@@ -1,0 +1,23 @@
+==> /opt/lc/srv/release/pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/LogFiles/Connector.stdout.log <==
+
+==> /opt/lc/srv/release/pkg/LastChaos_TH2018_SERVER/ServerRelease/Connector/LogFiles/Connector_1.log <==
+2026-12-15 21:40:49,383 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip :  : unique id : 0000000047
+2026-12-15 21:40:49,383 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    44] - bnf - delete timer. handle: 200000D
+2026-12-15 21:40:49,383 INFO  [/home/runner/work/LC-/LC-/src/Connector/BillingClient_TLD.cpp :   366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
+2026-12-15 21:40:49,383 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 200000E, start_msec: 2000, period_msec: 2000
+2026-12-15 21:40:51,385 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 8888 : unique id : 0000000048
+2026-12-15 21:40:51,385 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   448] - bnf connect failed - ip :  : unique id : 0000000048 : reason : Connection refused
+2026-12-15 21:40:51,385 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip :  : unique id : 0000000048
+2026-12-15 21:40:51,385 INFO  [/home/runner/work/LC-/LC-/src/Connector/BillingClient_TLD.cpp :   366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
+2026-12-15 21:40:51,385 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 200000F, start_msec: 2000, period_msec: 2000
+2026-12-15 21:40:53,385 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    44] - bnf - delete timer. handle: 200000E
+2026-12-15 21:40:53,385 DEBUG [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :    83] - bnf async connecting - ip(to) :  127.0.0.1 : port : 8888 : unique id : 0000000049
+2026-12-15 21:40:53,385 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   448] - bnf connect failed - ip :  : unique id : 0000000049 : reason : Connection refused
+2026-12-15 21:40:53,385 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip :  : unique id : 0000000049
+2026-12-15 21:40:53,385 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    44] - bnf - delete timer. handle: 200000F
+2026-12-15 21:40:53,385 INFO  [/home/runner/work/LC-/LC-/src/Connector/BillingClient_TLD.cpp :   366] - Can't connected to billing server : ip[127.0.0.1] port[8888]
+2026-12-15 21:40:53,385 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    39] - bnf - create timer. handle: 2000010, start_msec: 2000, period_msec: 2000
+2026-12-15 21:40:54,838 ERROR [/home/runner/work/LC-/LC-/src/ShareLib/DBCmd.cpp :    42] - query error (mysql_real_query) : error[Unknown column 'a_stash_password' in 'SELECT'] query[select a_index, a_specialsw, a_special, a_stash_password from bg_user where a_gametype = 'LC' and a_idname = 'test' and a_passwd = '1234' ]
+2026-12-15 21:40:54,838 INFO  [/home/runner/work/LC-/LC-/src/Connector/Log.cpp :    86] - LOGIN_FAIL > test : From : 1 : 1
+2026-12-15 21:40:54,839 INFO  [/home/runner/work/LC-/LC-/src/Connector/Log.cpp :    86] - SYS_ERR > test : From : 1 : Not Found User
+2026-12-15 21:40:55,386 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/timer_session.cpp :    44] - bnf - delete timer. handle: 2000010

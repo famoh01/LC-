@@ -1,1 +1,33 @@
-tail: option used in invalid context -- 1
+==> /opt/lc/srv/release/pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log <==
+
+==> /opt/lc/srv/release/pkg/LastChaos_TH2018_SERVER/ServerRelease/Gameserver/LogFiles/Gameserver_1_1.log <==
+2026-12-15 21:39:29,802 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-15 21:39:29,802 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000001
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000003
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000002
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   429] - bnf connected - ip : 127.0.0.1 : unique id : 0000000004
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   235] - bnf - start worker therad.
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/bnf.cpp :   238] - bnf - running.
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/MessengerInGame.cpp :    72] - connected to Messenger server (127.0.0.1 : 4112)
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/HelperInGame.cpp :    77] - connected to Helper server (127.0.0.1 : 3000)
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/ConnectorInGame.cpp :    72] - connected to Connector server (127.0.0.1 : 4006)
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/SubHelperInGame.cpp :    72] - connected to SubHelper server (127.0.0.1 : 50401)
+2026-12-15 21:39:29,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - RECOMMEND SERVER > -1 : BY : 0
+2026-12-15 21:39:30,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE NPC REGEN > ZONE : 7
+2026-12-15 21:39:30,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE NPC REGEN > ZONE : 4 : 387
+2026-12-15 21:39:30,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE NPC REGEN > ZONE : 4 : 468
+2026-12-15 21:39:30,803 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CASTLE SHOP REGEN > ZONE : 4 : SHOP : นายทหารประจำปราส� : 369.0000 : 2667.5000
+2026-12-15 21:40:30,806 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - MERAC TAX SAVE SUCCESS > ITEM : 0 : PRODUCE : 0
+2026-12-15 21:40:30,806 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - DRATAN TAX SAVE SUCCESS > ITEM : 0 : PRODUCE : 0
+2026-12-15 21:40:30,807 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - TAX RESET SUCCESS > ZONE : 7 : GUILD : 0 : TAX ITEM : 0 : TAX PRODUCT : 0
+2026-12-15 21:40:30,807 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - TAX RESET SUCCESS > ZONE : 4 : GUILD : 0 : TAX ITEM : 0 : TAX PRODUCT : 0
+2026-12-15 21:40:54,830 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/listen_sessionTcp.cpp :   105] - bnf accepted - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-15 21:40:54,837 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - LOGIN REQ > test : VERSION : 20141219 : MODE : 0 : IP : 127.0.0.1 : NATION : 4 : PROSITE : 
+2026-12-15 21:40:54,838 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - CONN_ERR > test : CONNECTOR SYSTEM error
+2026-12-15 21:40:54,838 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   134] - bnf manual close - ip : 127.0.0.1 : unique id : 0000000005 : reason : Login check fail from connect server
+2026-12-15 21:40:54,838 INFO  [/home/runner/work/LC-/LC-/src/ShareLib/rnsocketioserviceTcp.cpp :   681] - bnf closed - ip : 127.0.0.1 : unique id : 0000000005
+2026-12-15 21:40:54,838 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Server.cpp :  2087] - TOTAL CONNECTION TIME : userIndex : 0 userId : test time : 2026-12-15 21:40:54 - 2026-12-15 21:40:54 total_sec : 0 sec
+2026-12-15 21:40:54,839 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Server.cpp :  2107] - send logout msg to Connector : user_index[0] id[test]
+2026-12-15 21:41:31,820 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - MERAC TAX SAVE SUCCESS > ITEM : 0 : PRODUCE : 0
+2026-12-15 21:41:31,820 INFO  [/home/runner/work/LC-/LC-/src/GameServer/Log.cpp :   148] - DRATAN TAX SAVE SUCCESS > ITEM : 0 : PRODUCE : 0
