@@ -102,7 +102,11 @@ jobs:
           if [ -n "$D" ]; then cp -a "$D"/. /opt/lc/srv/server/; fi
           rm -rf /tmp/px /tmp/P.zip
           ls -la /opt/lc/srv/server | head -30
-          ls -la /opt/lc/srv/server/db 2>/dev/null | head -20
+          { echo '== unzip listing (scripts/sql)'; unzip -l /tmp/P.zip 2>/dev/null | grep -iE 'import_db|\.sql|\.sh|ServerRelease/[A-Za-z]+/$' | head -40; } > /tmp/zip_srv.txt
+          rm -f /tmp/P.zip /tmp/px -r
+          { echo '== tree depth3'; find /opt/lc/srv/server -maxdepth 3 | head -80; } > /tmp/srv_tree.txt
+          cat /tmp/srv_tree.txt
+          cat /tmp/zip_srv.txt
           if [ ! -f /opt/lc/srv/server/start_all.sh ]; then
             printf '%s\n' \
               '#!/bin/bash' \
@@ -140,18 +144,24 @@ jobs:
           sudo service mariadb start 2>/dev/null
           sudo systemctl start mariadb 2>/dev/null
           for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
-          sudo mysqladmin ping
-          sudo mysql -e "select @@lower_case_table_names, @@sql_mode"
-          if [ -d /opt/lc/srv/server/db ]; then
-            cd /opt/lc/srv/server/db
-            sudo bash import_db.sh > /tmp/import.log 2>&1
-            rc=$?
-            echo "import rc=$rc"
-            if [ $rc -ne 0 ]; then bash import_db.sh > /tmp/import2.log 2>&1; echo "import(retry) rc=$?"; tail -10 /tmp/import2.log; fi
-            tail -20 /tmp/import.log
+          sudo mysqladmin ping | tee /tmp/mysqlping.txt
+          sudo mysql -e "select @@lower_case_table_names, @@sql_mode" | tee /tmp/mysqlrc.txt
+          IMP=$(find /opt/lc/srv/server -maxdepth 5 -name 'import_db.sh' | head -1)
+          echo "IMPORT_SCRIPT=$IMP" | tee /tmp/import_where.txt
+          if [ -n "$IMP" ]; then
+            D=$(dirname "$IMP")
+            echo "IMPORT_DIR=$D" >> /tmp/import_where.txt
+            ls -la "$D" >> /tmp/import_where.txt
+            cd "$D"
+            timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1
+            echo "import rc=$?" | tee -a /tmp/import_where.txt
+            tail -25 /tmp/import.log
+          else
+            echo "no import_db.sh found under /opt/lc/srv/server" | tee -a /tmp/import_where.txt
           fi
-          sudo mysql -N -e "show databases"
-          sudo mysql -N -e "select a_idname,a_gametype from lc_auth.bg_user limit 5" 2>&1
+          sudo mysql -N -e "show databases" | tee /tmp/dbs.txt
+          sudo mysql -N -e "show tables" lc_auth 2>&1 | head -5 | tee -a /tmp/dbs.txt
+          exit 0
 
       - name: "6) Patch GameServer, fix log.xml, start all servers"
         run: |
@@ -186,6 +196,7 @@ jobs:
           tail -15 "$R/Gameserver/LogFiles/GameServer.stdout.log" 2>/dev/null
           echo "== Login log"
           tail -10 "$R/Login/LogFiles/"*.log 2>/dev/null | tail -10
+          exit 0
 
       - name: "7) sl.dta -> 127.0.0.1:4001"
         env:
@@ -268,7 +279,7 @@ jobs:
           for f in /opt/lc/shots/*.png; do if [ -f "$f" ]; then convert "$f" -resize 1100x -quality 85 "diag/restore/$(basename "${f%.png}").jpg"; fi; done
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt check.log start.log import.log import2.log installdb.log wineboot.log vcredist.log xvfb.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt check.log start.log import.log import2.log installdb.log wineboot.log vcredist.log xvfb.log srv_tree.txt zip_srv.txt import_where.txt dbs.txt mysqlping.txt mysqlrc.txt apt1.log apt2.log apt3.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
           tail -40 /opt/lc/srv/server/ServerRelease/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
           tail -40 /opt/lc/srv/server/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
           ls -la diag/restore
