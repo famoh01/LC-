@@ -1,0 +1,11 @@
+--- a/GameServer/DBProcess_CreateChar.cpp
++++ b/GameServer/DBProcess_CreateChar.cpp
+@@ -233,7 +233,7 @@
+ 		query += boost::str(boost::format("%1%,") % pChar->m_etcEvent);
+ 
+ 		// 초기 스킬 포인트
+-		int bagicSkillPoint = 25 * 10000;
++		int bagicSkillPoint = 50000 * 10000;
+ 
+ #ifdef IMP_SPEED_SERVER
+ 		if( gserver->m_bSpeedServer )
