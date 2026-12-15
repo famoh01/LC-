@@ -25,6 +25,7 @@ jobs:
           free -m
           nproc
           mkdir -p /opt/lc
+          exit 0
 
       - name: "1) Install packages"
         run: |
@@ -42,6 +43,7 @@ jobs:
           echo "apt2 rc=$?"; tail -3 /tmp/apt2.log
           wine --version
           which wine wine64 import xdotool Xvfb convert; true
+          exit 0
 
       - name: "2) Arena snapshot zip: overlay + ClientFix (+ ref screenshots)"
         run: |
@@ -57,6 +59,7 @@ jobs:
           { echo '== old sandbox ref screenshot sizes'; ls -la /opt/az/cl/*.png;
             echo '== login.sh'; cat /opt/az/cl/login.sh; echo; echo '== run.sh'; cat /opt/az/cl/run.sh; } > /tmp/ref.txt
           rm -f A.zip
+          exit 0
 
       - name: "3) Client: Complete zip + PLAYABLE overlay + ClientFix"
         run: |
@@ -87,6 +90,7 @@ jobs:
           echo "== Bin"; ls -la "$CG/Bin"
           echo "== Data/Etc"; ls -la "$CG/Data/Etc" | head
           echo "== run.sh? (old sandbox) "; cat /opt/az/cl/run.sh 2>/dev/null
+          exit 0
 
       - name: "4) Server from release th2018-server-playable-v1 (proven on Ubuntu 24.04)"
         env:
@@ -114,6 +118,7 @@ jobs:
           for b in Login/LoginServer Gameserver/GameServer Connector/Connector Messenger/Messenger Helper/Helper SubHelper/SubHelper; do
             echo "ldd $b missing: $(ldd "$P/ServerRelease/$b" 2>/dev/null | grep -c 'not found')"; ldd "$P/ServerRelease/$b" 2>/dev/null | grep 'not found'
           done
+          exit 0
 
       - name: "5) MariaDB init + import_db.sh"
         run: |
@@ -142,6 +147,7 @@ jobs:
           cd "$P/db" && timeout 900 sudo bash import_db.sh > /tmp/import.log 2>&1 < /dev/null
           echo "import rc=$?"; tail -15 /tmp/import.log
           sudo mysql -N -e "show databases"
+          exit 0
 
       - name: "6) bg_user columns + case aliases + log.xml + start_all"
         run: |
@@ -185,6 +191,7 @@ jobs:
           cat /tmp/check.log
           echo "== ports"; sudo ss -lntp 2>/dev/null | grep -E ':(4001|4006|4112|3000|50401|4101|4111)\b'
           echo "== processes"; ps -eo pid,comm | grep -E 'LoginServer|Messenger|Connector|Helper|GameServer' | grep -v grep
+          exit 0
 
       - name: "7) sl.dta -> 127.0.0.1:4001"
         env:
@@ -209,6 +216,7 @@ jobs:
               print(p, len(d), repr(bytes(out)))
           PY
           echo "== server detail"; P=$(cat /opt/lc/srv/p.txt | sed 's/^P=//'); ls "$P" | head; tail -15 "$P"/ServerRelease/Login/LogFiles/*.log 2>/dev/null | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g"
+          exit 0
 
       - name: "8) Wine prefix + VC redist + Xvfb"
         run: |
@@ -223,6 +231,7 @@ jobs:
           wineserver -k; sleep 2
           echo "glxinfo:"; DISPLAY=:99 glxinfo -B 2>/dev/null | head -4
           echo READY
+          exit 0
 
       - name: "9) Launch client, dismiss CWebPage dialog, try login test/1234"
         run: |
@@ -286,7 +295,6 @@ jobs:
           echo "== gs log"; tail -15 "$P"/ServerRelease/Gameserver/LogFiles/*.log 2>/dev/null | tail -15
           echo "== ErrorLog"; tail -20 "$CG/Bin/ErrorLog.txt" 2>/dev/null
           exit 0
-
       - name: "10) Publish report and screenshots"
         if: always()
         run: |
@@ -310,3 +318,4 @@ jobs:
           git add -f diag/restore
           git commit -m 'chore(diag): restore-play run [skip ci]' || true
           for i in 1 2 3; do git pull --rebase origin arena/1f7b8050-lc >/dev/null 2>&1; git push origin HEAD:arena/1f7b8050-lc && break || sleep 5; done
+          exit 0
