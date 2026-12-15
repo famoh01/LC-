@@ -102,8 +102,14 @@ jobs:
           ls -la
           unzip -q -o *.zip -d pkg && chmod -R +x pkg
           P=$(dirname "$(find pkg -maxdepth 3 -name start_all.sh | head -1)")
+          P=$(cd "$P" && pwd -P)
           echo "P=$P" | tee /opt/lc/srv/p.txt
-          find "$P" -maxdepth 2 | sort | head -50
+          echo "== P contents"; ls -la "$P"
+          echo "== P tree depth2"; find "$P" -maxdepth 2 | sort | head -50
+          sed -i "s|^P=.*|$P|" /opt/lc/srv/p.txt
+          echo "== start_all.sh"; cat "$P/start_all.sh"
+          echo "== check.sh"; cat "$P/check.sh"
+          echo "== db/import_db.sh"; head -40 "$P/db/import_db.sh"
           for b in Login/LoginServer Gameserver/GameServer Connector/Connector Messenger/Messenger Helper/Helper SubHelper/SubHelper; do
             echo "ldd $b missing: $(ldd "$P/ServerRelease/$b" 2>/dev/null | grep -c 'not found')"; ldd "$P/ServerRelease/$b" 2>/dev/null | grep 'not found'
           done
