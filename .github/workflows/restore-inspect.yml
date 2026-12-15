@@ -20,51 +20,41 @@ jobs:
 
       - name: Prepare tools
         run: |
-          set -e
           sudo apt-get update -qq >/dev/null 2>&1 || true
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq p7zip-full >/dev/null 2>&1 || true
-          { echo "== df"; df -h /; echo "== free"; free -m; echo "== 7z"; which 7z 7za 7zr; echo "== ./ which"; which 7z; 7z i 2>&1 | head -3; } > /tmp/env.txt 2>&1 || true
           mkdir -p /tmp/work
-          cat /tmp/env.txt
 
-      - name: Download from Drive
+      - name: Download + analyse
         run: |
           set -uo pipefail
           cd /tmp/work
           ID=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT
-          URL="https://drive.usercontent.google.com/download?id=$ID&export=download&confirm=t"
-          curl -fSL --retry 3 -o src.bin "$URL" -w 'http=%{http_code} size=%{size_download} time=%{time_total}\n' 2>&1 | tee /tmp/dl.txt || echo "curl rc=$?" | tee -a /tmp/dl.txt
-          ls -la src.bin 2>&1 | tee -a /tmp/dl.txt || true
-          echo "curl failed" > /tmp/probe.txt
-
-      - name: Report attempts via check
-        run: |
-          echo "always succeeds"
-          ls -la /tmp/work 2>&1 | head
-          cat /tmp/dl.txt 2>/dev/null | head -5
+          curl -fsSL --retry 3 -o src.bin "https://drive.usercontent.google.com/download?id=$ID&export=download&confirm=t"
+          echo "size=$(stat -c%s src.bin) md5=$(md5sum src.bin | cut -d' ' -f1)"
+          7z l -ba src.bin > full_listing.txt 2>&1 || true
+          wc -l full_listing.txt
+          {
+            echo "== top-level entries (dir = first path segment)"
+            awk '{ for(i=1;i<=NF;i++) if ($i ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) { name=$(i+5); for(j=i+6;j<=NF;j++) name=name" "$j; break } print name }' full_listing.txt | awk -F/ '{print $1}' | sort | uniq -c | sort -rn | head -30
+            echo
+            echo "== top 2 levels"
+            awk '{ for(i=1;i<=NF;i++) if ($i ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) { name=$(i+5); for(j=i+6;j<=NF;j++) name=name" "$j; break } print name }' full_listing.txt | awk -F/ '{ if (NF>=2) print $1"/"$2; else print $0 }' | sort | uniq -c | sort -rn | head -50
+            echo
+            echo "== interesting names"
+            grep -iE 'Nksp|Engine\.dll|ps\.dat|sl\.dta|\.wine|wineprefix|restore|\.sh$|\.sql$|\.deb$|mariadb|mysql|Xvfb|start_game|restart|MODE=' full_listing.txt | head -80 || true
+            echo
+            echo "== last 60 lines"
+            tail -60 full_listing.txt
+          } > "$GITHUB_WORKSPACE/diag_restore_report.txt" 2>&1
+          head -150 "$GITHUB_WORKSPACE/diag_restore_report.txt"
+          cp full_listing.txt "$GITHUB_WORKSPACE/diag_restore_listing.txt"
 
       - name: Push report to branch
         if: always()
         run: |
           cd "$GITHUB_WORKSPACE"
-          {
-            echo "== env"; cat /tmp/env.txt 2>/dev/null
-            echo "== download"; cat /tmp/dl.txt 2>/dev/null
-            echo "== listing"
-            if [ -s /tmp/work/src.bin ]; then
-              echo "size=$(stat -c%s /tmp/work/src.bin)"
-              echo "md5=$(md5sum /tmp/work/src.bin | cut -d' ' -f1)"
-              echo "magic=$(head -c 8 /tmp/work/src.bin | od -An -tx1 | tr -d ' \n')"
-              echo "file_type=$(file -b /tmp/work/src.bin)"
-              echo "-- head strings"; head -c 300 /tmp/work/src.bin | strings | head -8
-              echo "-- 7z l"; (which 7z >/dev/null && 7z l /tmp/work/src.bin 2>&1 | head -120) || echo "no 7z"
-            else
-              echo "no src.bin"
-            fi
-          } > diag_restore_report.txt 2>&1
-          head -60 diag_restore_report.txt
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
-          git add -f diag_restore_report.txt
-          git commit -m 'chore(diag): restore inspect report [skip ci]' || true
+          git add -f diag_restore_report.txt diag_restore_listing.txt
+          git commit -m 'chore(diag): restore inspect report v4 [skip ci]' || true
           for i in 1 2 3; do git pull --rebase origin arena/1f7b8050-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/1f7b8050-lc && break || sleep 5; done
