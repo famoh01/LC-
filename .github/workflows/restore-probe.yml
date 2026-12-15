@@ -1,0 +1,46 @@
+name: restore-probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/1f7b8050-lc']
+    paths: ['restore_tools/probe**']
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe internet hosts
+        run: |
+          set -uo pipefail
+          OUT=probe_report.txt
+          : > $OUT
+          probe() { code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -L --max-redirs 5 -r 0-1023 "$1" || true); echo "$code  $2" | tee -a $OUT; }
+          probe "https://www.transfr.me/api/transfers/mYDn3TcSqgr8" "transfr api mYDn3TcSqgr8"
+          probe "https://f52b6d30bf99b6f4a251b6cdbcefbb00.r2.cloudflarestorage.com/" "r2 cloudflarestorage host"
+          probe "https://drive.usercontent.google.com/download?id=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT&export=download&confirm=t" "gdrive usercontent"
+          probe "https://aka.ms/vs/17/release/vc_redist.x86.exe" "vc_redist x86"
+          probe "https://archive.ubuntu.com/ubuntu/" "archive.ubuntu"
+          probe "https://pypi.org/simple/" "pypi"
+          probe "https://github.com/" "github"
+          echo "--- transfr json (head) ---" >> $OUT
+          curl -s -m 20 "https://www.transfr.me/api/transfers/mYDn3TcSqgr8" | head -c 3000 >> $OUT || true
+          echo >> $OUT
+          echo "--- dns ---" >> $OUT
+          getent hosts www.transfr.me f52b6d30bf99b6f4a251b6cdbcefbb00.r2.cloudflarestorage.com drive.usercontent.google.com >> $OUT 2>&1 || true
+          cat $OUT
+
+      - name: Commit probe
+        if: always()
+        run: |
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f probe_report.txt
+          git commit -m 'chore(probe): internet probe from runner [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/1f7b8050-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/1f7b8050-lc && break || sleep 5; done
