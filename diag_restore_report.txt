@@ -1,154 +1,205 @@
-== env
-== df
-Filesystem      Size  Used Avail Use% Mounted on
-/dev/root       145G   60G   85G  42% /
-== free
-               total        used        free      shared  buff/cache   available
-Mem:           15983         990       14147          43        1174       14993
-Swap:           3071           0        3071
-== 7z
-/usr/bin/7z
-/usr/bin/7za
-/usr/bin/7zr
-== ./ which
-/usr/bin/7z
+== top-level entries (dir = first path segment)
+   2771 LastChaos_EP4_Workspace
+    235 shots
+    123 cl
+     27 nlaunch
+     17 pack
+     15 thui
+     13 shopcheck
+     12 thitem
+     11 thlaunch
+      9 srv
+      8 thshop
+      8 lt
+      6 handoff
+      5 deploy
+      5 ch4
+      4 uploads
+      4 fh
+      3 dl
+      2 shop_th2
+      1 setup_dl.sh
+      1 setup_apt.sh
+      1 restore_env.sh
+      1 restore.log
+      1 patchtest
+      1 ipkit
+      1 dl_run.log
+      1 db_run.log
+      1 cx.log
+      1 client_overlay
+      1 apt_run.log
 
-7-Zip 23.01 (x64) : Copyright (c) 1999-2023 Igor Pavlov : 2023-06-20
- 64-bit locale=C.UTF-8 Threads:4 OPEN_MAX:65536
-== download
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0  528M    0  1369    0     0   1138      0   5d 15h  0:00:01   5d 15h  1139  2  528M    2 11.9M    0     0  7769k      0  0:01:09  0:00:01  0:01:08 7768k  7  528M    7 37.6M    0     0  14.5M      0  0:00:36  0:00:02  0:00:34 14.5M 13  528M   13 72.0M    0     0  19.8M      0  0:00:26  0:00:03  0:00:23 19.8M 19  528M   19  104M    0     0  22.7M      0  0:00:23  0:00:04  0:00:19 22.7M 27  528M   27  143M    0     0  25.8M      0  0:00:20  0:00:05  0:00:15 32.9M 37  528M   37  196M    0     0  29.8M      0  0:00:17  0:00:06  0:00:11 36.8M 46  528M   46  248M    0     0  32.7M      0  0:00:16  0:00:07  0:00:09 42.1M 56  528M   56  298M    0     0  34.6M      0  0:00:15  0:00:08  0:00:07 45.4M 65  528M   65  348M    0     0  36.3M      0  0:00:14  0:00:09  0:00:05 48.8M 75  528M   75  398M    0     0  37.2M      0  0:00:14  0:00:10  0:00:04 49.7M 86  528M   86  458M    0     0  39.5M      0  0:00:13  0:00:11  0:00:02 52.3M 98  528M   98  518M    0     0  41.2M      0  0:00:12  0:00:12 --:--:-- 54.0M100  528M  100  528M    0     0  41.4M      0  0:00:12  0:00:12 --:--:-- 55.4M
-http=200 size=554364253 time=12.754888
--rw-r--r-- 1 runner runner 554364253 Dec 15 19:35 src.bin
-== listing
-size=554364253
-md5=f5e9fce8ad76fb99c6aa7a486ae3fed4
-magic=504b030414000000
-file_type=Zip archive data, at least v2.0 to extract, compression method=store
--- head strings
-.sudo_as_admin_successfulPK
-LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/CmdMsg.cpp/******************************************************************************************
-  Copyright 2013 Christian Roggia
-   Licensed u
--- 7z l
+== top 2 levels
+    669 LastChaos_EP4_Workspace/Logs
+    667 LastChaos_EP4_Workspace/Backups
+    602 LastChaos_EP4_Workspace/Source
+    332 LastChaos_EP4_Workspace/Build
+    307 LastChaos_EP4_Workspace/Documentation
+    110 LastChaos_EP4_Workspace/StartupTest
+     53 LastChaos_EP4_Workspace/Tools
+     19 LastChaos_EP4_Workspace/Database
+     16 nlaunch/lc_updater
+     12 cl/th_old_backup
+     11 shopcheck/sheets
+      8 shots/rogue
+      7 LastChaos_EP4_Workspace/ProjectConfig
+      5 srv/server
+      5 nlaunch/Release v7.0.0.6
+      4 thlaunch/html
+      4 cl/FamHawaii_Complete_TH2018
+      4 LastChaos_EP4_Workspace/Export
+      3 nlaunch/src
+      3 handoff/FamHawaii_Handoff
+      2 thitem/backup_shop_th2
+      2 srv/sr
+      2 shop_th2/Data
+      2 fh/srv
+      2 fh/orig
+      2 deploy/web
+      1 uploads/Screenshot_20261211_004706.jpg
+      1 uploads/Screenshot_20261211_004502.jpg
+      1 uploads/Screenshot_20261210_042918.jpg
+      1 uploads/FB_IMG_1797154030946.jpg
+      1 thui/tr_title.py
+      1 thui/tr_skill.py
+      1 thui/tr_skdesc.py
+      1 thui/tr_quest.py
+      1 thui/tr_npc.py
+      1 thui/tr_misc.py
+      1 thui/tr_client.py
+      1 thui/title_recs.json
+      1 thui/skill_names_pl.json
+      1 thui/rest_client.json
+      1 thui/quest_rest.json
+      1 thui/left.json
+      1 thui/dbtab.py
+      1 thui/common.py
+      1 thui/build.py
+      1 thshop/ราคาใหม่_ร้านแคช.png
+      1 thshop/th_names_v3.py
+      1 thshop/shop_th_v3_preview.png
+      1 thshop/lodlib.py
+      1 thshop/fix_prices_v3.py
 
-7-Zip 23.01 (x64) : Copyright (c) 1999-2023 Igor Pavlov : 2023-06-20
- 64-bit locale=C.UTF-8 Threads:4 OPEN_MAX:65536
+== interesting names
+1980-01-02 00:00:00 .....         3778         3778  LastChaos_EP4_Workspace/Database/Phase3_Reconstruction/minimal_fixture_TH.sql
+1980-01-02 00:00:00 .....        22446        22446  LastChaos_EP4_Workspace/Database/Phase3_Reconstruction/schema_reconstructed.sql
+1980-01-02 00:00:00 .....        44717        44717  LastChaos_EP4_Workspace/Database/Phase4_P11_CharDB/01_gameserver_chardb_schema.sql
+1980-01-02 00:00:00 .....         1513         1513  LastChaos_EP4_Workspace/Database/Phase4_P7_Helper/helper_guild_runtime_alter.sql
+1980-01-02 00:00:00 .....         2847         2847  LastChaos_EP4_Workspace/Database/Phase4_P9_P10_AuthUser/01_connector_login_schema.sql
+1980-01-02 00:00:00 .....         1669         1669  LastChaos_EP4_Workspace/Database/Phase5_P12_ThaiLocalization/01_chardb_guild_utf8mb4_thai_migration.sql
+1980-01-02 00:00:00 .....         1320         1320  LastChaos_EP4_Workspace/Database/Phase5_P12_ThaiLocalization/01b_optional_tis620_cp874_mode.sql
+1980-01-02 00:00:00 .....        10550        10550  LastChaos_EP4_Workspace/Database/Phase5_P12_ThaiLocalization/02_localization_resource_tables_TH.sql
+1980-01-02 00:00:00 .....        13419        13419  LastChaos_EP4_Workspace/Database/Phase6_P13_Gameplay/01_gameplay_quest_item_mob_shop_fixtures_TH.sql
+1980-01-02 00:00:00 .....        11725        11725  LastChaos_EP4_Workspace/Database/Phase7_P14_AdminEvent/01_event_luckybag_and_options_TH.sql
+1980-01-02 00:00:00 .....         2061         2061  LastChaos_EP4_Workspace/Database/bootstrap_famhawaii_full_db.sh
+1980-01-02 00:00:00 .....         1722         1722  LastChaos_EP4_Workspace/Documentation/patches/0046-Messenger-graceful-shutdown-signal-and-mysql-cleanup.patch
+1980-01-02 00:00:00 .....         1580         1580  LastChaos_EP4_Workspace/Documentation/patches/0050-Connector-graceful-shutdown-signal-and-mysql-cleanup.patch
+1980-01-02 00:00:00 .....         2343         2343  LastChaos_EP4_Workspace/Documentation/patches/0054-LoginServer-graceful-shutdown-signal-and-mysql-cleanup.patch
+1980-01-02 00:00:00 .....        10834        10834  LastChaos_EP4_Workspace/Documentation/patches/0063-p12-thai-all-daemons-configurable-mysql-charset-and-ctype-safety.patch
+1980-01-02 00:00:00 .....          235          235  LastChaos_EP4_Workspace/Logs/TH2018_compile_link/ShareLib_mysqldb.cpp.log
+1980-01-02 00:00:00 .....         3062         3062  LastChaos_EP4_Workspace/Logs/TH2018_compile_link/schema_mariadb.log
+1980-01-02 00:00:00 .....         1522         1522  LastChaos_EP4_Workspace/Logs/build_GameServer_attempt29_restore_release.log
+1980-01-02 00:00:00 .....          719          719  LastChaos_EP4_Workspace/Tools/client_config/package_template/Restore-Original.ps1
+1980-01-02 00:00:00 .....         6061         6061  LastChaos_EP4_Workspace/Tools/round42/ctl_scratch_env.sh
+1980-01-02 00:00:00 .....        14723        14723  LastChaos_EP4_Workspace/Tools/round42/setup_scratch_env.sh
+1980-01-02 00:00:00 .....          137          137  LastChaos_EP4_Workspace/Tools/server2018/package_template/scripts/configure.sh
+1980-01-02 00:00:00 .....         1086         1086  LastChaos_EP4_Workspace/Tools/server2018/package_template/scripts/create_account.sh
+1980-01-02 00:00:00 .....         2700         2700  LastChaos_EP4_Workspace/Tools/server2018/package_template/scripts/famhawaii.sh
+1980-01-02 00:00:00 .....         2410         2410  LastChaos_EP4_Workspace/Tools/server2018/package_template/scripts/install_deps.sh
+1980-01-02 00:00:00 .....         3858         3858  LastChaos_EP4_Workspace/Tools/server2018/package_template/scripts/setup_database.sh
+1980-01-02 00:00:00 .....         1760         1760  LastChaos_EP4_Workspace/Tools/server2018/package_template/sql/10_famhawaii_thai_auth.sql
+1980-01-02 00:00:00 .....         3393         3393  ch4/famhawaii.sh
+1980-01-02 00:00:00 .....         1515         1515  ch4/online.sh
+1980-01-02 00:00:00 .....         3034         3034  ch4/set_ip.sh
+1980-01-02 00:00:00 .....          470          470  cl/all.sh
+1980-01-02 00:00:00 .....          299          299  cl/dbg.sh
+1980-01-02 00:00:00 .....          365          365  cl/dbg3.sh
+1980-01-02 00:00:00 .....          366          366  cl/dbg4.sh
+1980-01-02 00:00:00 .....          216          216  cl/freeze.sh
+1980-01-02 00:00:00 .....          296          296  cl/keepalive.sh
+1980-01-02 00:00:00 .....          942          942  cl/login.sh
+1980-01-02 00:00:00 .....        20394        20394  cl/ps.dat.orig
+1980-01-02 00:00:00 .....         1014         1014  cl/rec.sh
+1980-01-02 00:00:00 .....          687          687  cl/regoto.sh
+1980-01-02 00:00:00 .....          171          171  cl/run.sh
+1980-01-02 00:00:00 .....          207          207  cl/run_fh.sh
+1980-01-02 00:00:00 .....          256          256  cl/runb.sh
+1980-01-02 00:00:00 .....          237          237  cl/trace.sh
+1980-01-02 00:00:00 .....          458          458  cl/try.sh
+1980-01-02 00:00:00 .....         1770         1770  deploy/client/section_patch.sh
+1980-01-02 00:00:00 .....      1263927      1263927  deploy/install.sh
+1980-01-02 00:00:00 .....         3552         3552  deploy/web/section.sh
+1980-01-02 00:00:00 .....       564888       564888  restore.log
+1980-01-02 00:00:00 .....         2480         2480  restore_env.sh
+1980-01-02 00:00:00 .....          959          959  setup_apt.sh
+1980-01-02 00:00:00 .....          474          474  setup_dl.sh
+1980-01-02 00:00:00 .....       397563       397563  shopcheck/cat.sql
+1980-01-02 00:00:00 .....          537          537  srv/server/check.sh
+1980-01-02 00:00:00 .....         1211         1211  srv/server/set_ip.sh
+1980-01-02 00:00:00 .....          589          589  srv/server/start_all.sh
+1980-01-02 00:00:00 .....          237          237  srv/server/stop_all.sh
+1980-01-02 00:00:00 .....         1084         1084  thshop/03_shop_prices.sql
 
-Scanning the drive for archives:
-1 file, 554364253 bytes (529 MiB)
-
-Listing archive: /tmp/work/src.bin
-
---
-Path = /tmp/work/src.bin
-Type = zip
-Physical Size = 554364253
-
-   Date      Time    Attr         Size   Compressed  Name
-------------------- ----- ------------ ------------  ------------------------
-1980-01-02 00:00:00 .....            0            0  .sudo_as_admin_successful
-1980-01-02 00:00:00 .....         3185         3185  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/CmdMsg.cpp
-1980-01-02 00:00:00 .....         1320         1320  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/CmdMsg.h
-1980-01-02 00:00:00 .....         7349         7349  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/ConfigFile.cpp
-1980-01-02 00:00:00 .....         2199         2199  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/ConfigFile.h
-1980-01-02 00:00:00 .....         5397         5397  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/DBCmd.cpp
-1980-01-02 00:00:00 .....         4242         4242  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/DBCmd.h
-1980-01-02 00:00:00 .....         9374         9374  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Descriptor.cpp
-1980-01-02 00:00:00 .....         2567         2567  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Descriptor.h
-1980-01-02 00:00:00 .....         3840         3840  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/InputBuffer.cpp
-1980-01-02 00:00:00 .....         2207         2207  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/InputBuffer.h
-1980-01-02 00:00:00 .....         5378         5378  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Log.cpp
-1980-01-02 00:00:00 .....         2859         2859  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Log.h
-1980-01-02 00:00:00 .....         1791         1791  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/LoginServer.cpp
-1980-01-02 00:00:00 .....         3426         3426  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/MemPool.h
-1980-01-02 00:00:00 .....         1885         1885  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Mutex.h
-1980-01-02 00:00:00 .....         3092         3092  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/NetMsg.cpp
-1980-01-02 00:00:00 .....         3887         3887  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/NetMsg.h
-1980-01-02 00:00:00 .....         2718         2718  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/OutputBuffer.cpp
-1980-01-02 00:00:00 .....         1467         1467  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/OutputBuffer.h
-1980-01-02 00:00:00 .....        23680        23680  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Server.cpp
-1980-01-02 00:00:00 .....         4092         4092  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Server.h
-1980-01-02 00:00:00 .....        14431        14431  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/ServerRun.cpp
-1980-01-02 00:00:00 .....         1047         1047  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/ServerRun.h
-1980-01-02 00:00:00 .....        21643        21643  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Utils.cpp
-1980-01-02 00:00:00 .....         4389         4389  LastChaos_EP4_Workspace/Backups/P10_pre_patch/LoginServer_src/Utils.h
-1980-01-02 00:00:00 .....         3326         3326  LastChaos_EP4_Workspace/Backups/P10_pre_patch/SHA256SUMS_pre_p10.txt
-1980-01-02 00:00:00 .....       542896       542896  LastChaos_EP4_Workspace/Backups/P10_pre_patch/bin/LoginServer.pre_p10
-1980-01-02 00:00:00 .....        51453        51453  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Area.cpp
-1980-01-02 00:00:00 .....         3341         3341  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Area.h
-1980-01-02 00:00:00 .....        46492        46492  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Assist.cpp
-1980-01-02 00:00:00 .....         2587         2587  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Assist.h
-1980-01-02 00:00:00 .....       100315       100315  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Battle.cpp
-1980-01-02 00:00:00 .....         2570         2570  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Battle.h
-1980-01-02 00:00:00 .....         3065         3065  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Cell.cpp
-1980-01-02 00:00:00 .....         1244         1244  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Cell.h
-1980-01-02 00:00:00 .....         8273         8273  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Character.cpp
-1980-01-02 00:00:00 .....         4045         4045  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Character.h
-1980-01-02 00:00:00 .....         3720         3720  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Cmd.cpp
-1980-01-02 00:00:00 .....         1691         1691  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Cmd.h
-1980-01-02 00:00:00 .....        65663        65663  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/CmdMsg.cpp
-1980-01-02 00:00:00 .....        12322        12322  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/CmdMsg.h
-1980-01-02 00:00:00 .....         7180         7180  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ConfigFile.cpp
-1980-01-02 00:00:00 .....         2192         2192  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ConfigFile.h
-1980-01-02 00:00:00 .....         5281         5281  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/DBCmd.cpp
-1980-01-02 00:00:00 .....         4519         4519  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/DBCmd.h
-1980-01-02 00:00:00 .....        82809        82809  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/DBThread.cpp
-1980-01-02 00:00:00 .....         1903         1903  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/DBThread.h
-1980-01-02 00:00:00 .....        14510        14510  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Descriptor.cpp
-1980-01-02 00:00:00 .....         2570         2570  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Descriptor.h
-1980-01-02 00:00:00 .....          841          841  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Env.cpp
-1980-01-02 00:00:00 .....          939          939  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Env.h
-1980-01-02 00:00:00 .....        13306        13306  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ExchangeItems.cpp
-1980-01-02 00:00:00 .....         1836         1836  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ExchangeItems.h
-1980-01-02 00:00:00 .....         1725         1725  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Exp.cpp
-1980-01-02 00:00:00 .....          926          926  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Exp.h
-1980-01-02 00:00:00 .....         2650         2650  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/GameServer.cpp
-1980-01-02 00:00:00 .....         2300         2300  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Global.h
-1980-01-02 00:00:00 .....        12450        12450  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Guild.cpp
-1980-01-02 00:00:00 .....         2937         2937  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Guild.h
-1980-01-02 00:00:00 .....         1813         1813  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/IDA_compat.cpp
-1980-01-02 00:00:00 .....         3501         3501  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/IDA_compat.h
-1980-01-02 00:00:00 .....         3848         3848  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/InputBuffer.cpp
-1980-01-02 00:00:00 .....         2423         2423  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/InputBuffer.h
-1980-01-02 00:00:00 .....        11316        11316  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Inventory.cpp
-1980-01-02 00:00:00 .....         2005         2005  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Inventory.h
-1980-01-02 00:00:00 .....        12145        12145  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Item.cpp
-1980-01-02 00:00:00 .....         3552         3552  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Item.h
-1980-01-02 00:00:00 .....         5900         5900  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Log.cpp
-1980-01-02 00:00:00 .....         3250         3250  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Log.h
-1980-01-02 00:00:00 .....         3784         3784  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/MapAttr.cpp
-1980-01-02 00:00:00 .....         1149         1149  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/MapAttr.h
-1980-01-02 00:00:00 .....         3365         3365  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/MemPool.h
-1980-01-02 00:00:00 .....         2159         2159  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/MemPos.cpp
-1980-01-02 00:00:00 .....         1281         1281  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/MemPos.h
-1980-01-02 00:00:00 .....        72416        72416  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/MobActivity.cpp
-1980-01-02 00:00:00 .....         2020         2020  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Mutex.h
-1980-01-02 00:00:00 .....         3384         3384  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NPC.cpp
-1980-01-02 00:00:00 .....         2206         2206  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NPC.h
-1980-01-02 00:00:00 .....         8173         8173  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NPCProto.cpp
-1980-01-02 00:00:00 .....         2352         2352  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NPCProto.h
-1980-01-02 00:00:00 .....         2653         2653  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NPCRegenInfo.cpp
-1980-01-02 00:00:00 .....         1516         1516  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NPCRegenInfo.h
-1980-01-02 00:00:00 .....         3079         3079  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NetMsg.cpp
-1980-01-02 00:00:00 .....         3957         3957  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/NetMsg.h
-1980-01-02 00:00:00 .....         5301         5301  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Option.cpp
-1980-01-02 00:00:00 .....         1854         1854  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Option.h
-1980-01-02 00:00:00 .....         2719         2719  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/OutputBuffer.cpp
-1980-01-02 00:00:00 .....         1581         1581  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/OutputBuffer.h
-1980-01-02 00:00:00 .....        40371        40371  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/PC.cpp
-1980-01-02 00:00:00 .....         5344         5344  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/PC.h
-1980-01-02 00:00:00 .....         5175         5175  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Party.cpp
-1980-01-02 00:00:00 .....         1476         1476  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Party.h
-1980-01-02 00:00:00 .....         4868         4868  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/PersonalShop.cpp
-1980-01-02 00:00:00 .....         1896         1896  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/PersonalShop.h
-1980-01-02 00:00:00 .....         1074         1074  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Pos.h
-1980-01-02 00:00:00 .....        14666        14666  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ProcConnMsg.cpp
-1980-01-02 00:00:00 .....        46008        46008  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ProcHelperMsg.cpp
-1980-01-02 00:00:00 .....        24440        24440  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/ProcMsgrMsg.cpp
-1980-01-02 00:00:00 .....        18944        18944  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Quest.cpp
-1980-01-02 00:00:00 .....         2112         2112  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Quest.h
-1980-01-02 00:00:00 .....         1422         1422  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Random.cpp
-1980-01-02 00:00:00 .....          986          986  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Random.h
-1980-01-02 00:00:00 .....        21456        21456  LastChaos_EP4_Workspace/Backups/P11_pre_patch/GameServer_src/Room.cpp
+== last 60 lines
+1980-01-02 00:00:00 .....       135627       135627  shots/z6.jpg
+1980-01-02 00:00:00 .....            9            9  srv/S.zip
+1980-01-02 00:00:00 .....         1349         1349  srv/server/build_manifest.json
+1980-01-02 00:00:00 .....          537          537  srv/server/check.sh
+1980-01-02 00:00:00 .....         1211         1211  srv/server/set_ip.sh
+1980-01-02 00:00:00 .....          589          589  srv/server/start_all.sh
+1980-01-02 00:00:00 .....          237          237  srv/server/stop_all.sh
+1980-01-02 00:00:00 .....         5400         5400  srv/sr/README_TH.md
+1980-01-02 00:00:00 .....          520          520  srv/sr/log.xml
+1980-01-02 00:00:00 .....          573          573  srv/u.txt
+1980-01-02 00:00:00 .....       582190       582190  thitem/backup_shop_th2/Data_strItem_th.lod
+1980-01-02 00:00:00 .....      1119319      1119319  thitem/backup_shop_th2/Local_strItem_th.lod
+1980-01-02 00:00:00 .....         3638         3638  thitem/build_names.py
+1980-01-02 00:00:00 .....        71363        71363  thitem/left_names.tsv
+1980-01-02 00:00:00 .....         8228         8228  thitem/manual2.txt
+1980-01-02 00:00:00 .....        24048        24048  thitem/manual_todo.tsv
+1980-01-02 00:00:00 .....        12566        12566  thitem/notT.tsv
+1980-01-02 00:00:00 .....         1190         1190  thitem/parse_titem.py
+1980-01-02 00:00:00 .....        28199        28199  thitem/tr_ko.py
+1980-01-02 00:00:00 .....        29643        29643  thitem/tr_manual.py
+1980-01-02 00:00:00 .....        25735        25735  thitem/tr_more.py
+1980-01-02 00:00:00 .....        13765        13765  thitem/tr_rules.py
+1980-01-02 00:00:00 .....         2010         2010  thlaunch/gen.py
+1980-01-02 00:00:00 .....          826          826  thlaunch/html/style1.html
+1980-01-02 00:00:00 .....          826          826  thlaunch/html/style2.html
+1980-01-02 00:00:00 .....          826          826  thlaunch/html/style3.html
+1980-01-02 00:00:00 .....          826          826  thlaunch/html/style4.html
+1980-01-02 00:00:00 .....        49152        49152  thlaunch/lua5.1.dll
+1980-01-02 00:00:00 .....        51200        51200  thlaunch/lua5.1_test.dll
+1980-01-02 00:00:00 .....       346624       346624  thlaunch/lua51j.dll
+1980-01-02 00:00:00 .....         3764         3764  thlaunch/proxy.c
+1980-01-02 00:00:00 .....         4909         4909  thlaunch/proxy.def
+1980-01-02 00:00:00 .....         3826         3826  thlaunch/repl.h
+1980-01-02 00:00:00 .....         1084         1084  thshop/03_shop_prices.sql
+1980-01-02 00:00:00 .....         3801         3801  thshop/apply_th_v3.py
+1980-01-02 00:00:00 .....         8696         8696  thshop/build_th_shop.py
+1980-01-02 00:00:00 .....         1372         1372  thshop/fix_prices_v3.py
+1980-01-02 00:00:00 .....         1852         1852  thshop/lodlib.py
+1980-01-02 00:00:00 .....       423764       423764  thshop/shop_th_v3_preview.png
+1980-01-02 00:00:00 .....         7440         7440  thshop/th_names_v3.py
+1980-01-02 00:00:00 .....        87594        87594  thshop/ราคาใหม่_ร้านแคช.png
+1980-01-02 00:00:00 .....         7070         7070  thui/build.py
+1980-01-02 00:00:00 .....          866          866  thui/common.py
+1980-01-02 00:00:00 .....          830          830  thui/dbtab.py
+1980-01-02 00:00:00 .....            2            2  thui/left.json
+1980-01-02 00:00:00 .....         5540         5540  thui/quest_rest.json
+1980-01-02 00:00:00 .....         6207         6207  thui/rest_client.json
+1980-01-02 00:00:00 .....         8947         8947  thui/skill_names_pl.json
+1980-01-02 00:00:00 .....         2839         2839  thui/title_recs.json
+1980-01-02 00:00:00 .....        10701        10701  thui/tr_client.py
+1980-01-02 00:00:00 .....        19911        19911  thui/tr_misc.py
+1980-01-02 00:00:00 .....        15742        15742  thui/tr_npc.py
+1980-01-02 00:00:00 .....        16139        16139  thui/tr_quest.py
+1980-01-02 00:00:00 .....        11359        11359  thui/tr_skdesc.py
+1980-01-02 00:00:00 .....        24041        24041  thui/tr_skill.py
+1980-01-02 00:00:00 .....         3770         3770  thui/tr_title.py
+1980-01-02 00:00:00 .....       105627       105627  uploads/FB_IMG_1797154030946.jpg
+1980-01-02 00:00:00 .....       476704       476704  uploads/Screenshot_20261210_042918.jpg
+1980-01-02 00:00:00 .....       668963       668963  uploads/Screenshot_20261211_004502.jpg
+1980-01-02 00:00:00 .....       479455       479455  uploads/Screenshot_20261211_004706.jpg
