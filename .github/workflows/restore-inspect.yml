@@ -1,9 +1,6 @@
 name: restore-inspect
 
 # งานชั่วคราว: ตรวจไฟล์สำรอง "Arena Ai2018.zip" บน Drive (554 MB)
-#  - ดาวน์โหลดผ่าน Drive (runner มีเน็ตเต็ม) + ตรวจ MD5/SHA256
-#  - ถ้าเป็น zip ธรรมดา: แตก ZIP แล้วอัปกลับ Drive เป็นชิ้นละ ~90 MB (ได้ <=100 MB ต่อไฟล์)
-#  - รายงานผลผ่าน job summary (ดูใน Actions) และ artifact restore-listing
 on:
   workflow_dispatch:
   push:
@@ -11,48 +8,56 @@ on:
     paths: ['.github/workflows/restore-inspect.yml']
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   inspect:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/1f7b8050-lc
+
       - name: Prepare tools
         run: |
           set -e
           sudo apt-get update -qq >/dev/null 2>&1 || true
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq p7zip-full >/dev/null 2>&1 || true
-          mount | grep ' / ' || true
-          df -h / | tail -1
-          free -m | head -2
-          which 7z 7za 7zr || true
-          mkdir -p work
+          { df -h /; free -m; which 7z 7za 7zr; } | tee /tmp/env.txt
+          mkdir -p /tmp/work
 
       - name: Download from Drive and identify
         run: |
           set -uo pipefail
-          cd work
+          cd /tmp/work
           ID=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT
           URL="https://drive.usercontent.google.com/download?id=$ID&export=download&confirm=t"
           curl -fSL --retry 3 -o src.bin "$URL" -w 'http=%{http_code} size=%{size_download} time=%{time_total}\n' || echo "curl rc=$?"
           ls -la src.bin || true
-          [ -s src.bin ] || { echo "download failed"; exit 0; }
           {
-            echo "size=$(stat -c%s src.bin)"
-            echo "md5=$(md5sum src.bin | cut -d' ' -f1)"
-            echo "sha256=$(sha256sum src.bin | cut -d' ' -f1)"
-            echo "magic=$(head -c 8 src.bin | od -An -tx1 | tr -d ' \n')"
-            echo "file_type=$(file -b src.bin)"
-            echo '-- strings head'; head -c 400 src.bin | strings | head -10 || true
-            echo '-- 7z list'; 7z l src.bin 2>&1 | head -200 || true
-          } | tee report.txt
-          cat report.txt >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/env.txt
+            echo "== download"
+            [ -s src.bin ] && {
+              echo "size=$(stat -c%s src.bin)"
+              echo "md5=$(md5sum src.bin | cut -d' ' -f1)"
+              echo "sha256=$(sha256sum src.bin | cut -d' ' -f1)"
+              echo "magic=$(head -c 8 src.bin | od -An -tx1 | tr -d ' \n')"
+              echo "file_type=$(file -b src.bin)"
+              echo '-- strings head'; head -c 400 src.bin | strings | head -10 || true
+              echo '-- 7z list head'; 7z l src.bin 2>&1 | head -150 || true
+              echo '-- 7z list count'; 7z l src.bin 2>&1 | wc -l || true
+            } || echo "download failed"
+          } > /home/user/LC-/diag_restore_report.txt 2>&1 || true
+          cp /home/user/LC-/diag_restore_report.txt /tmp/work/report.txt || true
+          cat /home/user/LC-/diag_restore_report.txt
 
-      - name: Save report artifact
+      - name: Commit report
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: restore-listing
-          path: work/report.txt
-          if-no-files-found: ignore
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag_restore_report.txt
+          git commit -m 'chore(diag): restore inspect report [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/1f7b8050-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/1f7b8050-lc && break || sleep 5; done
