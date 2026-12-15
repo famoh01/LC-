@@ -1,6 +1,5 @@
 name: restore-inspect
 
-# งานชั่วคราว: ตรวจไฟล์สำรอง "Arena Ai2018.zip" บน Drive (554 MB)
 on:
   workflow_dispatch:
   push:
@@ -24,38 +23,46 @@ jobs:
           set -e
           sudo apt-get update -qq >/dev/null 2>&1 || true
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq p7zip-full >/dev/null 2>&1 || true
-          { df -h /; free -m; which 7z 7za 7zr; } | tee /tmp/env.txt
+          { echo "== df"; df -h /; echo "== free"; free -m; echo "== 7z"; which 7z 7za 7zr; echo "== ./ which"; which 7z; 7z i 2>&1 | head -3; } > /tmp/env.txt 2>&1 || true
           mkdir -p /tmp/work
+          cat /tmp/env.txt
 
-      - name: Download from Drive and identify
+      - name: Download from Drive
         run: |
           set -uo pipefail
           cd /tmp/work
           ID=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT
           URL="https://drive.usercontent.google.com/download?id=$ID&export=download&confirm=t"
-          curl -fSL --retry 3 -o src.bin "$URL" -w 'http=%{http_code} size=%{size_download} time=%{time_total}\n' || echo "curl rc=$?"
-          ls -la src.bin || true
-          {
-            cat /tmp/env.txt
-            echo "== download"
-            [ -s src.bin ] && {
-              echo "size=$(stat -c%s src.bin)"
-              echo "md5=$(md5sum src.bin | cut -d' ' -f1)"
-              echo "sha256=$(sha256sum src.bin | cut -d' ' -f1)"
-              echo "magic=$(head -c 8 src.bin | od -An -tx1 | tr -d ' \n')"
-              echo "file_type=$(file -b src.bin)"
-              echo '-- strings head'; head -c 400 src.bin | strings | head -10 || true
-              echo '-- 7z list head'; 7z l src.bin 2>&1 | head -150 || true
-              echo '-- 7z list count'; 7z l src.bin 2>&1 | wc -l || true
-            } || echo "download failed"
-          } > /home/user/LC-/diag_restore_report.txt 2>&1 || true
-          cp /home/user/LC-/diag_restore_report.txt /tmp/work/report.txt || true
-          cat /home/user/LC-/diag_restore_report.txt
+          curl -fSL --retry 3 -o src.bin "$URL" -w 'http=%{http_code} size=%{size_download} time=%{time_total}\n' 2>&1 | tee /tmp/dl.txt || echo "curl rc=$?" | tee -a /tmp/dl.txt
+          ls -la src.bin 2>&1 | tee -a /tmp/dl.txt || true
+          echo "curl failed" > /tmp/probe.txt
 
-      - name: Commit report
+      - name: Report attempts via check
+        run: |
+          echo "always succeeds"
+          ls -la /tmp/work 2>&1 | head
+          cat /tmp/dl.txt 2>/dev/null | head -5
+
+      - name: Push report to branch
         if: always()
         run: |
           cd "$GITHUB_WORKSPACE"
+          {
+            echo "== env"; cat /tmp/env.txt 2>/dev/null
+            echo "== download"; cat /tmp/dl.txt 2>/dev/null
+            echo "== listing"
+            if [ -s /tmp/work/src.bin ]; then
+              echo "size=$(stat -c%s /tmp/work/src.bin)"
+              echo "md5=$(md5sum /tmp/work/src.bin | cut -d' ' -f1)"
+              echo "magic=$(head -c 8 /tmp/work/src.bin | od -An -tx1 | tr -d ' \n')"
+              echo "file_type=$(file -b /tmp/work/src.bin)"
+              echo "-- head strings"; head -c 300 /tmp/work/src.bin | strings | head -8
+              echo "-- 7z l"; (which 7z >/dev/null && 7z l /tmp/work/src.bin 2>&1 | head -120) || echo "no 7z"
+            else
+              echo "no src.bin"
+            fi
+          } > diag_restore_report.txt 2>&1
+          head -60 diag_restore_report.txt
           git config user.email 'ci@users.noreply.github.com'
           git config user.name 'ci-observer'
           git add -f diag_restore_report.txt
