@@ -41,7 +41,7 @@ jobs:
             liblog4cxx15 libmariadb3 libjsoncpp25 libcurl4t64 libbotan-2-19 > /tmp/apt2.log 2>&1
           echo "apt2 rc=$?"; tail -3 /tmp/apt2.log
           wine --version
-          which wine wine64 import xdotool Xvfb ffmpeg convert
+          which wine wine64 import xdotool Xvfb convert; true
 
       - name: "2) Arena snapshot zip: overlay + ClientFix (+ ref screenshots)"
         run: |
@@ -294,7 +294,7 @@ jobs:
           convert /opt/az/cl/b2.png -resize 1100x -quality 85 diag/restore/ref_old_b2.jpg 2>/dev/null
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
           tail -60 /opt/lc/srv/server/LogFiles/*.log > diag/restore/server-logs-tail.txt 2>/dev/null
           tail -30 /opt/lc/srv/server/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
           tail -30 /opt/lc/srv/server/GameServer/LogFiles/*.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
