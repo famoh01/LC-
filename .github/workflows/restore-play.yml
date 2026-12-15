@@ -93,10 +93,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libjsoncpp26 libboost-thread1.90.0 unixodbc > /tmp/apt4.log 2>&1
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq unixodbc > /tmp/apt4.log 2>&1
           echo "apt4 rc=$?"; tail -3 /tmp/apt4.log
-          sudo ln -sf /usr/lib/x86_64-linux-gnu/libjsoncpp.so.26 /usr/lib/x86_64-linux-gnu/libjsoncpp.so.25
-          sudo ln -sf /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.90.0 /usr/lib/x86_64-linux-gnu/libboost_thread.so.1.83.0
+          # Ubuntu 24.04 already ships libjsoncpp.so.25 and libboost_thread.so.1.83.0 (installed in step 1);
+          # do NOT symlink newer sonames over them or the 6 server binaries stop loading.
+          ls -la /usr/lib/x86_64-linux-gnu/libjsoncpp.so.* /usr/lib/x86_64-linux-gnu/libboost_thread.so.* 2>&1 | head -10
           mkdir -p /opt/lc/srv/release && cd /opt/lc/srv/release
           gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
           ls -la
@@ -173,6 +174,11 @@ jobs:
           for d in */; do if [ -f "$d/log.xml" ]; then sudo sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; fi; done
           if [ -f Gameserver/log.xml ]; then sudo cp -f Gameserver/log.xml ./log.xml; fi
           cd "$P"
+          echo "== ldd before start"
+          for b in Login/LoginServer Gameserver/GameServer Connector/Connector Messenger/Messenger Helper/Helper SubHelper/SubHelper; do
+            echo "$b missing=$(ldd "ServerRelease/$b" 2>/dev/null | grep -c 'not found')"
+            ldd "ServerRelease/$b" 2>/dev/null | grep 'not found'
+          done
           timeout 200 sudo -E bash start_all.sh > /tmp/start.log 2>&1 < /dev/null
           echo "start_all rc=$?"; tail -25 /tmp/start.log
           sudo -E bash check.sh > /tmp/check.log 2>&1 < /dev/null
@@ -291,7 +297,7 @@ jobs:
           convert /opt/az/cl/b2.png -resize 1100x -quality 85 diag/restore/ref_old_b2.jpg 2>/dev/null
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
           P=$(cat /opt/lc/srv/p.txt 2>/dev/null | sed 's/^P=//')
           tail -40 "$P"/ServerRelease/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
           tail -40 "$P"/ServerRelease/Gameserver/LogFiles/*.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
