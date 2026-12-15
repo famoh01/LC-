@@ -1,0 +1,72 @@
+name: restore-extract
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/1f7b8050-lc']
+    paths: ['restore_tools/**']
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/1f7b8050-lc
+
+      - name: Prepare
+        run: |
+          sudo apt-get update -qq >/dev/null 2>&1 || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq p7zip-full >/dev/null 2>&1 || true
+          mkdir -p /tmp/work /tmp/ex
+
+      - name: Download zip
+        run: |
+          cd /tmp/work
+          ID=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT
+          curl -fsSL --retry 3 -o src.bin "https://drive.usercontent.google.com/download?id=$ID&export=download&confirm=t"
+          echo "size=$(stat -c%s src.bin) md5=$(md5sum src.bin | cut -d' ' -f1)"
+          7z x -y -o/tmp/ex src.bin >/tmp/ex.log 2>&1 || echo "extract rc=$?"
+          tail -3 /tmp/ex.log
+          du -sh /tmp/ex
+
+      - name: Collect restore scripts and docs
+        run: |
+          set -uo pipefail
+          OUT="$GITHUB_WORKSPACE/restore_files"
+          mkdir -p "$OUT"
+          cd /tmp/ex
+          # top-level restore/install scripts and logs
+          cp -a --parents restore_env.sh setup_apt.sh setup_dl.sh restore.log dl_run.log db_run.log apt_run.log cx.log "$OUT"/ 2>/dev/null || true
+          head -c 300000 restore.log > "$OUT/restore_head.log" 2>/dev/null || true
+          tail -c 300000 restore.log > "$OUT/restore_tail.log" 2>/dev/null || true
+          rm -f "$OUT/restore.log"
+          # cl, ch4, srv, fh, dl, lt, ipkit, patchtest, pack, handoff, deploy/client, deploy/web scripts (small files only)
+          for d in cl ch4 srv fh dl lt ipkit patchtest pack handoff deploy; do
+            [ -d "$d" ] || continue
+            find "$d" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.md' -o -name '*.txt' -o -name '*.orig' -o -name '*.bat' -o -name '*.ps1' -o -name '*.ps' \) -size -400k -print0 | while IFS= read -r -d '' f; do
+              mkdir -p "$OUT/$(dirname "$f")"; cp "$f" "$OUT/$f"
+            done
+          done
+          # small logs in cl/
+          for f in cl/dbg.log cl/dbg2.log cl/dbg3.log cl/dbg4.log cl/run.log cl/dbg.sh cl/run.sh cl/dbg3.sh cl/dbg4.sh cl/all.sh cl/login.sh cl/runb.sh cl/run_fh.sh cl/regoto.sh cl/keepalive.sh cl/freeze.sh cl/rec.sh cl/trace.sh cl/try.sh; do
+            [ -f "$f" ] && { mkdir -p "$OUT/$(dirname "$f")"; cp "$f" "$OUT/$f"; }
+          done
+          # README of top-level workspace tools
+          ls -la "$OUT" | head -40
+          find "$OUT" -type f | wc -l
+          du -sh "$OUT"
+
+      - name: Commit restore files
+        if: always()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f restore_files
+          git commit -m 'chore(restore): extract restore scripts from Arena Ai2018.zip [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/1f7b8050-lc >/dev/null 2>&1 || true; git push origin HEAD:arena/1f7b8050-lc && break || sleep 5; done
