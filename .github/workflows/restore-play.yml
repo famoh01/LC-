@@ -289,15 +289,15 @@ jobs:
           echo READY
           exit 0
 
-      - name: "9) Launch client, dismiss CWebPage dialog, login test/1234"
+      - name: "9) Launch client, login test/1234, pick channel, connect"
         run: |
           set +e
           export DISPLAY=:99 WINEARCH=win32 WINEPREFIX=$HOME/.wine32 WINEDEBUG=-all
           CG=$(cat /opt/lc/cg.txt)
+          P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
           mkdir -p /opt/lc/shots
           shot() { import -window root "/opt/lc/shots/$1.png" >/dev/null 2>&1; }
           winlist() { xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null) | $(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"; done; }
-          echo "== ports before launch"; sudo ss -lntp 2>/dev/null | grep -E ':(4001|4101)\b'
           cd "$CG/Bin"
           setsid nohup wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
           sleep 30
@@ -313,42 +313,51 @@ jobs:
           sleep 5
           xdotool windowactivate "$WID" 2>/dev/null; xdotool windowfocus "$WID" 2>/dev/null; sleep 1
           shot 03_login_screen
-          # fullscreen layout measured on 1280x1024 root:
-          # id (680,607) pw (680,654) login button (587,786) exit (697,786); old sandbox login.sh used 680,607 / 680,654
-          for round in 1 2 3; do
-            xdotool mousemove 680 607 click 1; sleep 1
-            xdotool key ctrl+a; xdotool key BackSpace; sleep 0.3
-            xdotool type --delay 130 'test'; sleep 1
-            xdotool mousemove 680 654 click 1; sleep 1
-            xdotool key ctrl+a; xdotool key BackSpace; sleep 0.3
-            xdotool type --delay 130 '1234'; sleep 1
-            shot "04_typed_round$round"
-            xdotool mousemove 587 786 click 1
-            sleep 1
-            xdotool key Return
-            sleep 14
-            shot "05_after_login_round${round}_15s"
-            echo "== round $round sockets after 15s"; ss -tnp 2>/dev/null | grep -E ':4001' | tee -a /tmp/net.txt || echo 'no 4001 sockets'
-            sleep 20
-            shot "06_after_login_round${round}_35s"
-            echo "== round $round sockets after 35s"; ss -tnp 2>/dev/null | grep -E ':4001' | tee -a /tmp/net.txt || echo 'no 4001 sockets'
-            # dismiss any popup before retry
-            xdotool key Return; sleep 1
-          done
-          shot 07_final
+          # login: id (680,607) pw (680,654) button (587,786) on 1280x1024 root
+          xdotool mousemove 680 607 click 1; sleep 1
+          xdotool key ctrl+a; xdotool key BackSpace; sleep 0.3
+          xdotool type --delay 130 'test'; sleep 1
+          xdotool mousemove 680 654 click 1; sleep 1
+          xdotool key ctrl+a; xdotool key BackSpace; sleep 0.3
+          xdotool type --delay 130 '1234'; sleep 1
+          shot 04_typed
+          xdotool mousemove 587 786 click 1; sleep 1
+          xdotool key Return
+          sleep 14
+          shot 05_server_select
+          echo "== sockets after login"; ss -tnp 2>/dev/null | grep -E ':4001|:4101|:4006' | tee /tmp/net.txt
+          # dismiss Error popup (ยืนยัน ~ 648,334), keep server list
+          xdotool mousemove 648 334 click 1; sleep 2
+          xdotool key Return; sleep 2
+          shot 06_server_select_clean
+          # click channel row then connect button (589,745)
+          xdotool mousemove 640 535 click 1; sleep 1
+          xdotool mousemove 589 745 click 1; sleep 2
+          shot 07_after_connect_click
+          sleep 12
+          shot 08_after_connect_12s
+          echo "== sockets after connect"; ss -tnp 2>/dev/null | grep -E ':4001|:4101|:4006' | tee -a /tmp/net.txt
+          echo "== windows after connect"; winlist | tee -a /tmp/windows.txt
+          sleep 15
+          shot 09_after_connect_30s
+          # if a dialog popped up, confirm it and try connect again
+          xdotool key Return; sleep 2
+          xdotool mousemove 589 745 click 1; sleep 2
+          sleep 15
+          shot 10_after_connect_retry
+          echo "== sockets final"; ss -tnp 2>/dev/null | grep -E ':4001|:4101|:4006' | tee -a /tmp/net.txt
+          sleep 20
+          shot 11_final
           echo "== windows final"; winlist | tee -a /tmp/windows.txt
-          echo "== sockets total" | tee /tmp/net.txt
-          ss -tnp 2>/dev/null | grep -E ':4001' | tee -a /tmp/net.txt
-          [ -s /tmp/net.txt ] || echo 'no 4001 sockets' >> /tmp/net.txt
-          cat /tmp/net.txt
-          echo "== client log (filtered)"; grep -avE 'ALSA|fixme:' /tmp/client.log | tail -25 | tee /tmp/client_tail.txt
-          P=$(sed 's/^P=//' /opt/lc/srv/p.txt)
-          sudo tail -40 "$P"/ServerRelease/Login/LogFiles/*.log 2>&1 | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g" | tail -40 > /tmp/server_login.txt
-          cat /tmp/server_login.txt
-          sudo tail -10 "$P"/ServerRelease/Gameserver/LogFiles/*.log > /tmp/server_gs.txt 2>&1
+          echo "== client log (filtered)"; grep -avE 'ALSA|fixme:' /tmp/client.log | tail -n 25 | tee /tmp/client_tail.txt
+          sudo tail -n 60 "$P"/ServerRelease/Login/LogFiles/*.log 2>&1 | sed -E "s/a_passwd='[^']*'/a_passwd='***'/g" | tail -n 60 > /tmp/server_login.txt
+          head -c 3000 /tmp/server_login.txt
+          sudo tail -n 30 "$P"/ServerRelease/Gameserver/LogFiles/*.log > /tmp/server_gs.txt 2>&1
+          sudo tail -n 20 "$P"/ServerRelease/Connector/LogFiles/*.log > /tmp/server_conn.txt 2>&1
+          cat /tmp/server_gs.txt | tail -n 15
           sudo ss -lntp 2>/dev/null | grep -E ':(4001|4101)\b' > /tmp/ports9.txt
           cat /tmp/ports9.txt
-          tail -20 "$CG/Bin/ErrorLog.txt" > /tmp/errlog.txt 2>/dev/null
+          tail -n 20 "$CG/Bin/ErrorLog.txt" > /tmp/errlog.txt 2>/dev/null
           exit 0
 
       - name: "10) Publish report and screenshots"
@@ -361,7 +370,7 @@ jobs:
           convert /opt/az/cl/b2.png -resize 1100x -quality 85 diag/restore/ref_old_b2.jpg 2>/dev/null
           cp /tmp/client.log diag/restore/client.log 2>/dev/null
           if [ -f diag/restore/client.log ]; then sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log; fi
-          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log sl.txt client_tail.txt server_login.txt server_gs.txt ports9.txt errlog.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
+          for n in windows.txt net.txt start.log status.log setupdb.log installdb.log wineboot.log vcredist.log xvfb.log ref.txt server_scripts.txt apt1.log apt2.log apt4.log sl.txt client_tail.txt server_login.txt server_gs.txt server_conn.txt ports9.txt errlog.txt; do if [ -f "/tmp/$n" ]; then cp "/tmp/$n" "diag/restore/$n"; fi; done
           cp /tmp/check.log diag/restore/check.log 2>/dev/null
           cp /tmp/import.log diag/restore/import.log 2>/dev/null
           cp /tmp/alias.err diag/restore/alias.err 2>/dev/null
