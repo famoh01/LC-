@@ -1,0 +1,269 @@
+name: restore-play
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/1f7b8050-lc']
+    paths: ['.github/workflows/restore-play.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/1f7b8050-lc
+
+      - name: 0) disk and memory
+        run: |
+          df -h / /tmp | cat; free -m; nproc
+
+      - name: 1) Install packages
+        run: |
+          set +e
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            mariadb-server xvfb xdotool imagemagick unzip zip \
+            wine wine32:i386 libgl1-mesa-dri:i386 libgl1:i386 mesa-utils > /tmp/apt1.log 2>&1
+          echo "apt1 rc=$?"; tail -5 /tmp/apt1.log
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            libboost-system1.83.0 libboost-filesystem1.83.0 libboost-thread1.83.0 \
+            libboost-regex1.83.0 libboost-program-options1.83.0 libboost-date-time1.83.0 \
+            liblog4cxx15 libmariadb3 libjsoncpp25 libcurl4t64 > /tmp/apt2.log 2>&1
+          echo "apt2 rc=$?"; tail -5 /tmp/apt2.log
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libbotan-2-19 > /tmp/apt3.log 2>&1
+          echo "apt3 rc=$?"; tail -5 /tmp/apt3.log
+          wine --version; mariadb --version
+
+      - name: 2) Grab the two files we need from the Arena snapshot zip
+        run: |
+          set +e
+          cd /tmp
+          curl -fsSL --retry 3 -o A.zip "https://drive.usercontent.google.com/download?id=1MzQ6wC9UT44T4BcNpTEII7g2cC_ibIiT&export=download&confirm=t"
+          echo "A.zip=$(stat -c%s A.zip) md5=$(md5sum A.zip | cut -d' ' -f1)"
+          mkdir -p /opt/az
+          unzip -q -o A.zip 'LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip' 'cl/FamHawaii_TH2018_ClientFix.zip' -d /opt/az
+          find /opt/az -type f -exec ls -la {} \;
+          rm -f A.zip
+
+      - name: 3) Client: Complete zip + PLAYABLE overlay + ClientFix (old sandbox recipe)
+        run: |
+          set +e
+          cd /tmp
+          curl -fsSL --retry 3 -o C.zip "https://drive.usercontent.google.com/download?id=1LBeuq8ZDy_rZ8ciVnHapAao6gvS_ClNS&export=download&confirm=t"
+          echo "C.zip=$(stat -c%s C.zip) md5=$(md5sum C.zip | cut -d' ' -f1)"
+          mkdir -p /opt/lc/cl
+          cd /opt/lc/cl && unzip -q -o /tmp/C.zip
+          rm -f /tmp/C.zip
+          ls -la /opt/lc/cl | head
+          CG=$(dirname "$(dirname "$(find /opt/lc/cl -name Nksp.exe | head -1)")")
+          if [ -z "$CG" ] || [ "$CG" = "." ]; then CG=/opt/lc/cl/FamHawaii_Complete_TH2018/client_game; fi
+          echo "CG=$CG" >> "$GITHUB_ENV"
+          echo "client game root = $CG"
+          cd /opt/lc/cl
+          unzip -q -o /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip
+          unzip -l /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip | head -20
+          for cand in /opt/lc/cl/client_game /opt/lc/cl; do
+            [ -d "$cand/Bin" ] && { mkdir -p "$CG/Bin"; cp -a "$cand/Bin/." "$CG/Bin/"; }
+            [ -d "$cand/Data" ] && { mkdir -p "$CG/Data"; cp -a "$cand/Data/." "$CG/Data/"; }
+            [ -d "$cand/Local" ] && { mkdir -p "$CG/Local"; cp -a "$cand/Local/." "$CG/Local/"; }
+            [ -f "$cand/sl.dta" ] && cp -a "$cand/sl.dta" "$CG/sl.dta"
+          done
+          ls "$CG/Bin" | head -30
+          cd "$CG"
+          unzip -l /opt/az/cl/FamHawaii_TH2018_ClientFix.zip | head -20
+          unzip -q -o /opt/az/cl/FamHawaii_TH2018_ClientFix.zip
+          cd "$CG/Data"
+          [ -d etc ] && { mv -f etc/GfxAPI.txt Etc/ 2>/dev/null; rmdir etc 2>/dev/null; }
+          rm -f "$CG/Data/option_th.lod" "$CG/Data/rareoption_th.lod"
+          ls -la "$CG/Bin" | head -30
+          ls -la "$CG/Data" | head -20
+
+      - name: 4) Server: PLAYABLE zip 02_SERVER -> /opt/lc/srv/server
+        run: |
+          set +e
+          cd /tmp
+          curl -fsSL --retry 3 -o P.zip "https://drive.usercontent.google.com/download?id=18wRzY4MEXnyFugkhGt7k5A2rWE4TTfZT&export=download&confirm=t"
+          echo "P.zip=$(stat -c%s P.zip) md5=$(md5sum P.zip | cut -d' ' -f1)"
+          unzip -l P.zip | grep -E '02_SERVER|02_сервер' | head -5
+          mkdir -p /opt/lc/srv/server /tmp/px
+          unzip -q -o P.zip 'LastChaos_TH2018_FULL/02_SERVER*' -d /tmp/px
+          D=$(ls -d /tmp/px/LastChaos_TH2018_FULL/02_SERVER* 2>/dev/null | head -1)
+          echo "D=$D"
+          [ -n "$D" ] && cp -a "$D"/. /opt/lc/srv/server/
+          rm -rf /tmp/px /tmp/P.zip
+          ls -la /opt/lc/srv/server | head -30
+          ls -la /opt/lc/srv/server/db 2>/dev/null | head -20
+          if [ ! -f /opt/lc/srv/server/start_all.sh ]; then
+            cat > /opt/lc/srv/server/start_all.sh <<'EOF'
+#!/bin/bash
+set -u
+ROOT="$(cd "$(dirname "$0")" && pwd)/ServerRelease"
+run() { d="$1"; b="$2"; mkdir -p "$ROOT/$d/LogFiles"
+        echo "start $d/$b"; (cd "$ROOT/$d" && nohup "./$b" >> "LogFiles/$b.stdout.log" 2>&1 &) ; sleep 2; }
+run Messenger  Messenger
+run Helper     Helper
+run SubHelper  SubHelper
+run Connector  Connector
+run Login      LoginServer
+run Gameserver GameServer
+echo "---- check ----"; "$(dirname "$0")/check.sh"
+EOF
+            chmod +x /opt/lc/srv/server/start_all.sh
+          fi
+
+      - name: 5) MariaDB (lower_case_table_names=1) + import_db.sh
+        run: |
+          set +e
+          sudo systemctl stop mariadb 2>/dev/null; sudo service mariadb stop 2>/dev/null
+          sudo pkill -f mariadbd 2>/dev/null; sleep 3
+          sudo mkdir -p /etc/apparmor.d/disable
+          sudo ln -sf /etc/apparmor.d/usr.sbin.mariadbd /etc/apparmor.d/disable/ 2>/dev/null
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mariadbd 2>/dev/null
+          printf '[mysqld]\nlower_case_table_names=1\nsql_mode=""\n' | sudo tee /etc/mysql/mariadb.conf.d/99-lc.cnf >/dev/null
+          sudo find /var/lib/mysql -mindepth 1 -delete 2>/dev/null
+          sudo mkdir -p /var/lib/mysql /run/mysqld
+          sudo chown -R mysql:mysql /var/lib/mysql /run/mysqld
+          sudo mariadb-install-db --user=mysql --datadir=/var/lib/mysql --auth-root-authentication-method=normal > /tmp/installdb.log 2>&1
+          echo "installdb rc=$?"; tail -3 /tmp/installdb.log
+          sudo service mariadb start 2>/dev/null || sudo systemctl start mariadb
+          for i in $(seq 1 45); do sudo mysqladmin ping >/dev/null 2>&1 && break; sleep 2; done
+          sudo mysqladmin ping
+          sudo mysql -e "select @@lower_case_table_names, @@sql_mode"
+          cd /opt/lc/srv/server/db 2>/dev/null && {
+            sudo bash import_db.sh > /tmp/import.log 2>&1
+            rc=$?
+            echo "import rc=$rc"
+            if [ $rc -ne 0 ]; then bash import_db.sh > /tmp/import2.log 2>&1; echo "import(retry) rc=$?"; tail -10 /tmp/import2.log; fi
+            tail -20 /tmp/import.log
+          }
+          sudo mysql -N -e "show databases"
+          sudo mysql -N -e "select a_idname,a_gametype from lc_auth.bg_user limit 5" 2>&1
+
+      - name: 6) Patch GameServer, fix log.xml, start all servers
+        run: |
+          set +e
+          python3 - <<'PY'
+          f='/opt/lc/srv/server/ServerRelease/Gameserver/GameServer'
+          try:
+              b=bytearray(open(f,'rb').read()); o=0x13322e
+              print('bytes@0x13322e =', b[o:o+5].hex())
+              if b[o:o+5]==bytes.fromhex('b946000000'):
+                  b[o:o+5]=bytes.fromhex('b900001000'); open(f,'wb').write(b); print('patched GameServer')
+              else:
+                  print('patch offset mismatch - skipped')
+          except Exception as e:
+              print('patch err', e)
+          PY
+          R=/opt/lc/srv/server/ServerRelease
+          ls "$R"
+          for b in Messenger/Messenger Helper/Helper SubHelper/SubHelper Connector/Connector Login/LoginServer Gameserver/GameServer; do chmod +x "$R/$b" 2>/dev/null; ldd "$R/$b" 2>/dev/null | grep 'not found' ; done
+          cd "$R"
+          for d in */; do [ -f "$d/log.xml" ] && sed -i 's/DailyRollingFileAppender/FileAppender/g' "$d/log.xml"; done
+          [ -f Gameserver/log.xml ] && cp -f Gameserver/log.xml ./log.xml
+          cd /opt/lc/srv/server
+          setsid nohup bash start_all.sh > /tmp/start.log 2>&1 < /dev/null &
+          sleep 45
+          bash check.sh > /tmp/check.log 2>&1; cat /tmp/check.log
+          echo "== GameServer stdout"; tail -15 "$R/Gameserver/LogFiles/GameServer.stdout.log" 2>/dev/null
+          echo "== Login log"; tail -10 "$R/Login/LogFiles/"*.log 2>/dev/null | tail -10
+
+      - name: 7) sl.dta -> 127.0.0.1:4001 (tool from th2018-server-playable-v1 release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          mkdir -p /opt/lc/tool && cd /opt/lc/tool
+          gh release download th2018-server-playable-v1 -R "$GITHUB_REPOSITORY" -p '*.zip' --clobber
+          unzip -q -o *.zip -d rel
+          MK=$(find rel -name make_sl_dta.py | head -1)
+          echo "MK=$MK"
+          CG=$(grep '^CG=' "$GITHUB_ENV" | cut -d= -f2)
+          echo "CG=$CG"
+          python3 "$MK" 127.0.0.1 4001 "$CG" 2>&1
+          python3 "$MK" 127.0.0.1 4001 "$CG/Bin" 2>&1
+          python3 - <<'PY'
+          import glob,os
+          cg=os.environ.get('CG','')
+          for p in glob.glob('/opt/lc/cl/**/sl.dta', recursive=True):
+              d=open(p,'rb').read()
+              key=0; out=bytearray()
+              for b in d[18:]:
+                  out.append((b-key)&0xff); key=b
+              print(p, len(d), d[:18].hex(), repr(bytes(out)))
+          PY
+
+      - name: 8) Wine prefix + VC redist + Xvfb
+        run: |
+          set +e
+          export DISPLAY=:99 WINEARCH=win32 WINEPREFIX=$HOME/.wine32 WINEDEBUG=-all
+          Xvfb :99 -screen 0 1280x1024x24 > /tmp/xvfb.log 2>&1 &
+          sleep 3
+          timeout 180 wineboot -i > /tmp/wineboot.log 2>&1; echo "wineboot rc=$?"
+          curl -fsSL --retry 3 -o /tmp/vc_redist.x86.exe https://aka.ms/vs/17/release/vc_redist.x86.exe
+          ls -la /tmp/vc_redist.x86.exe
+          timeout 300 wine /tmp/vc_redist.x86.exe /install /quiet /norestart > /tmp/vcredist.log 2>&1; echo "vcredist rc=$?"
+          wineserver -k; sleep 2
+          glxinfo -B 2>/dev/null | head -4
+          echo READY
+
+      - name: 9) Launch client, log in test/1234, screenshots
+        run: |
+          set +e
+          export DISPLAY=:99 WINEARCH=win32 WINEPREFIX=$HOME/.wine32 WINEDEBUG=-all
+          CG=$(grep '^CG=' "$GITHUB_ENV" | cut -d= -f2)
+          mkdir -p /opt/lc/shots
+          shot() { import -window root "/opt/lc/shots/$1.png" >/dev/null 2>&1 || { xwd -root -silent -display :99 | convert xwd:- "/opt/lc/shots/$1.png" 2>/dev/null; }; }
+          cd "$CG/Bin" || exit 0
+          setsid nohup wine Nksp.exe 'fkzktlfgod!' > /tmp/client.log 2>&1 < /dev/null &
+          sleep 25; shot 01_launch
+          WID=""
+          for i in $(seq 1 12); do WID=$(xdotool search --name 'Asiasoft' 2>/dev/null | head -1); [ -n "$WID" ] && break; sleep 5; done
+          echo "WID=$WID"
+          { xdotool search --onlyvisible --name '.*' 2>/dev/null | while read w; do echo "$w | $(xdotool getwindowname "$w" 2>/dev/null)"; done
+            for w in $(xdotool search --onlyvisible --name '.*' 2>/dev/null); do echo "geo $w: $(xdotool getwindowgeometry --shell "$w" 2>/dev/null | tr '\n' ' ')"; done
+          } > /tmp/windows.txt
+          cat /tmp/windows.txt
+          sleep 15; shot 02_login_screen
+          xdotool key Return; sleep 5; shot 03_after_enter
+          xdotool mousemove 680 607 click 1; sleep 1
+          xdotool type --delay 120 'test'; sleep 1
+          xdotool mousemove 680 654 click 1; sleep 1
+          xdotool type --delay 120 '1234'; sleep 1
+          shot 04_typed
+          xdotool key Return; sleep 12
+          xdotool mousemove 715 512 click 1; sleep 1
+          xdotool mousemove 585 694 click 1; sleep 14
+          xdotool mousemove 640 958 click 1
+          sleep 30; shot 05_after_login_30s
+          sleep 30; shot 06_after_login_60s
+          sleep 30; shot 07_after_login_90s
+          { ss -tnp 2>/dev/null | grep -E ':4001' || echo 'no 4001 sockets'; } > /tmp/net.txt
+          cat /tmp/net.txt
+          echo "== login log"; tail -25 /opt/lc/srv/server/ServerRelease/Login/LogFiles/*.log 2>/dev/null | tail -25
+          echo "== gameserver log"; tail -10 /opt/lc/srv/server/ServerRelease/Gameserver/LogFiles/*.log 2>/dev/null | tail -10
+          echo "== client errors"; grep -aiE 'Unhandled|err:module|err:seh' /tmp/client.log | head -10
+
+      - name: 10) Publish report and screenshots
+        if: always()
+        run: |
+          set +e
+          mkdir -p diag/restore
+          for f in /opt/lc/shots/*.png; do [ -f "$f" ] && convert "$f" -resize 1100x -quality 85 "diag/restore/$(basename "${f%.png}").jpg"; done
+          cp /tmp/client.log diag/restore/client.log 2>/dev/null
+          [ -f diag/restore/client.log ] && sed -i -E '/ALSA lib/d;/fixme:/d' diag/restore/client.log
+          for n in windows.txt net.txt check.log start.log import.log import2.log installdb.log wineboot.log vcredist.log xvfb.log; do [ -f /tmp/$n ] && cp "/tmp/$n" "diag/restore/$n"; done
+          tail -40 /opt/lc/srv/server/ServerRelease/Login/LogFiles/*.log > diag/restore/server-login-tail.txt 2>/dev/null
+          tail -40 /opt/lc/srv/server/ServerRelease/Gameserver/LogFiles/GameServer.stdout.log > diag/restore/server-gameserver-tail.txt 2>/dev/null
+          ls -la diag/restore
+          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'ci-observer'
+          git add -f diag/restore
+          git commit -m 'chore(diag): restore-play run [skip ci]' || true
+          for i in 1 2 3; do git pull --rebase origin arena/1f7b8050-lc >/dev/null 2>&1; git push origin HEAD:arena/1f7b8050-lc && break || sleep 5; done
