@@ -1,0 +1,298 @@
+== overlay zip listing (head 60)
+Archive:  /opt/az/LastChaos_EP4_Workspace/Export/FamHawaii_PLAYABLE_overlay_BinData.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-12-10 19:30   FamHawaii_Complete_TH2018/
+     1445  2026-12-10 19:29   FamHawaii_Complete_TH2018/README_PLAYABLE_TH.txt
+        0  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/
+       50  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/sl.dta
+        0  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/
+       50  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/sl.dta
+   251800  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/d3dx11_43.dll
+   474008  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/d3dx10_43.dll
+  2109336  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/D3DCompiler_43.dll
+    87552  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/Shaders.dll
+   352256  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/Nksp.exe
+    33280  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/vorbisfile.dll
+    93184  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/GameMP.dll
+   661504  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/vorbis.dll
+  9534464  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/Engine.dll
+  2001304  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/D3DX9_43.dll
+    22528  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/libogg.dll
+  2563584  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/EntitiesMP.dll
+   655360  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/libvorbis.dll
+    32768  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/libvorbisfile.dll
+    19968  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Bin/ogg.dll
+        0  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Data/
+  5024314  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Data/itemAll.lod
+  5024314  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Data/itemALL_th.lod
+       98  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Set-ServerIP.bat
+      913  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Set-ServerIP.ps1
+       63  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/Start-Game.bat
+        0  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/AppHelp/
+ 13953392  2026-12-10 19:29   FamHawaii_Complete_TH2018/client_game/AppHelp/VC_redist.x86.exe
+---------                     -------
+ 42897535                     29 files
+== clientfix zip listing
+Archive:  /opt/az/cl/FamHawaii_TH2018_ClientFix.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+    20364  2026-12-10 22:43   Data/Etc/ps.dat
+     1432  2026-12-10 23:07   Data/armor_preview.bin
+  1342850  2018-10-08 19:35   Data/mobAll_th.lod
+  1227988  2018-08-31 20:02   Data/Skills_th.lod
+     1980  2018-02-19 16:09   Data/sskill_th.lod
+     1117  2018-02-19 16:09   Data/Actions_th.lod
+    58768  2018-02-19 16:09   Data/setItemALL_th.lod
+     2204  2018-02-19 16:09   Data/npchelp_th.lod
+     2404  2018-02-19 16:09   Data/mobhelp_th.lod
+     5079  2018-02-19 16:10   Data/combo_th.lod
+    17180  2018-04-24 18:11   Data/Option_th.lod
+    14476  2018-02-19 16:10   Data/RareOption_th.lod
+    48724  2018-02-19 16:10   Data/bigpet_th.lod
+   324328  2018-08-27 19:09   Data/questAll_th.lod
+    40415  2026-12-10 22:54   Data/MakeItem_th.lod
+      664  2026-12-10 22:54   Data/lacarette_th.lod
+      940  2026-12-10 23:13   README_แก้แครช.txt
+---------                     -------
+  3110913                     17 files
+C.zip=2185504177 md5=9592ac5ad2a48effdf2cfd7d79c12671
+== /opt/lc/cl top
+total 12
+drwxrwxrwx+ 3 runner runner 4096 Dec 15 20:06 .
+drwxrwxrwx+ 3 runner runner 4096 Dec 15 20:06 ..
+drwxr-xr-x+ 7 runner runner 4096 Dec  9 21:00 FamHawaii_Complete_TH2018
+== dirs depth 3
+/opt/lc/cl
+/opt/lc/cl/FamHawaii_Complete_TH2018
+/opt/lc/cl/FamHawaii_Complete_TH2018/source
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/client
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/.github
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/tools_linux_crossbuild
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/server
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_tools
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_tools/files
+/opt/lc/cl/FamHawaii_Complete_TH2018/02_ArenaAI_attach
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/addons
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Classes
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Fonts
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Shaders
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Bin
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Data
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Local
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/config
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/LogFiles
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/scripts
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Helper
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/GameServer
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/SubHelper
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/tools
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Connector
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Messenger
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/conf
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/docs
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/sql
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/patches
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Login
+== after overlay: dirs depth 3
+/opt/lc/cl
+/opt/lc/cl/FamHawaii_Complete_TH2018
+/opt/lc/cl/FamHawaii_Complete_TH2018/source
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/client
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/.github
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/tools_linux_crossbuild
+/opt/lc/cl/FamHawaii_Complete_TH2018/source/server
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_tools
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_tools/files
+/opt/lc/cl/FamHawaii_Complete_TH2018/02_ArenaAI_attach
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/addons
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Classes
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Fonts
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Shaders
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/AppHelp
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Bin
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Data
+/opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Local
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/config
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/LogFiles
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/scripts
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Helper
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/GameServer
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/SubHelper
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/tools
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Connector
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Messenger
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/conf
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/docs
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/sql
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/patches
+/opt/lc/cl/FamHawaii_Complete_TH2018/server_ready/Login
+client game root (CG) = /opt/lc/cl/FamHawaii_Complete_TH2018/client_game
+== CG/Bin
+total 18480
+drwxr-xr-x+  2 runner runner    4096 Dec 15 20:06 .
+drwxr-xr-x+ 10 runner runner    4096 Dec 15 20:06 ..
+-rw-r--r--+  1 runner runner 2109336 Dec 10 19:29 D3DCompiler_43.dll
+-rw-r--r--+  1 runner runner 2001304 Dec 10 19:29 D3DX9_43.dll
+-rw-r--r--+  1 runner runner 9534464 Dec 10 19:29 Engine.dll
+-rw-r--r--+  1 runner runner 2563584 Dec 10 19:29 EntitiesMP.dll
+-rw-r--r--+  1 runner runner   93184 Dec 10 19:29 GameMP.dll
+-rw-r--r--+  1 runner runner  352256 Dec 10 19:29 Nksp.exe
+-rw-r--r--+  1 runner runner   87552 Dec 10 19:29 Shaders.dll
+-rw-r--r--+  1 runner runner  474008 Dec 10 19:29 d3dx10_43.dll
+-rw-r--r--+  1 runner runner  251800 Dec 10 19:29 d3dx11_43.dll
+-rw-r--r--+  1 runner runner   22528 Dec 10 19:29 libogg.dll
+-rw-r--r--+  1 runner runner  655360 Dec 10 19:29 libvorbis.dll
+-rw-r--r--+  1 runner runner   32768 Dec 10 19:29 libvorbisfile.dll
+-rw-r--r--+  1 runner runner   19968 Dec 10 19:29 ogg.dll
+-rw-r--r--+  1 runner runner      50 Dec 10 19:29 sl.dta
+-rw-r--r--+  1 runner runner  661504 Dec 10 19:29 vorbis.dll
+-rw-r--r--+  1 runner runner   33280 Dec 10 19:29 vorbisfile.dll
+== CG/Data (head)
+total 24920
+drwxr-xr-x+  17 runner runner    4096 Dec 15 20:06 .
+drwxr-xr-x+  10 runner runner    4096 Dec 15 20:06 ..
+-rw-r--r--+   1 runner runner    1117 Feb 19  2018 Actions_th.lod
+drwxr-xr-x+   2 runner runner    4096 Dec  9 20:58 Animations
+drwxr-xr-x+  11 runner runner    4096 Dec  9 20:58 Character
+drwxr-xr-x+   2 runner runner    4096 Dec  9 20:58 Defaults
+drwxr-xr-x+   9 runner runner    4096 Dec  9 20:58 Effect
+drwxr-xr-x+   3 runner runner    4096 Dec 15 20:06 Etc
+-rw-r--r--+   1 runner runner    7936 Feb  2  2013 ImmoralCharacterName_th.dat
+-rw-r--r--+   1 runner runner    8832 Jan 17  2014 ImmoralWord_th.dat
+drwxr-xr-x+   6 runner runner   12288 Dec  9 20:25 Interface
+drwxr-xr-x+   6 runner runner    4096 Dec  9 20:58 Item
+-rw-r--r--+   1 runner runner     964 Feb 19  2018 JewelCompos.lod
+-rw-r--r--+   1 runner runner   40408 Feb 19  2018 MakeItem_ger.lod
+-rw-r--r--+   1 runner runner   40415 Dec 10 22:54 MakeItem_th.lod
+-rw-r--r--+   1 runner runner   40415 Jun 11  2018 MakeItem_usa.lod
+-rw-r--r--+   1 runner runner    8742 Feb 19  2018 Map.dta
+drwxr-xr-x+  12 runner runner    4096 Dec  9 20:58 Models
+drwxr-xr-x+   5 runner runner    4096 Dec  9 20:58 ModelsMP
+drwxr-xr-x+ 135 runner runner    4096 Dec  9 20:58 Monster
+drwxr-xr-x+  70 runner runner    4096 Dec  9 20:58 Npc
+-rw-r--r--+   1 runner runner   17180 Apr 24  2018 Option_th.lod
+-rw-r--r--+   1 runner runner   14476 Feb 19  2018 RareOption_th.lod
+-rw-r--r--+   1 runner runner 1227988 Aug 31  2018 Skills_th.lod
+drwxr-xr-x+  10 runner runner    4096 Dec  9 20:59 Sounds
+-rw-r--r--+   1 runner runner    6244 Feb 19  2018 TEventString.bin
+drwxr-xr-x+   5 runner runner    4096 Dec  9 20:58 Textures
+drwxr-xr-x+   3 runner runner    4096 Dec  9 20:58 TexturesMP
+-rw-r--r--+   1 runner runner   20988 Feb 19  2018 WEDChildConfigurations.bin
+== any Nksp.exe
+-rw-r--r--+ 1 runner runner 352256 Dec 10 19:29 /opt/lc/cl/FamHawaii_Complete_TH2018/client_game/Bin/Nksp.exe
+P.zip=2206435556 md5=80146530d91dce448125a16947563ef5
+== P.zip top dirs
+  49430 FamHawaii_Complete_TH2018/client_game
+  24456 FamHawaii_Complete_TH2018/source
+    167 FamHawaii_Complete_TH2018/server_ready
+     20 FamHawaii_Complete_TH2018/client_tools
+      2 FamHawaii_Complete_TH2018/02_ArenaAI_attach
+      1 Name
+      1 FamHawaii_Complete_TH2018/client_game_Assemble.bat
+      1 FamHawaii_Complete_TH2018/README_PLAYABLE_TH.txt
+      1 FamHawaii_Complete_TH2018/01_PROMPT_ArenaAI.txt
+      1 FamHawaii_Complete_TH2018/00_README_TH.md
+      1 FamHawaii_Complete_TH2018/
+      1 ----
+== P.zip scripts/sql
+        0  2026-12-09 20:38   FamHawaii_Complete_TH2018/server_ready/
+      520  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/log.xml
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/GameServer/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/patches/
+        0  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/scripts/
+     2700  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/scripts/famhawaii.sh
+     2410  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/scripts/install_deps.sh
+     3858  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/scripts/setup_database.sh
+     1086  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/scripts/create_account.sh
+      137  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/scripts/configure.sh
+     5400  2026-12-09 20:58   FamHawaii_Complete_TH2018/server_ready/README_TH.md
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/tools/
+        0  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/config/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/docs/
+        0  2026-12-09 19:12   FamHawaii_Complete_TH2018/server_ready/conf/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/Helper/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/Connector/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/SubHelper/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/Messenger/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/LogFiles/
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/sql/
+     1760  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/sql/10_famhawaii_thai_auth.sql
+     1096  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/sql/04_post.sql.xz
+     6564  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/sql/02_db.sql.xz
+  6226012  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/sql/01_data.sql.xz
+     2364  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/sql/03_db_auth.sql.xz
+        0  2026-12-09 19:20   FamHawaii_Complete_TH2018/server_ready/Login/
+      371  2026-12-09 19:50   FamHawaii_Complete_TH2018/source/client/Tools.Win32/Include/boost/pool/detail/pool_construct_simple.sh
+      357  2026-12-09 19:50   FamHawaii_Complete_TH2018/source/client/Tools.Win32/Include/boost/pool/detail/pool_construct.sh
+      205  2026-12-09 20:10   FamHawaii_Complete_TH2018/source/tools_linux_crossbuild/try1.sh
+server_ready dir = /tmp/px/FamHawaii_Complete_TH2018/server_ready
+== /opt/lc/srv/server tree depth 2
+/opt/lc/srv/server
+/opt/lc/srv/server/config
+/opt/lc/srv/server/config/famhawaii.env.example
+/opt/lc/srv/server/LogFiles
+/opt/lc/srv/server/scripts
+/opt/lc/srv/server/scripts/famhawaii.sh
+/opt/lc/srv/server/scripts/configure.py
+/opt/lc/srv/server/scripts/setup_database.sh
+/opt/lc/srv/server/scripts/create_account.sh
+/opt/lc/srv/server/scripts/install_deps.sh
+/opt/lc/srv/server/scripts/configure.sh
+/opt/lc/srv/server/Helper
+/opt/lc/srv/server/Helper/Helper
+/opt/lc/srv/server/log.xml
+/opt/lc/srv/server/GameServer
+/opt/lc/srv/server/GameServer/data
+/opt/lc/srv/server/GameServer/GameServer
+/opt/lc/srv/server/SubHelper
+/opt/lc/srv/server/SubHelper/SubHelper
+/opt/lc/srv/server/tools
+/opt/lc/srv/server/tools/peer_game_client
+/opt/lc/srv/server/tools/seed_characters_probe
+/opt/lc/srv/server/tools/memory_patches.py
+/opt/lc/srv/server/Connector
+/opt/lc/srv/server/Connector/Connector
+/opt/lc/srv/server/Messenger
+/opt/lc/srv/server/Messenger/Messenger
+/opt/lc/srv/server/conf
+/opt/lc/srv/server/conf/60-famhawaii.cnf
+/opt/lc/srv/server/docs
+/opt/lc/srv/server/docs/23_TH181010_full_assembly_progress_TH.md
+/opt/lc/srv/server/docs/43_TH181010_round43_audit_dual_client_NS_gameplay_TH.md
+/opt/lc/srv/server/sql
+/opt/lc/srv/server/sql/10_famhawaii_thai_auth.sql
+/opt/lc/srv/server/sql/04_post.sql.xz
+/opt/lc/srv/server/sql/01_data.sql.xz
+/opt/lc/srv/server/sql/02_db.sql.xz
+/opt/lc/srv/server/sql/03_db_auth.sql.xz
+/opt/lc/srv/server/patches
+/opt/lc/srv/server/patches/0012-helper-inittime-increment-ub.patch
+/opt/lc/srv/server/patches/0013-tld-accept-th181010-nation9.patch
+/opt/lc/srv/server/patches/0014-tld-enable-guildmark-premiumchar.patch
+/opt/lc/srv/server/README_TH.md
+/opt/lc/srv/server/Login
+/opt/lc/srv/server/Login/LoginServer
+== scripts
+total 36
+drwxr-xr-x+  2 runner runner 4096 Dec  9 19:12 .
+drwxr-xr-x+ 16 runner runner 4096 Dec  9 20:38 ..
+-rw-r--r--+  1 runner runner 5124 Dec  9 19:12 configure.py
+-rwxr-xr-x+  1 runner runner  137 Dec  9 19:12 configure.sh
+-rwxr-xr-x+  1 runner runner 1086 Dec  9 19:12 create_account.sh
+-rwxr-xr-x+  1 runner runner 2700 Dec  9 19:12 famhawaii.sh
+-rwxr-xr-x+  1 runner runner 2410 Dec  9 19:12 install_deps.sh
+-rwxr-xr-x+  1 runner runner 3858 Dec  9 19:12 setup_database.sh
+== sql
+total 6112
+drwxr-xr-x+  2 runner runner    4096 Dec  9 19:20 .
+drwxr-xr-x+ 16 runner runner    4096 Dec  9 20:38 ..
+-rw-r--r--+  1 runner runner 6226012 Dec  9 19:20 01_data.sql.xz
+-rw-r--r--+  1 runner runner    6564 Dec  9 19:20 02_db.sql.xz
+-rw-r--r--+  1 runner runner    2364 Dec  9 19:20 03_db_auth.sql.xz
+-rw-r--r--+  1 runner runner    1096 Dec  9 19:20 04_post.sql.xz
+-rw-r--r--+  1 runner runner    1760 Dec  9 19:20 10_famhawaii_thai_auth.sql
