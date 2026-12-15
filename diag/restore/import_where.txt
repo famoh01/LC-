@@ -1,0 +1,2 @@
+IMPORT_SCRIPT=
+no import_db.sh found under /opt/lc/srv/server

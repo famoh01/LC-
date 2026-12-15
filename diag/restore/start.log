@@ -1,0 +1,8 @@
+start Messenger/Messenger
+start Helper/Helper
+start SubHelper/SubHelper
+start Connector/Connector
+start Login/LoginServer
+start Gameserver/GameServer
+---- check ----
+start_all.sh: line 11: ./check.sh: No such file or directory

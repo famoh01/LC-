@@ -1,0 +1,6 @@
+information_schema
+mysql
+performance_schema
+sys
+test
+ERROR 1049 (42000): Unknown database 'lc_auth'
