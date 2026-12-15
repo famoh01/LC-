@@ -1,0 +1,11 @@
+== lc_auth ==
+== lc_db ==
+== lc_data ==
+== compatibility patch สำหรับบิลด์ LC_TLD (G_THAI) ==
+== บัญชีทดสอบ test / 1234 ==
+a_index	a_idname	a_gametype
+1	test	LC
+a_min	a_max
+0	99999999
+เสร็จ: ฐานข้อมูลพร้อม | ล็อกอิน test / 1234 | client version 20141219 ผ่าน
+DBEXIT=0

@@ -1,0 +1,35 @@
+เชื่อม GitHub แล้ว แนบ FamHawaii_GitHub_Kit.zip มาให้ ช่วยทำให้จบในรอบเดียว ไม่ต้องถามผมทีละขั้น อ่าน README_TH.md ใน zip ก่อน
+
+เป้าหมาย: คอมไพล์ LastChaos ซอร์ส november-2018 บน GitHub Actions
+ฝั่งลูกค้าเป็น Windows 32-bit ภาษาไทย (G_THAI) ฝั่งเซิร์ฟเวอร์เป็น Linux แล้วส่งลิงก์ artifacts ให้ผมดาวน์โหลด
+
+งานที่ 1: เซิร์ฟเวอร์ (private repo "famhawaii-server")
+- ใช้ซอร์สจาก https://github.com/openlastchaos/lastchaos-source-server สาขา november-2018
+- ใส่แพตช์ server_patches/0001..0014 ตามลำดับ (patch -p1 ที่ root) แล้ว commit
+- ใส่ build_server.py แล้วเขียน workflow บน ubuntu-24.04 ให้ติดตั้ง:
+  g++ pkg-config libbotan-2-dev liblog4cxx-dev libjsoncpp-dev libmariadb-dev libcurl4-openssl-dev libssl-dev zlib1g-dev
+  libboost-system-dev libboost-thread-dev libboost-filesystem-dev libboost-regex-dev libboost-chrono-dev libboost-date-time-dev libboost-serialization-dev
+- คำสั่ง build: python3 build_server.py --source . --output out
+- artifact "server-bin-linux-x64" ต้องมี LoginServer Messenger Connector Helper SubHelper GameServer
+
+งานที่ 2: ไคลเอนต์ (private repo "famhawaii-client")
+- ใช้ซอร์สจาก https://github.com/tx00100xt/LCSources-D3D9 เอาเฉพาะ VSProjects/LC2018/Client
+  ได้แก่ Sources.VS2019.DX9, Tools.Win32, Classes, Shaders, Option_Game.xml.BLess
+- เปลี่ยน G_USA เป็น G_THAI ใน Engine, EntitiesMP, GameMP, Nksp, Shaders .vcxproj
+- workflow บน windows-2022 (ถ้า toolset v142 มีปัญหาให้ใช้ windows-2019):
+  * ดึง d3dx9.lib และ d3dx9_43.dll จาก NuGet Microsoft.DXSDK.D3DX ไปไว้ที่ Tools.Win32\Libraries\DX9SDK\Lib\x86
+  * build ecc จาก ecc_fixed/ (winflexbison3 + cl) แล้วใส่ไว้ใน PATH เพราะ EntitiesMP มี CustomBuild "ecc %(Filename).es"
+  * msbuild LCClient.sln /p:Configuration=LCRelease /p:Platform=Win32
+  * ถ้าหา lua5.1.lib, tinyxml.lib หรือ OpenAES.lib ไม่เจอ ให้ build โปรเจกต์เหล่านั้นก่อน แล้วชี้ LibraryPath ไปที่ output
+  * ถ้า Nksp error เรื่อง MFC ให้ลบ _AFXDLL
+- artifact "client-win32-thai" ต้องมีไฟล์ exe และ dll ทั้งหมดใน 1 โฟลเดอร์:
+  Nksp.exe Engine.dll EntitiesMP.dll GameMP.dll Shaders.dll ogg.dll vorbis.dll vorbisfile.dll d3dx9_43.dll
+
+งานที่ 3: itemAll.lod ที่มีไอเท็ม Night Shadow ครบ (ทำใน repo famhawaii-client)
+- itemAll.lod ของไคลเอนต์ไทยเดิมมีไอเท็ม NS แค่ 310 จาก 701 ชิ้น
+- เขียนเครื่องมือ (Python หรือ C++) สร้าง itemAll.lod ใหม่จากตาราง t_item ใน server_sql/01_data.sql.xz
+- ใช้รูปแบบไฟล์ตามโค้ดโหลด itemAll.lod ในซอร์สไคลเอนต์ (ดู Engine/Help/LoadLod.h, Common/header/LoadLod.h และฟังก์ชันที่โหลดข้อมูลไอเท็ม CItemData)
+- อัปโหลด itemAll.lod เป็น artifact "client-itemAll-lod"
+
+เมื่อ build ล้ม ให้อ่าน log ใน Actions แก้ แล้วรันซ้ำจนผ่าน
+เสร็จแล้วรายงานเป็นภาษาไทย บอกลิงก์ดาวน์โหลด artifacts ทั้ง 3 ชุด

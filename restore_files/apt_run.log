@@ -1,0 +1,11 @@
+apt=0
+Processing triggers for libc-bin (2.41-12+deb13u6) ...
+Processing triggers for libgdk-pixbuf-2.0-0:i386 (2.42.12+dfsg-4+deb13u1) ...
+Processing triggers for wine (10.0~repack-6) ...
+jsoncpp=0
+Swap:           4095           0        4095
+[mysqld]
+lower_case_table_names=1
+sql_mode=""
+APT_DONE
+EXIT 0
