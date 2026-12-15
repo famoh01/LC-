@@ -63,6 +63,16 @@ jobs:
           echo "--- ไฟล์ที่ถูกแก้ ---"
           git status --short | head -50
 
+      - name: ติดตั้งบอท auto-hunt (/bot)
+        run: |
+          cd src
+          python3 ../server/apply_bot.py --source . --bin-dir ../out/bin
+          echo "--- ตรวจ hook ---"
+          grep -n "lcbot::OnHundredMs" GameServer/ServerTimer.cpp
+          grep -n "lcbot::ChatCommand" GameServer/doFuncChat.cpp
+          echo "--- ไฟล์บอท ---"
+          ls -l GameServer/ServerBot.* GameServer/LcBot.*
+
       - name: เตรียม build_server.py
         run: |
           cp server/build_server.py src/build_server.py

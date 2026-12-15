@@ -5,6 +5,31 @@
 
 ---
 
+## 0. 🚨 อ่านก่อนทุกอย่าง: GitHub Actions ล่มเพราะ "บิล" (ไม่ใช่โค้ด)
+
+ทุก run ตั้งแต่ 2026-12-14 ~19:16 UTC ล้มเหลวใน 2 วินาทีด้วยข้อความ:
+
+```
+The job was not started because recent account payments have failed
+or your spending limit needs to be increased.
+```
+
+ยืนยันแล้วทั้ง `build-itemall` (49465081635, 49440506575, 49373246791, 49367258337),
+`win-play` (49465199779) และ run ของงานบอท (49501439364)
+→ **อย่าไปแก้สคริปต์ itemAll ก่อน** มันไม่ได้พัง เพราะโค้ด
+
+แก้ที่: GitHub → Settings → **Billing & plans** แล้วรัน workflow ใหม่
+
+---
+
+## 0.1 บอท auto-hunt (รอบล่าสุด, ยังไม่ผ่าน build)
+
+เพิ่ม `server/bot/` + `server/apply_bot.py` + hook 2 จุดในเซิร์ฟ + step ใหม่ใน `build-server.yml`
+ผู้เล่นใช้ `/bot`, `/bot off`, `/bot status` — รายละเอียดทั้งหมดอยู่ที่ **`docs/BOT_TH.md`**
+สถานะ: โค้ดครบ, ผ่าน syntax check ด้วย mock API, **ยังไม่ผ่านคอมไพล์จริงเพราะบิล**
+
+---
+
 ## 1. ของอยู่ที่ไหน
 
 | สิ่งของ | ที่อยู่ |
