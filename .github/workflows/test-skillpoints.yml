@@ -8,7 +8,7 @@ on:
     paths: ['.github/workflows/test-skillpoints.yml', 'server/test/verify_skill_point_db.py']
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -79,3 +79,16 @@ jobs:
             /tmp/test.log
             /tmp/import.log
           if-no-files-found: ignore
+
+      - name: Commit report back to branch
+        if: always()
+        run: |
+          git config user.name "arena-ai-coding-agent[bot]"
+          git config user.email "298482267+arena-ai-coding-agent[bot]@users.noreply.github.com"
+          mkdir -p diag
+          cp /tmp/test.log "diag/skillpoints-test-$GITHUB_RUN_ID.log" 2>/dev/null || true
+          cp /tmp/import.log "diag/skillpoints-import-$GITHUB_RUN_ID.log" 2>/dev/null || true
+          git add diag || true
+          git commit -m "test(skillpoints): รายงานผลทดสอบ run $GITHUB_RUN_ID [skip ci]" || true
+          git pull --rebase --autostash -q || true
+          git push || true
