@@ -8,6 +8,12 @@
 """
 import subprocess
 import sys
+import traceback
+
+try:
+    sys.stdout.reconfigure(line_buffering=True)
+except Exception:
+    pass
 
 FAIL = []
 
@@ -51,6 +57,9 @@ rows, _ = q(
     "and table_name='t_characters' order by ordinal_position"
 )
 meta = {r[0]: dict(type=r[1], nullable=r[2], default=r[3], extra=r[4]) for r in rows}
+print(f"พบคอลัมน์ทั้งหมด {len(meta)} คอลัมน์: " + ", ".join(list(meta)[:12]))
+if "a_skill_point" not in meta:
+    print("FAIL | ไม่พบคอลัมน์ a_skill_point — คอลัมน์ที่มีคำว่า skill: " + str([c for c in meta if "skill" in c])); sys.exit(1)
 print("คอลัมน์ a_skill_point =", meta["a_skill_point"]["type"])
 
 ctype = meta["a_skill_point"]["type"].lower()
