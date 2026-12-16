@@ -26,7 +26,10 @@ def q(sql, db=None, allow_fail=False):
             return None, r.stderr.strip()
         print(f"SQL FAILED: {sql}\n{r.stderr}")
         sys.exit(1)
-    rows = [line.split("\t") for line in r.stdout.strip().splitlines() if line.strip()]
+    rows = []
+    for line in r.stdout.strip().splitlines():
+        if line.strip():
+            rows.append(line.split("\t"))
     return rows, r.stderr.strip()
 
 
@@ -52,7 +55,7 @@ print(f"schema = {schema}")
 
 # ---------- 3. ชนิดคอลัมน์ ----------
 rows, _ = q(
-    "select column_name, column_type, is_nullable, coalesce(column_default,''), extra "
+    "select column_name, column_type, is_nullable, coalesce(nullif(column_default,''),'@none'), coalesce(nullif(extra,''),'@none') "
     f"from information_schema.columns where table_schema='{schema}' "
     "and table_name='t_characters' order by ordinal_position"
 )
@@ -88,7 +91,7 @@ def build_insert(sp_value, name):
             cols.append(col); vals.append(str(sp_value)); continue
         if col in ("a_name", "a_nick"):
             cols.append(col); vals.append(f"'{name}'"); continue
-        if m["nullable"] == "YES" or m["default"] != "":
+        if m["nullable"] == "YES" or m["default"] not in ("", "@none"):
             continue  # ปล่อยให้ใช้ค่า default
         t = m["type"].lower().split("(")[0]
         if t in INT:
